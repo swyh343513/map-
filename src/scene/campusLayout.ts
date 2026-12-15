@@ -44,6 +44,8 @@ export const roads = [
   trace([[765,1320],[765,1505],[765,1590]]),
   trace([[1080,930],[1080,1120],[1080,1310],[1060,1510]]),
   trace([[145,855],[220,855],[265,900],[345,902]]),
+  // West residential access road linking the C1–E0 dormitory blocks to the campus loop.
+  trace([[180,650],[180,760],[220,815],[265,855]]),
   trace([[650,1490],[710,1490],[735,1510]]),
   trace([[685,1580],[735,1580],[795,1615],[905,1600]]),
 ]
@@ -158,3 +160,4 @@ export function insidePolygon(x: number, z: number, polygon: Point[]) {
   }
   return inside
 }
+
