@@ -30,7 +30,7 @@ function Collection({ title, table, description }: { title: string; table: strin
   const [status, setStatus] = useState(db ? '正在加载…' : '请先配置 Supabase，连接后即可查看真实数据。')
   useEffect(() => {
     let active = true
-    if (db) db.from(table).select(table === 'photos' ? 'id,title,description,created_at,image_path' : 'id,title,description,created_at').order('created_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!active) return; if (error) setStatus(`加载失败：${error.message}`); else { setItems(data ?? []); setStatus(data?.length ? '' : '这里还没有内容。') } })
+    if (db) db.from(table).select('*').order('created_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!active) return; if (error) setStatus(`加载失败：${error.message}`); else { const records = (data ?? []) as unknown as RecordItem[]; setItems(records); setStatus(records.length ? '' : '这里还没有内容。') } })
     return () => { active = false }
   }, [table])
   return <main className="inner"><div className="eyebrow">CAMPUSVERSE COMMUNITY</div><h1>{title}</h1><p className="intro">{description}</p>{status && <div className="empty">{status}</div>}<div className="list">{items.map(item => <article key={item.id}>{table === 'photos' && item.image_path && db && <img className="photo-image" src={db.storage.from('campus-photos').getPublicUrl(item.image_path).data.publicUrl} alt={item.title}/>}<h2>{item.title}</h2><p>{item.description}</p><small>{new Date(item.created_at).toLocaleDateString('zh-CN')}</small></article>)}</div></main>
