@@ -23,11 +23,6 @@ export type CampusPlace = {
   references?: { title: string; url: string }[]
 }
 
-// Slightly widen the schematic so the whole-campus view has room to breathe.
-// The source maps are diagrams rather than surveyed coordinates, so this is a
-// visual scale factor, not a claim about real-world metres.
-export const CAMPUS_SCENE_SCALE = 1.16
-
 // Coordinates are manually read from the supplied 1280×1702 campus index map.
 // This schematic transformation expresses relative layout, not surveyed metres.
 export function mapPoint(x: number, y: number): Point {
@@ -53,15 +48,15 @@ const mapOnly = '用户地图定位 · 建筑形制为示意，待补充实景'
 const campusMapReference = [{ title: '官网校园地图与鸟瞰图', url: 'https://www.hnust.edu.cn/zjkd/xydt/index.htm' }]
 
 export const regions: { id: Region; name: string; target: [number, number, number]; distance: number }[] = [
-  { id: 'all', name: '全校', target: [-5, 0, 8], distance: 390 },
-  { id: 'north', name: '北部校园', target: [-58, 0, -63], distance: 200 },
+  { id: 'all', name: '全校', target: [-22, 0, 22], distance: 420 },
+  { id: 'north', name: '北部校园', target: [-58, 0, -63], distance: 215 },
   { id: 'lake', name: '月湖周边', target: [22, 0, -3], distance: 115 },
   { id: 'south', name: '南部校园', target: [35, 0, 83], distance: 195 },
 ]
 
 export const places: CampusPlace[] = [
   {
-    id: 'lake', name: '月湖', category: '湖畔风景', region: 'lake', position: at(850, 958), footprint: [40, 22], labelHeight: 1, overview: true,
+    id: 'lake', name: '月湖', category: '湖畔风景', region: 'lake', position: at(850, 958), footprint: [61, 45], labelHeight: 1, overview: true,
     description: '依据校园平面图补充弯月形水岸、环湖步道、石拱桥与涵虚阁，连接立德楼和东门方向。',
     modelStatus: '地图相对布局 · 湖岸与桥位待测绘校准',
     references: materialPhoto('涵虚阁与湖岸', '2021-03/1c41891fb5ba4543ad92290326a00b07.jpg'),
@@ -149,7 +144,7 @@ export const places: CampusPlace[] = [
     references: materialPhoto('迟越君美术楼', '2019-03/85e633ae0da94f9a8f434b170f848ca9.jpg'),
   },
   {
-    id: 'minghu', name: '明湖', category: '地图参考景观', region: 'north', position: at(471, 653), footprint: [29, 21], labelHeight: 1, overview: true,
+    id: 'minghu', name: '明湖', category: '地图参考景观', region: 'north', position: at(471, 653), footprint: [24, 17], labelHeight: 1, overview: true,
     description: '依据校园平面图补充北部明湖水域、湖中小岛和沿岸步道，串联教学街区与生物园。', modelStatus: '地图水域轮廓参考 · 水岸尺度与植物待实景校准',
   },
   {
@@ -163,13 +158,13 @@ export const places: CampusPlace[] = [
     references: materialPhoto('樱花园', '2021-03/80a3716a90f947a598755fe05a7d78b0.jpg', true),
   },
   {
-    id: 'north-field', name: '第一田径场', category: '照片参考运动场', region: 'north', position: at(440, 420), footprint: [30, 20], labelHeight: 1, overview: true,
+    id: 'north-field', name: '第一田径场', category: '照片参考运动场', region: 'north', position: at(450, 420), footprint: [19, 30], labelHeight: 1, overview: true,
     description: '依据地图与官网“北田”照片补充环形跑道、足球场、分道线、球门和西侧阶梯看台。', modelStatus: '照片与地图参考 · 跑道比例、看台细节待测绘校准',
     references: materialPhoto('北田', '2019-03/c3b8ca42ed8f46b1937d92bf480bef2a.jpg'),
   },
   {
-    id: 'west-field', name: '第二田径场', category: '地图参考运动场', region: 'north', position: at(285, 750), footprint: [24, 16], labelHeight: 1,
-    description: '参考学校资料中“北校六区田径场”的位置说明，并结合2015校园索引图，将跑道放在六区生活片区南侧的开敞地带，避开五区宿舍组团。', modelStatus: '学校资料与2015地图区域参考 · 精确场界待官方测绘图校准',
+    id: 'west-field', name: '第二田径场', category: '地图参考运动场', region: 'north', position: at(270, 711), footprint: [17, 28], labelHeight: 1,
+    description: '依据用户地图补充西部跑道、草坪球场和周边篮球场区。', modelStatus: '地图场地定位 · 跑道材质与设施为示意',
   },
   {
     id: 'north-gym', name: '第一体育馆', category: '照片参考建模', region: 'north', position: at(519, 420), footprint: [8, 16], model: 'gym', labelHeight: 7,
@@ -182,7 +177,7 @@ export const places: CampusPlace[] = [
     references: materialPhoto('北门', '2021-06/d82d971feee74681a0f4ea0089501dd7.jpg'),
   },
   {
-    id: 'dorm7', name: '七区生活区', category: '宿舍组群', region: 'north', position: at(330, 385), footprint: [25, 27], labelHeight: 7,
+    id: 'dorm7', name: '七区生活区', category: '宿舍组群', region: 'north', position: at(260, 382), footprint: [27, 29], labelHeight: 7,
     description: '按照地图补充成排宿舍与楼间步道，使用带窗格、楼层腰线和入口雨棚的重复建筑组件。', modelStatus: '地图组群布局 · 单栋编号、立面与层数待逐栋核实',
   },
   {
@@ -191,15 +186,13 @@ export const places: CampusPlace[] = [
     references: materialPhoto('同校六区宿舍立面参考', '2019-03/8fa9c54ca48b403e89edf045b38008bf.jpg'),
   },
   {
-    // The 2015 index places residence district 6 in D0–E0.
-    id: 'dorm6', name: '六区生活区', category: '照片参考组群', region: 'north', position: at(220, 650), footprint: [22, 22], labelHeight: 7,
-    description: '参考官网六区宿舍、食堂照片，并按2015校园索引图D0–E0校正到校园西缘；单栋编号和现状待核实。', modelStatus: '照片与2015地图组群参考 · 单栋编号和背面待核实',
+    id: 'dorm6', name: '六区生活区', category: '照片参考组群', region: 'north', position: at(245, 550), footprint: [22, 22], labelHeight: 7,
+    description: '参考官网六区宿舍、食堂照片，补充浅色宿舍楼、开放楼梯间与生活步道。', modelStatus: '照片与地图组群参考 · 单栋编号和背面待核实',
     references: materialPhoto('六区宿舍', '2019-03/8fa9c54ca48b403e89edf045b38008bf.jpg'),
   },
   {
-    // The 2015 index places residence district 5 in C1–D1.
-    id: 'dorm5', name: '五区生活区', category: '地图参考组群', region: 'north', position: at(300, 590), footprint: [21, 16], labelHeight: 6,
-    description: '按2015校园索引图C1–D1校正到西侧教学区附近；楼间步道与单栋细节为示意。', modelStatus: '2015地图组群布局 · 层数、立面与编号待核实',
+    id: 'dorm5', name: '五区生活区', category: '地图参考组群', region: 'north', position: at(200, 820), footprint: [21, 16], labelHeight: 6,
+    description: '依据地图补充西部宿舍、公共步道与临路生活建筑。', modelStatus: '地图组群布局 · 层数、立面与编号待核实',
   },
   {
     id: 'teaching5', name: '第五教学楼', category: '地图参考建模', region: 'south', position: at(955, 1025), footprint: [10, 6], model: 'courtyard', labelHeight: 7,
@@ -244,20 +237,17 @@ export const places: CampusPlace[] = [
     description: '依据地图补充南部校园主路西侧的信息楼与入口院落。', modelStatus: mapOnly,
   },
   {
-    // The 2015 index places residence district 4 in E9–G9, along the east side.
-    id: 'dorm4', name: '四区生活区', category: '照片参考组群', region: 'south', position: at(1080, 930), footprint: [24, 15], labelHeight: 7,
-    description: '参考官网四区宿舍照片，并按2015校园索引图E9–G9校正到校园东侧；单栋编号和现状待核实。', modelStatus: '照片与2015地图组群参考 · 单栋编号和背面待核实',
+    id: 'dorm4', name: '四区生活区', category: '照片参考组群', region: 'south', position: at(1040, 962), footprint: [24, 15], labelHeight: 7,
+    description: '参考官网四区宿舍照片补充浅色外墙、开放阳台、窗格和楼间生活步道。', modelStatus: '照片与地图组群参考 · 单栋编号和背面待核实',
     references: materialPhoto('四区宿舍', '2019-03/dbf47d5f290b4716bfe894085309134e.jpg'),
   },
   {
-    // The 2015 index places residence district 3 in I9.
-    id: 'dorm3', name: '三区生活区', category: '地图参考组群', region: 'south', position: at(1080, 1110), footprint: [16, 18], labelHeight: 7,
-    description: '按2015校园索引图I9校正到校园东侧，补充楼间绿地和公共步道；单栋立面与现状待核实。', modelStatus: '2015地图组群布局 · 单栋立面、层数与编号待核实',
+    id: 'dorm3', name: '三区生活区', category: '地图参考组群', region: 'south', position: at(1035, 1185), footprint: [16, 18], labelHeight: 7,
+    description: '依据地图补充南部东侧生活建筑、楼间绿地和公共步道。', modelStatus: '地图组群布局 · 单栋立面、层数与编号待核实',
   },
   {
-    // The 2015 index places residence district 2 in J9–K9, north of district 1.
-    id: 'dorm2', name: '二区生活区', category: '地图参考组群', region: 'south', position: at(1080, 1300), footprint: [18, 30], labelHeight: 7,
-    description: '按2015校园索引图J9–K9校正到校园东南侧、一区以北；楼间步道和单栋细节为示意。', modelStatus: '2015地图组群布局 · 单栋立面、层数与编号待核实',
+    id: 'dorm2', name: '二区生活区', category: '地图参考组群', region: 'south', position: at(755, 1490), footprint: [15, 38], labelHeight: 7,
+    description: '依据地图补充校园西南侧沿路展开的宿舍楼群与楼间步道。', modelStatus: '地图组群布局 · 单栋立面、层数与编号待核实',
   },
   {
     id: 'dorm1', name: '一区生活区', category: '地图参考组群', region: 'south', position: at(1032, 1518), footprint: [22, 26], labelHeight: 7,
@@ -331,11 +321,11 @@ export const places: CampusPlace[] = [
     description: '依据用户地图A1区域补充七区餐厅、入口雨棚与步行广场，连接七区宿舍。', modelStatus: '地图食堂位置参考 · 立面与尺度待逐处核实',
   },
   {
-    id: 'dining6', name: '六和堂 · 六区食堂', category: '生活服务', region: 'north', position: at(210, 625), footprint: [10, 6], model: 'dining', labelHeight: 5,
+    id: 'dining6', name: '六和堂 · 六区食堂', category: '生活服务', region: 'north', position: at(193, 613), footprint: [10, 6], model: 'dining', labelHeight: 5,
     description: '补充六区生活服务建筑。官网六和堂全景提供餐厅内部参考，外立面使用可替换的食堂组件。', modelStatus: '全景可查看室内 · 地图位置参考，外观为示意',
   },
   {
-    id: 'dining5', name: '五味苑 · 五区食堂', category: '生活服务', region: 'north', position: at(280, 620), footprint: [8, 5], model: 'dining', labelHeight: 5,
+    id: 'dining5', name: '五味苑 · 五区食堂', category: '生活服务', region: 'north', position: at(170, 754), footprint: [8, 5], model: 'dining', labelHeight: 5,
     description: '依据用户地图D0区域补充五区食堂与步行入口，连接西部生活区与运动场。', modelStatus: '地图相对定位 · 外立面与尺寸待校准',
   },
   {
@@ -388,9 +378,9 @@ export const places: CampusPlace[] = [
     description: '依据用户地图K6—M7区域与官网全校鸟瞰图，补充南门西侧的教工住宅组群及生活步道。', modelStatus: '地图组群布局 · 单栋编号、立面、现状与层数待核实',
   },
   {
-    id: 'satellite', name: '遥感卫星地面站', category: '卫星地标 · 用户定位', region: 'lake', position: at(675, 780), footprint: [10, 10], model: 'satellite', labelHeight: 10, overview: true,
-    description: '参考学校公开的13米口径白色天线实景，按用户提供的位置关系移至立功楼西北侧、立功楼与明理楼之间的空地。地块按校园示意图定位。',
-    modelStatus: '官方天线外观参考 · 位置按用户提供的相对方位校准，未有测绘坐标',
+    id: 'satellite', name: '遥感卫星地面站', category: '卫星地标 · 照片参考', region: 'south', position: at(785, 1045), footprint: [7, 7], model: 'satellite', labelHeight: 10, overview: true,
+    description: '参考学校新闻中的13米口径白色天线，补充凹面反射碟、分瓣接缝、背部桁架、馈源撑杆和圆柱基座。结合梅花园旁的公开文字线索，在月湖南侧园林附近相对放置。',
+    modelStatus: '官方照片外观参考 · 梅花园附近示意落点，精确坐标、方位与场地尺寸待校准',
     references: [
       { title: '学校新闻 · 校园“太空联络站”', url: 'https://news.hnust.edu.cn/mtkd/2f76efbb10734c1c8fe2af9d24bd4a16.htm' },
       { title: '13米天线官方实景照片', url: 'https://news.hnust.edu.cn/images/2025-11/ef57635064da45f28baa2462c7651719.png' },
@@ -405,7 +395,7 @@ export const places: CampusPlace[] = [
     description: '按用户校园索引图E4区域补充医院建筑，连接第八教学楼西侧的教学与生活道路。', modelStatus: mapOnly, references: campusMapReference,
   },
   {
-    id: 'training', name: '培训楼', category: '教学服务', region: 'north', position: at(205, 735), footprint: [6, 4], model: 'service', labelHeight: 6,
+    id: 'training', name: '培训楼', category: '教学服务', region: 'north', position: at(175, 786), footprint: [6, 4], model: 'service', labelHeight: 6,
     description: '按用户地图E0区域补充西侧培训建筑、入口柱廊和楼前步道。', modelStatus: mapOnly, references: campusMapReference,
   },
   {
