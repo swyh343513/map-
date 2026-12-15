@@ -24,6 +24,8 @@ function CrownPavilion() {
   </group>
 }
 
+export function ReusablePavilion() { return <CrownPavilion/> }
+
 function FlowerGarden() {
   return <group>
     <mesh position={[0, 0.15, 0]} receiveShadow><cylinderGeometry args={[2.8, 3, 0.3, 24]}/><meshStandardMaterial color="#d7caac"/></mesh>

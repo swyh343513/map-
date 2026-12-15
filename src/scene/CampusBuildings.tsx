@@ -553,6 +553,11 @@ const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; wid
   eastGate: {component:EastGate,width:13,depth:9},
 }
 
+export function ReusableBuilding({ model }: { model: BuildingKind }) {
+  const { component: Model, width, depth } = buildingModels[model]
+  return <group scale={[1,1,1]}><group scale={[1,1,1]}><BakedBuilding model={Model}/></group></group>
+}
+
 export function CampusBuildings({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
   return <group>{places.filter(place => place.model).map(place => {
     const { component: Model, width, depth } = buildingModels[place.model!]

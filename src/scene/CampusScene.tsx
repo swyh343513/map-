@@ -4,9 +4,9 @@ import { Html, OrbitControls } from '@react-three/drei'
 import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Object3D, Plane, Shape, Vector3 } from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import { places, regions, type Region } from './campus'
-import { CampusBuildings } from './CampusBuildings'
+import { CampusBuildings, ReusableBuilding } from './CampusBuildings'
 import { CampusDistricts } from './CampusDistricts'
-import { CampusLandscapes } from './CampusLandscapes'
+import { CampusLandscapes, ReusablePavilion } from './CampusLandscapes'
 import { EditableGroup, type MapLayout } from './EditableGroup'
 import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, housingBlocks, courts, insidePolygon } from './campusLayout'
 
@@ -371,8 +371,9 @@ function PlaceLabels({ selected, region, onSelect, layout, editMode, editSelecti
 }
 
 function AddableModels({editMode,layout,onChange,onPick,onDragStart}:{editMode:boolean;layout:MapLayout;onChange:(id:string,value:MapLayout[string])=>void;onPick:(id:string,title:string)=>void;onDragStart:()=>void}) {
- return <>{Object.entries(layout).filter(([,v])=>v.kind).map(([id,v])=><EditableGroup key={id} id={id} title={v.kind==='tree'?'新树木':v.kind==='building'?'新建筑':v.kind==='lamp'?'新路灯':v.kind==='pavilion'?'新亭子':'新桥梁'} position={[v.x,0,v.z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
- {v.kind==='tree'?<><mesh position={[0,1,0]}><cylinderGeometry args={[.15,.22,2,8]}/><meshStandardMaterial color="#795c3b"/></mesh><mesh position={[0,2.6,0]}><icosahedronGeometry args={[1.2,1]}/><meshStandardMaterial color="#648c56"/></mesh></>:v.kind==='lamp'?<><mesh position={[0,1.7,0]}><cylinderGeometry args={[.07,.1,3.4,8]}/><meshStandardMaterial color="#526c60"/></mesh><mesh position={[0,3.5,0]}><sphereGeometry args={[.32,12,8]}/><meshStandardMaterial color="#f2d99b" emissive="#e9b765"/></mesh></>:<><mesh position={[0,.6,0]} castShadow><boxGeometry args={v.kind==='bridge'?[7,1,2]:[5,1.2,4]}/><meshStandardMaterial color={v.kind==='pavilion'?'#b89d67':v.kind==='bridge'?'#aaa995':'#c3c0af'}/></mesh>{v.kind==='pavilion'&&<mesh position={[0,2,0]}><coneGeometry args={[3.5,1.4,4]}/><meshStandardMaterial color="#88704c"/></mesh>}</>}
+ const modelName=(kind:string)=>kind==='tree'?'树木':kind==='lamp'?'路灯与长椅':kind==='pavilion'?'月湖长亭':kind==='crown-pavilion'?'六角亭':kind==='bridge'?'月湖长桥':kind.startsWith('building:')?(places.find(p=>p.model===kind.slice(9))?.name ?? '建筑'):kind
+ return <>{Object.entries(layout).filter(([,v])=>v.kind).map(([id,v])=><EditableGroup key={id} id={id} title={'新增 '+modelName(v.kind!)} position={[v.x,0,v.z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
+ {v.kind==='tree'?<><mesh position={[0,.85,0]} castShadow><cylinderGeometry args={[.12,.19,1.8,6]}/><meshStandardMaterial color="#aa8d68"/></mesh><mesh position={[0,2.5,0]} castShadow><icosahedronGeometry args={[1.15,1]}/><meshStandardMaterial color="#93b971" roughness={1}/></mesh></>:v.kind==='lamp'?<><mesh position={[0,1.4,0]} castShadow><cylinderGeometry args={[.035,.07,2.8,8]}/><meshStandardMaterial color="#637c70"/></mesh><mesh position={[0,2.85,0]}><boxGeometry args={[.43,.13,.43]}/><meshStandardMaterial color="#6b7c6c"/></mesh><mesh position={[0,2.65,0]}><boxGeometry args={[.3,.3,.3]}/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d"/></mesh><mesh position={[1.1,.65,0]}><boxGeometry args={[.65,.14,1.8]}/><meshStandardMaterial color="#ad8c63"/></mesh><mesh position={[1.4,1,0]}><boxGeometry args={[.12,.55,1.8]}/><meshStandardMaterial color="#ad8c63"/></mesh></>:v.kind==='pavilion'?<Pavilion/>:v.kind==='crown-pavilion'?<ReusablePavilion/>:v.kind==='bridge'?<Bridge/>:v.kind.startsWith('building:')?<ReusableBuilding model={v.kind.slice(9) as import('./campus').BuildingKind}/>:null}
  </EditableGroup>)}</>
 }
 export default function CampusScene(props: SceneProps) {
