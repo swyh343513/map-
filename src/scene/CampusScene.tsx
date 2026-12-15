@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Object3D, Shape, Vector3 } from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
-import { places, regions, type Region } from './campus'
+import { CAMPUS_SCENE_SCALE, places, regions, type Region } from './campus'
 import { CampusBuildings } from './CampusBuildings'
 import { CampusDistricts } from './CampusDistricts'
 import { CampusLandscapes } from './CampusLandscapes'
@@ -30,11 +30,12 @@ function ShapeSurface({ points, y, color, scale = 1 }: { points: Point[]; y: num
 }
 
 function Water() {
+  const lakeCenter = places.find(place => place.id === 'lake')!.position
   const rings = useMemo(() => Array.from({ length: 18 }, (_, i) => ({
-    x: i < 9 ? 7 + i * 3.5 : 45 + Math.sin(i) * 2,
-    z: i < 9 ? 14.5 + Math.sin(i) : -13 + (i - 9) * 2,
+    x: lakeCenter[0] + (i < 9 ? -17 + i * 4 : 15 + Math.sin(i) * 1.4),
+    z: lakeCenter[2] + (i < 9 ? 9 + Math.sin(i) : -9 + (i - 9) * 1.6),
     radius: 0.25 + (i % 3) * 0.16,
-  })), [])
+  })), [lakeCenter])
   return <group>
     {waters.map((water,index) => <group key={index}>
       <ShapeSurface points={water} y={0.16} color="#73b8ba"/>
@@ -222,17 +223,18 @@ function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'
   const controls = useRef<Controls>(null)
   const invalidate = useThree(state => state.invalidate)
   const isMobile = useThree(state => state.size.width < 760)
-  const target = useRef(new Vector3(-22,0,5))
-  const desiredPosition = useRef(new Vector3(123,246,274))
+  const target = useRef(new Vector3(-5*CAMPUS_SCENE_SCALE,0,8*CAMPUS_SCENE_SCALE))
+  const desiredPosition = useRef(new Vector3(140*CAMPUS_SCENE_SCALE,246*CAMPUS_SCENE_SCALE,277*CAMPUS_SCENE_SCALE))
   const moving = useRef(true)
   const previousZoom = useRef(zoom)
   useEffect(() => {
     const place = places.find(p=>p.id===selected)
     const preset = regions.find(item=>item.id===region)!
-    target.current.set(...(place?.position ?? preset.target))
-    if (place) target.current.y = 2
-    const distance = place ? Math.max(48,Math.max(...place.footprint)*2.5) : preset.distance
-    const offset = new Vector3(0.37,0.63,0.69).normalize().multiplyScalar(distance*(isMobile?1.4:1))
+    const focus = place?.position ?? preset.target
+    target.current.set(focus[0]*CAMPUS_SCENE_SCALE,focus[1]*CAMPUS_SCENE_SCALE,focus[2]*CAMPUS_SCENE_SCALE)
+    if (place) target.current.y = 2*CAMPUS_SCENE_SCALE
+    const distance = (place ? Math.max(48,Math.max(...place.footprint)*2.5) : preset.distance)*CAMPUS_SCENE_SCALE
+    const offset = new Vector3(0.37,0.63,0.69).normalize().multiplyScalar(distance*(isMobile?1.18:1))
     desiredPosition.current.copy(target.current).add(offset)
     moving.current=true
     invalidate()
@@ -243,7 +245,7 @@ function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'
     if (!direction || !controls.current) return
     moving.current = false
     const offset = controls.current.object.position.clone().sub(controls.current.target)
-    const distance = Math.min(650, Math.max(12, offset.length() * (direction > 0 ? 0.82 : 1.22)))
+    const distance = Math.min(750*CAMPUS_SCENE_SCALE, Math.max(12*CAMPUS_SCENE_SCALE, offset.length() * (direction > 0 ? 0.82 : 1.22)))
     offset.setLength(distance)
     controls.current.object.position.copy(controls.current.target).add(offset)
     controls.current.update()
@@ -258,7 +260,7 @@ function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'
     if(camera.position.distanceTo(desiredPosition.current)<0.03)moving.current=false
     else invalidate()
   })
-  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={650} maxPolarAngle={Math.PI/2.35} minPolarAngle={0.15} target={[-22,0,5]} onStart={()=>{moving.current=false}}/>
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12*CAMPUS_SCENE_SCALE} maxDistance={750*CAMPUS_SCENE_SCALE} maxPolarAngle={Math.PI/2.35} minPolarAngle={0.15} target={[-5*CAMPUS_SCENE_SCALE,0,8*CAMPUS_SCENE_SCALE]} onStart={()=>{moving.current=false}}/>
 }
 
 function PlaceLabels({ selected, region, onSelect }: Pick<SceneProps,'selected'|'region'|'onSelect'>) {
@@ -300,29 +302,32 @@ function PlaceLabels({ selected, region, onSelect }: Pick<SceneProps,'selected'|
 }
 
 export default function CampusScene(props: SceneProps) {
-  return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,2]:[1,1.25]} camera={{position:[123,246,274],fov:38,near:1,far:1400}} gl={{antialias:true,powerPreference:'high-performance'}}>
+  return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,2]:[1,1.25]} camera={{position:[123*CAMPUS_SCENE_SCALE,246*CAMPUS_SCENE_SCALE,274*CAMPUS_SCENE_SCALE],fov:38,near:1,far:1800}} gl={{antialias:true,powerPreference:'high-performance'}}>
     <color attach="background" args={[props.dusk?'#d2c7bf':'#e4eee7']}/>
-    <fog attach="fog" args={[props.dusk?'#d2c7bf':'#e4eee7',650,1250]}/>
+    <fog attach="fog" args={[props.dusk?'#d2c7bf':'#e4eee7',760,1500]}/>
     <hemisphereLight args={['#f5f8eb','#748d72',1.7]}/>
     <ambientLight intensity={0.5}/>
     <directionalLight position={[-100,180,70]} intensity={props.dusk?2.2:2.8} color={props.dusk?'#ffc58e':'#fff0d0'} castShadow
       shadow-mapSize={props.quality==='high'?[4096,4096]:[2048,2048]}
-      shadow-camera-left={-185} shadow-camera-right={185} shadow-camera-top={185} shadow-camera-bottom={-185}
-      shadow-camera-far={500} shadow-normalBias={0.08} shadow-bias={-0.0002} shadow-radius={3}/>
+      shadow-camera-left={-220} shadow-camera-right={220} shadow-camera-top={220} shadow-camera-bottom={-220}
+      shadow-camera-far={600} shadow-normalBias={0.08} shadow-bias={-0.0002} shadow-radius={3}/>
     <mesh position={[0,-2.2,0]} rotation={[-Math.PI/2,0,0]}>
       <planeGeometry args={[1000,1000]}/><meshStandardMaterial color={props.dusk?'#d2c7bf':'#e4eee7'}/>
     </mesh>
-    <CampusGround/>
-    <Water/>
-    <CampusBuildings onSelect={props.onSelect}/>
-    <CampusDistricts onSelect={props.onSelect}/>
-    <CampusLandscapes onSelect={props.onSelect}/>
-    <Bridge/>
-    <Pavilion/>
-    <Garden/>
-    <Trees/>
-    <StreetFurniture dusk={props.dusk}/>
-    {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect}/>}
+    <group scale={CAMPUS_SCENE_SCALE}>
+      <CampusGround/>
+      <Water/>
+      <CampusBuildings onSelect={props.onSelect}/>
+      <CampusDistricts onSelect={props.onSelect}/>
+      <CampusLandscapes onSelect={props.onSelect}/>
+      <Bridge/>
+      <Pavilion/>
+      <Garden/>
+      <Trees/>
+      <StreetFurniture dusk={props.dusk}/>
+      {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect}/>}
+    </group>
     <CameraRig selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady}/>
   </Canvas>
 }
+

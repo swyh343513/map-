@@ -50,15 +50,21 @@ export const roads = [
   trace([[685,1580],[735,1580],[795,1615],[905,1600]]),
 ]
 
+const moonLakeCenter = places.find(place => place.id === 'lake')!.position
+// The 2015 index map places Moon Lake across roughly F6–G8. Keep its curved
+// shore within that footprint instead of letting it spread into neighbouring
+// buildings and roads.
 export const lake: Point[] = [
-  [-5,5],[-5,8],[0,12],[10,14],[23,11],[32,7],[38,0],[39,-7],
-  [35,-13],[29,-17],[24,-16],[22,-12],[25,-8],[26,-3],
-  [23,1],[18,3],[12,3],[7,2],[3,4],
-].map(([x,z]) => [x * 1.25 + 6, z * 1.3 + 1])
+  [-19,-1],[-18,-4],[-13,-8],[-6,-10],[2,-9],[10,-7],[16,-4],[19,0],
+  [18,3],[14,6],[9,8],[4,10],[0,9],[-3,7],[-2,4],[1,1],[-1,-1],
+  [-7,-2],[-14,-1],
+].map(([x,z]) => [moonLakeCenter[0] + x, moonLakeCenter[2] + z])
 
 export const waters: Point[][] = [
   lake,
-  trace([[418,633],[445,615],[495,617],[525,647],[507,680],[463,691],[426,672]]),
+  // Minghu, between the north entrance and the northern athletics area. The
+  // older trace was too small to read as a lake at whole-campus scale.
+  trace([[400,635],[413,615],[447,605],[481,608],[512,625],[536,647],[523,671],[498,689],[464,698],[434,689],[412,670]]),
   trace([[668,1059],[699,1065],[722,1090],[719,1113],[687,1124],[660,1103],[656,1078]]),
   trace([[665,1315],[714,1320],[737,1360],[722,1400],[676,1396],[657,1355]]),
   trace([[610,1535],[659,1527],[680,1564],[660,1607],[608,1600]]),
@@ -119,7 +125,7 @@ function housingGrid(id: string, columns: number, rows: number, gapX: number, ga
   })
 }
 
-export const housingBlocks: HousingBlock[] = [
+const housingCandidates: HousingBlock[] = [
   ...housingGrid('dorm7',2,5,12,5.4,9,3.4,2),
   ...housingGrid('dorm8',2,8,12,5.8,9,3.6,1.7),
   ...housingGrid('dorm6',2,3,11,6.5,8.2,3.6,-2),
@@ -142,9 +148,69 @@ export const housingBlocks: HousingBlock[] = [
   ...housingGrid('perimeter-north',9,2,7,4.6,5.4,2.9).map((block, index) => ({
     ...block, surrounding: true, floors: 3 + index % 2, color: '#c9cfc2',
   })),
-].filter(block => !places.some(place => place.model
-  && Math.abs(block.position[0] - place.position[0]) < (block.width + place.footprint[0]) / 2 + 0.5
-  && Math.abs(block.position[1] - place.position[2]) < (block.depth + place.footprint[1]) / 2 + 0.5))
+]
+
+function segmentIntersectsBox(a: Point, b: Point, cx: number, cz: number, halfWidth: number, halfDepth: number) {
+  const dx = b[0] - a[0]
+  const dz = b[1] - a[1]
+  let enter = 0
+  let leave = 1
+  for (const [origin, delta, min, max] of [
+    [a[0], dx, cx - halfWidth, cx + halfWidth],
+    [a[1], dz, cz - halfDepth, cz + halfDepth],
+  ]) {
+    if (Math.abs(delta) < 1e-8) {
+      if (origin < min || origin > max) return false
+      continue
+    }
+    let first = (min - origin) / delta
+    let last = (max - origin) / delta
+    if (first > last) [first, last] = [last, first]
+    enter = Math.max(enter, first)
+    leave = Math.min(leave, last)
+    if (enter > leave) return false
+  }
+  return true
+}
+
+function boxOverlapsPolygon(block: HousingBlock, polygon: Point[]) {
+  const [x, z] = block.position
+  const left = x - block.width / 2
+  const right = x + block.width / 2
+  const top = z - block.depth / 2
+  const bottom = z + block.depth / 2
+  const corners: Point[] = [[left,top],[right,top],[right,bottom],[left,bottom]]
+  if (corners.some(([px,pz]) => insidePolygon(px,pz,polygon))) return true
+  if (polygon.some(([px,pz]) => px >= left && px <= right && pz >= top && pz <= bottom)) return true
+  return polygon.some((point,index) => segmentIntersectsBox(point,polygon[(index+1)%polygon.length],x,z,block.width/2,block.depth/2))
+}
+
+function crossesRoutes(block: HousingBlock, routes: Point[][], clearance: number) {
+  const [x,z] = block.position
+  return routes.some(route => route.slice(1).some((point,index) => segmentIntersectsBox(
+    route[index], point, x, z, block.width/2 + clearance, block.depth/2 + clearance,
+  )))
+}
+
+// The old grid generator placed housing through road centre-lines and over
+// both athletics ovals. Keep each mapped housing cluster, but remove only the
+// individual building footprints that collide with streets, paths, water,
+// sports grounds or mapped landmark buildings.
+export const housingBlocks: HousingBlock[] = housingCandidates.filter(block => {
+  if (!block.surrounding && !insidePolygon(block.position[0], block.position[1], campusOutline)) return false
+
+  if (places.some(place => place.model
+    && Math.abs(block.position[0] - place.position[0]) < (block.width + place.footprint[0]) / 2 + 1
+    && Math.abs(block.position[1] - place.position[2]) < (block.depth + place.footprint[1]) / 2 + 1)) return false
+
+  if (places.some(place => place.id.endsWith('-field')
+    && Math.abs(block.position[0] - place.position[0]) < (block.width + place.footprint[0]) / 2 + 2
+    && Math.abs(block.position[1] - place.position[2]) < (block.depth + place.footprint[1]) / 2 + 2)) return false
+
+  if (waters.some(water => boxOverlapsPolygon(block,water))) return false
+  if (crossesRoutes(block,roads,4.2) || crossesRoutes(block,walkingPaths,2.4)) return false
+  return true
+})
 
 export const sportPlaces = places.filter(place => place.id.endsWith('-field'))
 export const courts = [
