@@ -21,6 +21,7 @@ export function EditableGroup({ id, title, editMode, position, layout, onChange,
     const hit = event.ray.intersectPlane(plane, new Vector3())
     if (!hit) return
     drag.current = { offsetX: value.x - hit.x, offsetZ: value.z - hit.z }
+    ;(event.target as unknown as { setPointerCapture?: (id:number)=>void }).setPointerCapture?.(event.pointerId)
   }
   const pointerMove = (event: ThreeEvent<PointerEvent>) => {
     if (!editMode || !drag.current) return
@@ -29,7 +30,7 @@ export function EditableGroup({ id, title, editMode, position, layout, onChange,
     if (hit) onChange(id, { ...value, x: hit.x + drag.current.offsetX, z: hit.z + drag.current.offsetZ })
   }
   const pointerUp = (event: ThreeEvent<PointerEvent>) => {
-    if (drag.current) { event.stopPropagation(); drag.current = null }
+    if (drag.current) { event.stopPropagation(); drag.current = null; (event.target as unknown as { releasePointerCapture?: (id:number)=>void }).releasePointerCapture?.(event.pointerId) }
   }
   return <group position={[value.x, position[1], value.z]} rotation={[0, value.rotation, 0]} scale={[value.scaleX, 1, value.scaleZ]}
     onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}>

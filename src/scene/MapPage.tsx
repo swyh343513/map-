@@ -85,7 +85,7 @@ export default function MapPage() {
   }
 
   return <main className="campus-map">
-    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载校园场景…</div>}><CampusScene selected={selected} region={region} onSelect={selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels} quality={quality} onReady={onReady} editMode={editMode} layout={layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit}/></Suspense></SceneBoundary></div>
+    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载校园场景…</div>}><CampusScene selected={selected} region={region} onSelect={selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels} quality={quality} onReady={onReady} editMode={editMode} layout={layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id}/></Suspense></SceneBoundary></div>
     <div className="map-heading"><Link to="/" className="map-back" aria-label="返回首页"><ArrowLeft size={18}/></Link><div><span>HUNAN UNIVERSITY OF SCIENCE AND TECHNOLOGY</span><h1>在科大，慢慢走。</h1><p>湖南科技大学 · 校园实景参考建模</p></div></div>
     <nav className="map-regions" aria-label="校园分区">{regions.map(item => <button key={item.id} aria-pressed={region===item.id} onClick={() => changeRegion(item.id)}>{item.name}</button>)}</nav>
     <label className="map-search"><span className="sr-only">搜索校园地点</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索教学楼、生活区…" aria-label="搜索校园地点"/></label>

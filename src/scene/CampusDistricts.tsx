@@ -1,62 +1,56 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, Object3D, Shape } from 'three'
+import { Html } from '@react-three/drei'
+import { places } from './campus'
 import { housingBlocks, courts, sportPlaces } from './campusLayout'
 import type { Point } from './campus'
 import { EditableGroup, type MapLayout } from './EditableGroup'
 
-type Piece = { position: [number, number, number]; size: [number, number, number]; color: string; placeId: string }
+type Piece = { position: [number, number, number]; size: [number, number, number]; color: string }
 
-// All repeated residence details share one box geometry and one material.
-function ResidenceBlocks({ onSelect }: { onSelect: (id: string) => void }) {
+function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, onDragStart, onSelect, editSelectionId }: {
+  block: (typeof housingBlocks)[number]; index: number; editMode: boolean; layout: MapLayout
+  onChange: (id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void; onSelect:(id:string)=>void; editSelectionId?:string
+}) {
   const mesh = useRef<InstancedMesh>(null)
   const pieces = useMemo(() => {
     const result: Piece[] = []
-    for (const block of housingBlocks) {
-      const [x, z] = block.position
-      const height = block.floors * 0.82
-      const add = (dx: number, y: number, dz: number, w: number, h: number, d: number, color: string) => {
-        result.push({ position: [x + dx,y,z + dz], size: [w,h,d], color, placeId: block.placeId })
-      }
-      add(0,0.13,0,block.width+0.4,0.26,block.depth+0.4,'#c9c6b0')
-      add(0,height/2+0.25,0,block.width,height,block.depth,block.color)
-      add(0,height+0.35,0,block.width+0.25,0.2,block.depth+0.25,'#a8b4a6')
-      for (let floor = 0; floor < block.floors; floor++) {
-        for (const side of [-1,1]) {
-          const y = 0.76 + floor * 0.82
-          add(0,y-0.35,side*(block.depth/2+0.08),block.width,0.1,0.28,'#f4edda')
-          for (let column = 0; column < 9; column++) {
-            add((column-4)*block.width/9,y,side*(block.depth/2+0.035),block.width/13,0.49,0.065,'#648b91')
-          }
-          // Balcony rails and a recessed stairwell give the repeated facades depth.
-          add(0,y,side*(block.depth/2+0.1),0.75,0.59,0.18,'#98a99b')
-        }
-      }
-      add(0,0.6,block.depth/2+0.13,1.2,1,0.2,'#617f7a')
-      add(0,1.25,block.depth/2+0.45,2.1,0.14,1.1,'#d1b89a')
+    const height = block.floors * 0.82
+    const add = (x:number,y:number,z:number,w:number,h:number,d:number,color:string) => result.push({position:[x,y,z],size:[w,h,d],color})
+    add(0,0.13,0,block.width+0.4,0.26,block.depth+0.4,'#c9c6b0')
+    add(0,height/2+0.25,0,block.width,height,block.depth,block.color)
+    add(0,height+0.35,0,block.width+0.25,0.2,block.depth+0.25,'#a8b4a6')
+    for(let floor=0;floor<block.floors;floor++) for(const side of [-1,1]) {
+      const y=0.76+floor*0.82
+      add(0,y-0.35,side*(block.depth/2+0.08),block.width,0.1,0.28,'#f4edda')
+      for(let column=0;column<9;column++) add((column-4)*block.width/9,y,side*(block.depth/2+0.035),block.width/13,0.49,0.065,'#648b91')
+      add(0,y,side*(block.depth/2+0.1),0.75,0.59,0.18,'#98a99b')
     }
+    add(0,0.6,block.depth/2+0.13,1.2,1,0.2,'#617f7a')
+    add(0,1.25,block.depth/2+0.45,2.1,0.14,1.1,'#d1b89a')
     return result
-  }, [])
-  useLayoutEffect(() => {
-    if (!mesh.current) return
-    const transform = new Object3D()
-    pieces.forEach((piece,index) => {
-      transform.position.set(...piece.position)
-      transform.scale.set(...piece.size)
-      transform.updateMatrix()
-      mesh.current!.setMatrixAt(index,transform.matrix)
-      mesh.current!.setColorAt(index,new Color(piece.color))
-    })
-    mesh.current.instanceMatrix.needsUpdate = true
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true
+  },[block])
+  useLayoutEffect(()=>{
+    if(!mesh.current)return
+    const object=new Object3D()
+    pieces.forEach((piece,i)=>{object.position.set(...piece.position);object.scale.set(...piece.size);object.updateMatrix();mesh.current!.setMatrixAt(i,object.matrix);mesh.current!.setColorAt(i,new Color(piece.color))})
+    mesh.current.instanceMatrix.needsUpdate=true
+    if(mesh.current.instanceColor)mesh.current.instanceColor.needsUpdate=true
     mesh.current.computeBoundingSphere()
-  }, [pieces])
-  return <instancedMesh ref={mesh} args={[undefined,undefined,pieces.length]} castShadow receiveShadow onClick={event => {
-    if (event.instanceId === undefined) return
-    event.stopPropagation()
-    onSelect(pieces[event.instanceId].placeId)
-  }}>
-    <boxGeometry args={[1,1,1]}/><meshStandardMaterial roughness={0.85}/>
-  </instancedMesh>
+  },[pieces])
+  const id=`residence-${index}`
+  return <EditableGroup id={id} title={`宿舍楼 ${index+1}`} position={[block.position[0],0,block.position[1]]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
+    <instancedMesh ref={mesh} args={[undefined,undefined,pieces.length]} castShadow receiveShadow onClick={event=>{event.stopPropagation();onSelect(block.placeId)}}>
+      <boxGeometry args={[1,1,1]}/><meshStandardMaterial roughness={0.85}/>
+    </instancedMesh>
+    {editMode && editSelectionId===id && <Html position={[0,block.floors*0.82+1.2,0]} center zIndexRange={[30,0]}><div style={{width:220,maxWidth:'34vw',padding:'8px 10px',borderRadius:8,background:'rgba(15,24,25,.9)',color:'#f4f6ef',fontSize:12,lineHeight:1.5,boxShadow:'0 4px 16px #0005'}}><strong>宿舍楼 {index+1} · {places.find(place=>place.id===block.placeId)?.name ?? '宿舍区'}</strong><div>{places.find(place=>place.id===block.placeId)?.description ?? '校园宿舍楼组团'}</div></div></Html>}
+  </EditableGroup>
+}
+
+function ResidenceBlocks({ onSelect, editMode, layout, onChange, onPick, onDragStart, editSelectionId }: {
+  onSelect:(id:string)=>void;editMode:boolean;layout:MapLayout;onChange:(id:string,value:MapLayout[string])=>void;onPick:(id:string,title:string)=>void;onDragStart:()=>void;editSelectionId?:string
+}) {
+  return <group>{housingBlocks.map((block,index)=><ResidenceBuilding key={index} block={block} index={index} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart} onSelect={onSelect} editSelectionId={editSelectionId}/>)}</group>
 }
 
 function Oval({ width, length, color, y, stroke = 0 }: { width: number; length: number; color: string; y: number; stroke?: number }) {
@@ -126,9 +120,9 @@ function BasketballCourt() {
   </group>
 }
 
-export function CampusDistricts({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
+export function CampusDistricts({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {}, editSelectionId }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void; editSelectionId?:string }) {
   return <group>
-    <ResidenceBlocks onSelect={onSelect}/>
+    <ResidenceBlocks onSelect={onSelect} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart} editSelectionId={editSelectionId}/>
     {sportPlaces.map(place => <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
       <group onClick={event => { event.stopPropagation(); onSelect(place.id) }}><SportsGround width={place.footprint[0]} length={place.footprint[1]}/></group>
     </EditableGroup>)}

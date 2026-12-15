@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Object3D, Shape, Vector3 } from 'three'
+import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Object3D, Plane, Shape, Vector3 } from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import { places, regions, type Region } from './campus'
 import { CampusBuildings } from './CampusBuildings'
@@ -11,7 +11,7 @@ import { EditableGroup, type MapLayout } from './EditableGroup'
 import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, housingBlocks, courts, insidePolygon } from './campusLayout'
 
 type Point = [number, number]
-type SceneProps = { selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void }
+type SceneProps = { selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string }
 
 function Box({ position, size, color, ...rest }: { position: [number, number, number]; size: [number, number, number]; color: string; rotation?: [number, number, number] }) {
   return <mesh position={position} {...rest} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={0.85}/></mesh>
@@ -89,29 +89,60 @@ const treePositions = Array.from({ length: 6500 }, (_, index) => {
   && !roadSamples.some(point => Math.hypot(x-point.x,z-point.z)<2.8)
   && !(x>27 && x<45 && z>-17 && z<10))
 
-function Trees() {
+function Trees({ editMode, layout, onChange, onPick, onDragStart }: { editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
   const trunks = useRef<InstancedMesh>(null)
   const crowns = useRef<InstancedMesh>(null)
-  useEffect(() => {
-    const transform = new Object3D()
-    treePositions.forEach((p,i) => {
-      transform.position.set(p.x,0.85*p.scale,p.z); transform.scale.set(p.scale,p.scale,p.scale); transform.updateMatrix(); trunks.current?.setMatrixAt(i,transform.matrix)
-      transform.position.y=2.5*p.scale; transform.scale.set(p.scale*1.15,p.scale*1.5,p.scale*1.15); transform.updateMatrix(); crowns.current?.setMatrixAt(i,transform.matrix)
-      crowns.current?.setColorAt(i,new Color(p.flowering?['#edc3cd','#f4d5da','#dcaebf'][i%3]:['#93b971','#b0c984','#719f78','#c4ce83'][i%4]))
-    })
-    if(trunks.current) {
-      trunks.current.instanceMatrix.needsUpdate=true
-      trunks.current.computeBoundingSphere()
-    }
-    if(crowns.current) {
-      crowns.current.instanceMatrix.needsUpdate=true
-      if(crowns.current.instanceColor) crowns.current.instanceColor.needsUpdate=true
-      crowns.current.computeBoundingSphere()
-    }
+  const drag = useRef<{index:number;offsetX:number;offsetZ:number}|null>(null)
+  const applyTree = (index:number, value?:MapLayout[string]) => {
+    const p=treePositions[index]; if(!p)return
+    const x=value?.x??p.x, z=value?.z??p.z, sx=value?.scaleX??1, sz=value?.scaleZ??1
+    const transform=new Object3D()
+    transform.position.set(x,0.85*p.scale,z);transform.scale.set(p.scale*sx,p.scale,p.scale*sz);transform.updateMatrix();trunks.current?.setMatrixAt(index,transform.matrix)
+    transform.position.y=2.5*p.scale;transform.scale.set(p.scale*1.15*sx,p.scale*1.5,p.scale*1.15*sz);transform.updateMatrix();crowns.current?.setMatrixAt(index,transform.matrix)
+  }
+  useLayoutEffect(()=>{
+    treePositions.forEach((_,i)=>applyTree(i,layout[`tree-${i}`]))
+    if(trunks.current){trunks.current.instanceMatrix.needsUpdate=true;trunks.current.computeBoundingSphere()}
+    if(crowns.current){crowns.current.instanceMatrix.needsUpdate=true;crowns.current.computeBoundingSphere()}
+    treePositions.forEach((p,i)=>crowns.current?.setColorAt(i,new Color(p.flowering?['#edc3cd','#f4d5da','#dcaebf'][i%3]:['#93b971','#b0c984','#719f78','#c4ce83'][i%4])))
+    if(crowns.current?.instanceColor)crowns.current.instanceColor.needsUpdate=true
   },[])
-  return <><instancedMesh ref={trunks} args={[undefined,undefined,treePositions.length]} castShadow><cylinderGeometry args={[0.12,0.19,1.8,6]}/><meshStandardMaterial color="#aa8d68"/></instancedMesh><instancedMesh ref={crowns} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={1}/></instancedMesh></>
+  const previous=useRef<MapLayout>({})
+  useEffect(()=>{
+    const changed=new Set([...Object.keys(previous.current),...Object.keys(layout)].filter(key=>key.startsWith('tree-')&&JSON.stringify(previous.current[key])!==JSON.stringify(layout[key])))
+    changed.forEach(key=>applyTree(Number(key.slice(5)),layout[key]))
+    if(changed.size){if(trunks.current)trunks.current.instanceMatrix.needsUpdate=true;if(crowns.current)crowns.current.instanceMatrix.needsUpdate=true}
+    previous.current=layout
+  },[layout])
+  const pointerDown=(event:ThreeEvent<PointerEvent>)=>{
+    if(!editMode||event.instanceId===undefined)return
+    event.stopPropagation()
+    const index=event.instanceId, p=treePositions[index], id=`tree-${index}`
+    const current=layout[id]??{x:p.x,z:p.z,scaleX:1,scaleZ:1,rotation:0}
+    onPick(id,`树木 ${index+1}`);onDragStart();onChange(id,current)
+    const hit=event.ray.intersectPlane(new Plane(new Vector3(0,1,0),0),new Vector3())
+    if(hit)drag.current={index,offsetX:current.x-hit.x,offsetZ:current.z-hit.z}
+    ;(event.target as unknown as {setPointerCapture?:(id:number)=>void}).setPointerCapture?.(event.pointerId)
+  }
+  const pointerMove=(event:ThreeEvent<PointerEvent>)=>{
+    if(!editMode||!drag.current)return
+    event.stopPropagation()
+    const hit=event.ray.intersectPlane(new Plane(new Vector3(0,1,0),0),new Vector3())
+    if(!hit)return
+    const {index,offsetX,offsetZ}=drag.current,id=`tree-${index}`
+    const current=layout[id]??{x:treePositions[index].x,z:treePositions[index].z,scaleX:1,scaleZ:1,rotation:0}
+    onChange(id,{...current,x:hit.x+offsetX,z:hit.z+offsetZ})
+  }
+  const pointerUp=(event:ThreeEvent<PointerEvent>)=>{
+    if(!drag.current)return
+    event.stopPropagation();drag.current=null
+    ;(event.target as unknown as {releasePointerCapture?:(id:number)=>void}).releasePointerCapture?.(event.pointerId)
+  }
+  return <group onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}>
+    <instancedMesh ref={trunks} args={[undefined,undefined,treePositions.length]} castShadow><cylinderGeometry args={[0.12,0.19,1.8,6]}/><meshStandardMaterial color="#aa8d68"/></instancedMesh>
+    <instancedMesh ref={crowns} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={1}/></instancedMesh>
+  </group>
 }
-
 function Bridge() {
   const arch = useMemo(() => {
     const shape = new Shape()
@@ -260,7 +291,7 @@ function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={650} maxPolarAngle={Math.PI/2.35} minPolarAngle={0.15} target={[-22,0,5]} onStart={()=>{moving.current=false}}/>
 }
 
-function PlaceLabels({ selected, region, onSelect }: Pick<SceneProps,'selected'|'region'|'onSelect'>) {
+function PlaceLabels({ selected, region, onSelect, layout, editMode, editSelectionId }: Pick<SceneProps,'selected'|'region'|'onSelect'|'layout'|'editMode'|'editSelectionId'>) {
   const [visible, setVisible] = useState<string[]>([])
   const previous = useRef('')
   const elapsed = useRef(1)
@@ -278,7 +309,8 @@ function PlaceLabels({ selected, region, onSelect }: Pick<SceneProps,'selected'|
     const rectangles: { x: number; y: number; width: number }[] = []
     const next: string[] = []
     for (const place of candidates) {
-      projected.set(place.position[0],place.labelHeight ?? 5.8,place.position[2]).project(camera)
+      const transform = layout?.[place.id]
+      projected.set(transform?.x ?? place.position[0],place.labelHeight ?? 5.8,transform?.z ?? place.position[2]).project(camera)
       if (Math.abs(projected.x)>0.95 || Math.abs(projected.y)>0.91 || Math.abs(projected.z)>1) continue
       const x = (projected.x+1)*size.width/2
       const y = (1-projected.y)*size.height/2
@@ -293,9 +325,16 @@ function PlaceLabels({ selected, region, onSelect }: Pick<SceneProps,'selected'|
       setVisible(next)
     }
   })
-  return <>{candidates.filter(place => visible.includes(place.id)).map(place => <Html key={place.id} position={[place.position[0],place.labelHeight ?? 5.8,place.position[2]]} center zIndexRange={[20,0]}>
-    <button className={`scene-label ${selected===place.id?'selected':''}`} onClick={()=>onSelect(place.id)}>{place.name}</button>
-  </Html>)}</>
+  return <>{candidates.filter(place => visible.includes(place.id)).map(place => {
+    const transform = layout?.[place.id]
+    const showIntro = editMode && editSelectionId === place.id
+    return <Html key={place.id} position={[transform?.x ?? place.position[0],place.labelHeight ?? 5.8,transform?.z ?? place.position[2]]} center zIndexRange={[20,0]}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5,pointerEvents:'none'}}>
+        <button className={`scene-label ${selected===place.id?'selected':''}`} style={{pointerEvents:'auto'}} onClick={()=>onSelect(place.id)}>{place.name}</button>
+        {showIntro && <div style={{width:230,maxWidth:'34vw',padding:'8px 10px',borderRadius:8,background:'rgba(15,24,25,.9)',color:'#f4f6ef',fontSize:12,lineHeight:1.5,textAlign:'left',boxShadow:'0 4px 16px #0005'}}>{place.description}</div>}
+      </div>
+    </Html>
+  })}</>
 }
 
 export default function CampusScene(props: SceneProps) {
@@ -315,14 +354,14 @@ export default function CampusScene(props: SceneProps) {
     <CampusGround/>
     <Water editMode={editor.editMode} layout={editor.layout} onLayoutChange={editor.onChange} onEditPick={editor.onPick} onEditStart={editor.onDragStart}/>
     <CampusBuildings onSelect={props.onSelect} {...editor}/>
-    <CampusDistricts onSelect={props.onSelect} {...editor}/>
+    <CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>
     <CampusLandscapes onSelect={props.onSelect} {...editor}/>
     <Bridge/>
     <Pavilion/>
     <Garden/>
-    <EditableGroup id="trees" title="树木群（整体）" position={[0,0,0]} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><Trees/></EditableGroup>
+    <Trees editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     <StreetFurniture dusk={props.dusk}/>
-    {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect}/>}
+    {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
     <CameraRig selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady}/>
   </Canvas>
 }
