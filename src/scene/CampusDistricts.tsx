@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, Object3D, Shape } from 'three'
 import { housingBlocks, courts, sportPlaces } from './campusLayout'
 import type { Point } from './campus'
+import { EditableGroup, type MapLayout } from './EditableGroup'
 
 type Piece = { position: [number, number, number]; size: [number, number, number]; color: string; placeId: string }
 
@@ -125,12 +126,12 @@ function BasketballCourt() {
   </group>
 }
 
-export function CampusDistricts({ onSelect }: { onSelect: (id: string) => void }) {
+export function CampusDistricts({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
   return <group>
     <ResidenceBlocks onSelect={onSelect}/>
-    {sportPlaces.map(place => <group key={place.id} position={place.position} onClick={event => { event.stopPropagation(); onSelect(place.id) }}>
-      <SportsGround width={place.footprint[0]} length={place.footprint[1]}/>
-    </group>)}
+    {sportPlaces.map(place => <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
+      <group onClick={event => { event.stopPropagation(); onSelect(place.id) }}><SportsGround width={place.footprint[0]} length={place.footprint[1]}/></group>
+    </EditableGroup>)}
     {courts.map(([x,z],index) => <group key={index} position={[x,0,z]}><BasketballCourt/></group>)}
   </group>
 }

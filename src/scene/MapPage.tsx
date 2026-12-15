@@ -1,9 +1,10 @@
-import { Component, Suspense, lazy, useCallback, useState, type ReactNode } from 'react'
-import { ArrowLeft, ChevronRight, Eye, EyeOff, Globe2, MapPin, Maximize, Minus, Plus, RotateCcw, Sun, Sunset, X } from 'lucide-react'
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, ChevronRight, Download, Eye, EyeOff, Globe2, MapPin, Maximize, Minus, Pencil, Plus, RotateCcw, Sun, Sunset, Undo2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { places, regions, type Region } from './campus'
 import { officialScenes, officialSceneUrl, officialMapUrl, officialTourUrl, type OfficialScene } from './officialTour'
 import './map.css'
+import type { MapLayout, MapTransform } from './EditableGroup'
 
 const CampusScene = lazy(() => import('./CampusScene'))
 
@@ -30,6 +31,22 @@ export default function MapPage() {
   const [tourOpen, setTourOpen] = useState(false)
   const [tourSearch, setTourSearch] = useState('')
   const [tourCategory, setTourCategory] = useState('')
+  const [editMode, setEditMode] = useState(false)
+  const [layout, setLayout] = useState<MapLayout>(() => { try { return JSON.parse(localStorage.getItem('campusverse-map-layout') || '{}') as MapLayout } catch { return {} } })
+  const [editTarget, setEditTarget] = useState<{id:string;title:string}|null>(null)
+  const history = useRef<MapLayout[]>([])
+  useEffect(() => {
+    const saved = localStorage.getItem('campusverse-map-layout')
+    if (saved) return
+    fetch(`${import.meta.env.BASE_URL}campus-layout.json`).then(response => response.ok ? response.json() : {}).then((data: MapLayout) => setLayout(data)).catch(() => {})
+  }, [])
+  useEffect(() => { localStorage.setItem('campusverse-map-layout', JSON.stringify(layout)) }, [layout])
+  const beginEdit = useCallback(() => { history.current = [...history.current.slice(-49), layout] }, [layout])
+  const changeLayout = useCallback((id:string,value:MapTransform) => setLayout(current => ({...current,[id]:value})),[])
+  function adjustLayout(patch:Partial<MapTransform>) { if(!editTarget) return; beginEdit(); const current=layout[editTarget.id] ?? {x:0,z:0,scaleX:1,scaleZ:1,rotation:0}; setLayout(value=>({...value,[editTarget.id]:{...current,...patch}})) }
+  function undoEdit() { const previous=history.current.pop(); if(previous) setLayout(previous) }
+  function exportLayout() { const blob=new Blob([JSON.stringify(layout,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url; link.download='campus-layout.json'; link.click(); URL.revokeObjectURL(url) }
+  function importLayout(file?:File) { if(!file) return; file.text().then(text=>{ const parsed=JSON.parse(text) as MapLayout; if(!parsed || typeof parsed!=='object' || Array.isArray(parsed)) throw new Error('文件格式不正确'); beginEdit(); setLayout(parsed) }).catch(()=>window.alert('布局文件无法读取，请选择导出的 campus-layout.json')) }
   const onReady = useCallback(() => setReady(true), [])
   const place = places.find(item => item.id === selected)
   const placeScenes = officialScenes.filter(scene => scene.placeId === selected)
@@ -68,7 +85,7 @@ export default function MapPage() {
   }
 
   return <main className="campus-map">
-    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载校园场景…</div>}><CampusScene selected={selected} region={region} onSelect={selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels} quality={quality} onReady={onReady}/></Suspense></SceneBoundary></div>
+    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载校园场景…</div>}><CampusScene selected={selected} region={region} onSelect={selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels} quality={quality} onReady={onReady} editMode={editMode} layout={layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit}/></Suspense></SceneBoundary></div>
     <div className="map-heading"><Link to="/" className="map-back" aria-label="返回首页"><ArrowLeft size={18}/></Link><div><span>HUNAN UNIVERSITY OF SCIENCE AND TECHNOLOGY</span><h1>在科大，慢慢走。</h1><p>湖南科技大学 · 校园实景参考建模</p></div></div>
     <nav className="map-regions" aria-label="校园分区">{regions.map(item => <button key={item.id} aria-pressed={region===item.id} onClick={() => changeRegion(item.id)}>{item.name}</button>)}</nav>
     <label className="map-search"><span className="sr-only">搜索校园地点</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索教学楼、生活区…" aria-label="搜索校园地点"/></label>
@@ -110,6 +127,8 @@ export default function MapPage() {
     </aside>}
     <div className="map-tools"><button onClick={() => setZoom(value => value + 1)} aria-label="放大" title="放大"><Plus size={18}/></button><button onClick={() => setZoom(value => value - 1)} aria-label="缩小" title="缩小"><Minus size={18}/></button><span/><button onClick={resetView} aria-label="重置视角" title="重置视角"><RotateCcw size={17}/></button><button onClick={() => setLabels(value => !value)} aria-label={labels ? '隐藏地点标签' : '显示地点标签'} title="地点标签" aria-pressed={labels}>{labels ? <Eye size={17}/> : <EyeOff size={17}/>}</button><button onClick={toggleFullscreen} aria-label="切换全屏" title="全屏"><Maximize size={17}/></button></div>
     <div className="map-environment"><button onClick={() => setDusk(value => !value)} aria-pressed={dusk}>{dusk ? <Sunset size={16}/> : <Sun size={16}/>} {dusk ? '暖霞' : '晴日'}</button><select aria-label="画质" value={quality} onChange={event => setQuality(event.target.value as 'standard' | 'high')}><option value="standard">流畅画质</option><option value="high">精细画质</option></select></div>
+    <button className="map-editor-toggle" aria-pressed={editMode} onClick={() => setEditMode(value=>!value)}><Pencil size={15}/>{editMode?'退出编辑':'编辑地图'}</button>
+    {editMode && <aside className="map-editor-panel"><strong>{editTarget?.title ?? '编辑模式'}</strong><p>在地图上拖动建筑、湖泊、运动场或树木群。</p>{editTarget && <><label>横向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleX??1} onChange={e=>adjustLayout({scaleX:Number(e.target.value)})}/></label><label>纵向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleZ??1} onChange={e=>adjustLayout({scaleZ:Number(e.target.value)})}/></label><label>方向 <input type="range" min={-3.14} max={3.14} step="0.05" value={layout[editTarget.id]?.rotation??0} onChange={e=>adjustLayout({rotation:Number(e.target.value)})}/></label></>}<div className="editor-actions"><button onClick={undoEdit} disabled={!history.current.length}><Undo2 size={14}/>撤销</button><button onClick={exportLayout}><Download size={14}/>导出布局</button><label className="editor-import">导入布局<input type="file" accept="application/json,.json" onChange={e=>importLayout(e.target.files?.[0])}/></label></div><small>自动保存在本机浏览器。导出后提交 campus-layout.json 才能让访客看到。</small></aside>}
     <div className="map-bottom"><span className="map-ready"><i/>{ready ? '3D实时场景' : '场景加载中'}</span><span className="map-instructions">拖动旋转 · 滚轮缩放 · 右键平移<span>触屏可单指旋转、双指缩放和平移</span></span><span className="model-note">官网全景与地图参考 · 相对布局待校准</span></div>
     {fullscreenError && <p className="fullscreen-error" role="status">{fullscreenError}</p>}
   </main>

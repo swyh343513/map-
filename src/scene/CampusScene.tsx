@@ -7,10 +7,11 @@ import { places, regions, type Region } from './campus'
 import { CampusBuildings } from './CampusBuildings'
 import { CampusDistricts } from './CampusDistricts'
 import { CampusLandscapes } from './CampusLandscapes'
+import { EditableGroup, type MapLayout } from './EditableGroup'
 import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, housingBlocks, courts, insidePolygon } from './campusLayout'
 
 type Point = [number, number]
-type SceneProps = { selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void }
+type SceneProps = { selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void }
 
 function Box({ position, size, color, ...rest }: { position: [number, number, number]; size: [number, number, number]; color: string; rotation?: [number, number, number] }) {
   return <mesh position={position} {...rest} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={0.85}/></mesh>
@@ -29,16 +30,14 @@ function ShapeSurface({ points, y, color, scale = 1 }: { points: Point[]; y: num
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} receiveShadow><shapeGeometry args={[shape]}/><meshStandardMaterial color={color} roughness={0.72} side={DoubleSide}/></mesh>
 }
 
-function Water() {
+function Water(props: { editMode: boolean; layout: MapLayout; onLayoutChange: (id: string, value: MapLayout[string]) => void; onEditPick: (id: string, title: string) => void; onEditStart: () => void }) {
   const rings = useMemo(() => Array.from({ length: 18 }, (_, i) => ({
     x: i < 9 ? 7 + i * 3.5 : 45 + Math.sin(i) * 2,
     z: i < 9 ? 14.5 + Math.sin(i) : -13 + (i - 9) * 2,
     radius: 0.25 + (i % 3) * 0.16,
   })), [])
   return <group>
-    {waters.map((water,index) => <group key={index}>
-      <ShapeSurface points={water} y={0.16} color="#73b8ba"/>
-    </group>)}
+    {waters.map((water,index) => { const center: Point = [water.reduce((s,p)=>s+p[0],0)/water.length, water.reduce((s,p)=>s+p[1],0)/water.length]; const id=index===0?'lake':`water-${index}`; return <EditableGroup key={id} id={id} title={index===0?'月湖':`湖泊 ${index}`} position={[center[0],0,center[1]]} editMode={props.editMode} layout={props.layout} onChange={props.onLayoutChange} onPick={props.onEditPick} onDragStart={props.onEditStart}><ShapeSurface points={water.map(([x,z])=>[x-center[0],z-center[1]])} y={0.16} color="#73b8ba"/></EditableGroup> })}
     {rings.map((ring, index) => <mesh key={index} position={[ring.x,0.2,ring.z]} rotation={[-Math.PI/2,0,0]} scale={[2.8,1,1]}>
       <ringGeometry args={[ring.radius, ring.radius + 0.018, 32]}/>
       <meshBasicMaterial color="#d9f0e4" transparent opacity={0.5} depthWrite={false}/>
@@ -300,6 +299,7 @@ function PlaceLabels({ selected, region, onSelect }: Pick<SceneProps,'selected'|
 }
 
 export default function CampusScene(props: SceneProps) {
+  const editor = { editMode: props.editMode ?? false, layout: props.layout ?? {}, onChange: props.onLayoutChange ?? (() => {}), onPick: props.onEditPick ?? (() => {}), onDragStart: props.onEditStart ?? (() => {}) }
   return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,2]:[1,1.25]} camera={{position:[123,246,274],fov:38,near:1,far:1400}} gl={{antialias:true,powerPreference:'high-performance'}}>
     <color attach="background" args={[props.dusk?'#d2c7bf':'#e4eee7']}/>
     <fog attach="fog" args={[props.dusk?'#d2c7bf':'#e4eee7',650,1250]}/>
@@ -313,17 +313,16 @@ export default function CampusScene(props: SceneProps) {
       <planeGeometry args={[1000,1000]}/><meshStandardMaterial color={props.dusk?'#d2c7bf':'#e4eee7'}/>
     </mesh>
     <CampusGround/>
-    <Water/>
-    <CampusBuildings onSelect={props.onSelect}/>
-    <CampusDistricts onSelect={props.onSelect}/>
-    <CampusLandscapes onSelect={props.onSelect}/>
+    <Water editMode={editor.editMode} layout={editor.layout} onLayoutChange={editor.onChange} onEditPick={editor.onPick} onEditStart={editor.onDragStart}/>
+    <CampusBuildings onSelect={props.onSelect} {...editor}/>
+    <CampusDistricts onSelect={props.onSelect} {...editor}/>
+    <CampusLandscapes onSelect={props.onSelect} {...editor}/>
     <Bridge/>
     <Pavilion/>
     <Garden/>
-    <Trees/>
+    <EditableGroup id="trees" title="树木群（整体）" position={[0,0,0]} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><Trees/></EditableGroup>
     <StreetFurniture dusk={props.dusk}/>
     {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect}/>}
     <CameraRig selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady}/>
   </Canvas>
 }
-

@@ -4,6 +4,7 @@ import { InstancedMesh, Object3D, Shape } from 'three'
 import { Text3D } from '@react-three/drei'
 import { places, type BuildingKind } from './campus'
 import { BakedBuilding } from './BakedBuilding'
+import { EditableGroup, type MapLayout } from './EditableGroup'
 import { SatelliteStation } from './SatelliteStation'
 
 type Position = [number, number, number]
@@ -552,13 +553,15 @@ const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; wid
   eastGate: {component:EastGate,width:13,depth:9},
 }
 
-export function CampusBuildings({ onSelect }: { onSelect: (id: string) => void }) {
+export function CampusBuildings({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
   return <group>{places.filter(place => place.model).map(place => {
     const { component: Model, width, depth } = buildingModels[place.model!]
     function select(event: ThreeEvent<MouseEvent>) {
       event.stopPropagation()
       onSelect(place.id)
     }
-    return <group key={place.id} position={place.position} scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><BakedBuilding model={Model}/></group>
+    return <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
+      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><BakedBuilding model={Model}/></group>
+    </EditableGroup>
   })}</group>
 }

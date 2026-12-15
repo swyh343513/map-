@@ -1,5 +1,6 @@
 import { places } from './campus'
 import { BakedBuilding } from './BakedBuilding'
+import { EditableGroup, type MapLayout } from './EditableGroup'
 
 function CrownPavilion() {
   return <group>
@@ -79,14 +80,14 @@ const gardens = places.filter(place => ['plum', 'azalea', 'pomegranate'].include
 const crown = places.find(place => place.id === 'crown')!
 const recreationPlaza = places.find(place => place.id === 'sports-culture')!
 
-export function CampusLandscapes({ onSelect }: { onSelect: (id: string) => void }) {
+export function CampusLandscapes({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
   return <group>
     <group position={recreationPlaza.position} onClick={event => { event.stopPropagation(); onSelect(recreationPlaza.id) }}>
       <BakedBuilding model={RecreationPlaza}/>
     </group>
-    <group position={crown.position} scale={[0.65, 0.8, 0.65]} onClick={event => { event.stopPropagation(); onSelect(crown.id) }}>
-      <BakedBuilding model={CrownPavilion}/>
-    </group>
+    <EditableGroup id={crown.id} title={crown.name} position={crown.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
+      <group scale={[0.65, 0.8, 0.65]} onClick={event => { event.stopPropagation(); onSelect(crown.id) }}><BakedBuilding model={CrownPavilion}/></group>
+    </EditableGroup>
     {gardens.map(place => <group key={place.id} position={place.position} scale={[place.footprint[0] / 10, 1, place.footprint[1] / 8]}
       onClick={event => { event.stopPropagation(); onSelect(place.id) }}>
       <BakedBuilding model={FlowerGarden}/>
