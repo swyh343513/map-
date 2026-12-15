@@ -236,19 +236,19 @@ function CampusGround() {
   </group>
 }
 
-function StreetFurniture({ dusk }: { dusk: boolean }) {
+function StreetFurniture({ dusk, editMode, layout, onChange, onPick, onDragStart }: { dusk: boolean; editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
   const lamps: Point[] = [[-6,10],[2,23],[23,24],[49,13],[60,-7],[-31,-24],[-83,-55],[-82,-7],[-36,-86],[45,53],[44,77],[43,99],[42,120]]
-  return <group>{lamps.map(([x,z],index) => <group key={index} position={[x,0,z]}>
+  return <group>{lamps.map(([x,z],index) => <EditableGroup key={index} id={'street-furniture-'+index} title={'路灯与长椅 '+(index+1)} position={[x,0,z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
     <mesh position={[0,1.4,0]} castShadow><cylinderGeometry args={[0.035,0.07,2.8,8]}/><meshStandardMaterial color="#637c70"/></mesh>
     <Box position={[0,2.85,0]} size={[0.43,0.13,0.43]} color="#6b7c6c"/>
     <mesh position={[0,2.65,0]}><boxGeometry args={[0.3,0.3,0.3]}/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d" emissiveIntensity={dusk?1.4:0.1}/></mesh>
     <Box position={[1.1,0.65,0]} size={[0.65,0.14,1.8]} color="#ad8c63"/>
     <Box position={[1.4,1,0]} size={[0.12,0.55,1.8]} color="#ad8c63"/>
     {[-0.6,0.6].map(offset => <Box key={offset} position={[1.1,0.32,offset]} size={[0.5,0.6,0.1]} color="#6c7c6b"/>)}
-  </group>)}</group>
+  </EditableGroup>)}</group>
 }
 
-function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'selected'|'region'|'reset'|'zoom'|'onReady'>) {
+function CameraRig({ selected, region, reset, zoom, onReady, editMode }: Pick<SceneProps,'selected'|'region'|'reset'|'zoom'|'onReady'|'editMode'>) {
   const controls = useRef<Controls>(null)
   const invalidate = useThree(state => state.invalidate)
   const isMobile = useThree(state => state.size.width < 760)
@@ -279,6 +279,39 @@ function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'
     controls.current.update()
   },[zoom])
   useEffect(() => {onReady()},[onReady])
+  useEffect(() => {
+    const keys = new Set<string>()
+    const handleDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase()
+      if (!['w','a','s','d'].includes(key) || (event.target instanceof HTMLElement && ['INPUT','TEXTAREA','BUTTON'].includes(event.target.tagName))) return
+      keys.add(key)
+      event.preventDefault()
+    }
+    const handleUp = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase())
+    const move = () => {
+      const control = controls.current
+      if (!keys.size || !control) return
+      const forward = control.target.clone().sub(control.object.position)
+      forward.y = 0
+      forward.normalize()
+      const right = new Vector3().crossVectors(forward, new Vector3(0,1,0)).normalize()
+      const offset = new Vector3()
+      if (keys.has('w')) offset.add(forward)
+      if (keys.has('s')) offset.sub(forward)
+      if (keys.has('d')) offset.add(right)
+      if (keys.has('a')) offset.sub(right)
+      if (!offset.lengthSq()) return
+      offset.normalize().multiplyScalar(0.8)
+      control.object.position.add(offset)
+      control.target.add(offset)
+      control.update()
+      invalidate()
+    }
+    const timer = window.setInterval(move, 16)
+    window.addEventListener('keydown', handleDown)
+    window.addEventListener('keyup', handleUp)
+    return () => { window.clearInterval(timer); window.removeEventListener('keydown', handleDown); window.removeEventListener('keyup', handleUp) }
+  }, [invalidate])
   useFrame(({camera},delta)=>{
     if(!moving.current || !controls.current)return
     const alpha=1-Math.exp(-delta*5)
@@ -288,7 +321,7 @@ function CameraRig({ selected, region, reset, zoom, onReady }: Pick<SceneProps,'
     if(camera.position.distanceTo(desiredPosition.current)<0.03)moving.current=false
     else invalidate()
   })
-  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={650} maxPolarAngle={Math.PI/2.35} minPolarAngle={0.15} target={[-22,0,5]} onStart={()=>{moving.current=false}}/>
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={650} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={0.15} target={[-22,0,5]} onStart={()=>{moving.current=false}}/>
 }
 
 function PlaceLabels({ selected, region, onSelect, layout, editMode, editSelectionId }: Pick<SceneProps,'selected'|'region'|'onSelect'|'layout'|'editMode'|'editSelectionId'>) {
@@ -356,12 +389,12 @@ export default function CampusScene(props: SceneProps) {
     <CampusBuildings onSelect={props.onSelect} {...editor}/>
     <CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>
     <CampusLandscapes onSelect={props.onSelect} {...editor}/>
-    <Bridge/>
-    <Pavilion/>
-    <Garden/>
+    <EditableGroup id="bridge" title="月湖长桥" position={[39,0.1,7]} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><Bridge/></EditableGroup>
+    <EditableGroup id="pavilion" title="月湖长亭" position={[30,0,-13]} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><Pavilion/></EditableGroup>
+    <EditableGroup id="garden" title="花园与座椅" position={[24.4,0,-15.8]} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><Garden/></EditableGroup>
     <Trees editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
-    <StreetFurniture dusk={props.dusk}/>
+    <StreetFurniture dusk={props.dusk} {...editor}/>
     {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
-    <CameraRig selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady}/>
+    <CameraRig selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={editor.editMode}/>
   </Canvas>
 }
