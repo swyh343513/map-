@@ -11,7 +11,7 @@ import { EditableGroup, type MapLayout } from './EditableGroup'
 import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, housingBlocks, courts, insidePolygon } from './campusLayout'
 
 type Point = [number, number]
-type SceneProps = { selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string }
+type SceneProps = { selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
 
 function Box({ position, size, color, ...rest }: { position: [number, number, number]; size: [number, number, number]; color: string; rotation?: [number, number, number] }) {
   return <mesh position={position} {...rest} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={0.85}/></mesh>
@@ -370,6 +370,11 @@ function PlaceLabels({ selected, region, onSelect, layout, editMode, editSelecti
   })}</>
 }
 
+function AddableModels({editMode,layout,onChange,onPick,onDragStart}:{editMode:boolean;layout:MapLayout;onChange:(id:string,value:MapLayout[string])=>void;onPick:(id:string,title:string)=>void;onDragStart:()=>void}) {
+ return <>{Object.entries(layout).filter(([,v])=>v.kind).map(([id,v])=><EditableGroup key={id} id={id} title={v.kind==='tree'?'新树木':v.kind==='building'?'新建筑':v.kind==='lamp'?'新路灯':v.kind==='pavilion'?'新亭子':'新桥梁'} position={[v.x,0,v.z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
+ {v.kind==='tree'?<><mesh position={[0,1,0]}><cylinderGeometry args={[.15,.22,2,8]}/><meshStandardMaterial color="#795c3b"/></mesh><mesh position={[0,2.6,0]}><icosahedronGeometry args={[1.2,1]}/><meshStandardMaterial color="#648c56"/></mesh></>:v.kind==='lamp'?<><mesh position={[0,1.7,0]}><cylinderGeometry args={[.07,.1,3.4,8]}/><meshStandardMaterial color="#526c60"/></mesh><mesh position={[0,3.5,0]}><sphereGeometry args={[.32,12,8]}/><meshStandardMaterial color="#f2d99b" emissive="#e9b765"/></mesh></>:<><mesh position={[0,.6,0]} castShadow><boxGeometry args={v.kind==='bridge'?[7,1,2]:[5,1.2,4]}/><meshStandardMaterial color={v.kind==='pavilion'?'#b89d67':v.kind==='bridge'?'#aaa995':'#c3c0af'}/></mesh>{v.kind==='pavilion'&&<mesh position={[0,2,0]}><coneGeometry args={[3.5,1.4,4]}/><meshStandardMaterial color="#88704c"/></mesh>}</>}
+ </EditableGroup>)}</>
+}
 export default function CampusScene(props: SceneProps) {
   const editor = { editMode: props.editMode ?? false, layout: props.layout ?? {}, onChange: props.onLayoutChange ?? (() => {}), onPick: props.onEditPick ?? (() => {}), onDragStart: props.onEditStart ?? (() => {}) }
   return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,2]:[1,1.25]} camera={{position:[123,246,274],fov:38,near:1,far:1400}} gl={{antialias:true,powerPreference:'high-performance'}}>
@@ -384,6 +389,7 @@ export default function CampusScene(props: SceneProps) {
     <mesh position={[0,-2.2,0]} rotation={[-Math.PI/2,0,0]}>
       <planeGeometry args={[1000,1000]}/><meshStandardMaterial color={props.dusk?'#d2c7bf':'#e4eee7'}/>
     </mesh>
+    <group scale={props.modelScale ?? 1}>
     <CampusGround/>
     <Water editMode={editor.editMode} layout={editor.layout} onLayoutChange={editor.onChange} onEditPick={editor.onPick} onEditStart={editor.onDragStart}/>
     <CampusBuildings onSelect={props.onSelect} {...editor}/>
@@ -395,6 +401,9 @@ export default function CampusScene(props: SceneProps) {
     <Trees editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     <StreetFurniture dusk={props.dusk} {...editor}/>
     {props.labels && <PlaceLabels selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
+    <AddableModels editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
+    {editor.editMode && props.addModelKind && <mesh position={[0,-1,0]} rotation={[-Math.PI/2,0,0]} onPointerDown={event=>{event.stopPropagation(); if(event.button!==0)return; const scale=props.modelScale??1; props.onAddModel?.(event.point.x/scale,event.point.z/scale,props.addModelKind!)}}> <planeGeometry args={[1000,1000]}/><meshBasicMaterial transparent opacity={0} depthWrite={false} side={DoubleSide}/></mesh>}
+    </group>
     <CameraRig selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={editor.editMode}/>
   </Canvas>
 }

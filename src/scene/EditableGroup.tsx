@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
 
-export type MapTransform = { x: number; z: number; scaleX: number; scaleZ: number; rotation: number }
+export type MapTransform = { x: number; z: number; scaleX: number; scaleZ: number; rotation: number; kind?: string }
 export type MapLayout = Record<string, MapTransform>
 
 type Props = {
