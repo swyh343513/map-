@@ -186,13 +186,15 @@ export const places: CampusPlace[] = [
     references: materialPhoto('同校六区宿舍立面参考', '2019-03/8fa9c54ca48b403e89edf045b38008bf.jpg'),
   },
   {
-    id: 'dorm6', name: '六区生活区', category: '照片参考组群', region: 'north', position: at(245, 550), footprint: [22, 22], labelHeight: 7,
-    description: '参考官网六区宿舍、食堂照片，补充浅色宿舍楼、开放楼梯间与生活步道。', modelStatus: '照片与地图组群参考 · 单栋编号和背面待核实',
+    // The 2015 index places residence district 6 in D0–E0.
+    id: 'dorm6', name: '六区生活区', category: '照片参考组群', region: 'north', position: at(175, 760), footprint: [22, 22], labelHeight: 7,
+    description: '参考官网六区宿舍、食堂照片，并按2015校园索引图D0–E0校正到校园西缘；单栋编号和现状待核实。', modelStatus: '照片与2015地图组群参考 · 单栋编号和背面待核实',
     references: materialPhoto('六区宿舍', '2019-03/8fa9c54ca48b403e89edf045b38008bf.jpg'),
   },
   {
-    id: 'dorm5', name: '五区生活区', category: '地图参考组群', region: 'north', position: at(200, 820), footprint: [21, 16], labelHeight: 6,
-    description: '依据地图补充西部宿舍、公共步道与临路生活建筑。', modelStatus: '地图组群布局 · 层数、立面与编号待核实',
+    // The 2015 index places residence district 5 in C1–D1.
+    id: 'dorm5', name: '五区生活区', category: '地图参考组群', region: 'north', position: at(245, 690), footprint: [21, 16], labelHeight: 6,
+    description: '按2015校园索引图C1–D1校正到西侧教学区附近；楼间步道与单栋细节为示意。', modelStatus: '2015地图组群布局 · 层数、立面与编号待核实',
   },
   {
     id: 'teaching5', name: '第五教学楼', category: '地图参考建模', region: 'south', position: at(955, 1025), footprint: [10, 6], model: 'courtyard', labelHeight: 7,
@@ -237,17 +239,20 @@ export const places: CampusPlace[] = [
     description: '依据地图补充南部校园主路西侧的信息楼与入口院落。', modelStatus: mapOnly,
   },
   {
-    id: 'dorm4', name: '四区生活区', category: '照片参考组群', region: 'south', position: at(1040, 962), footprint: [24, 15], labelHeight: 7,
-    description: '参考官网四区宿舍照片补充浅色外墙、开放阳台、窗格和楼间生活步道。', modelStatus: '照片与地图组群参考 · 单栋编号和背面待核实',
+    // The 2015 index places residence district 4 in E9–G9, along the east side.
+    id: 'dorm4', name: '四区生活区', category: '照片参考组群', region: 'south', position: at(1080, 930), footprint: [24, 15], labelHeight: 7,
+    description: '参考官网四区宿舍照片，并按2015校园索引图E9–G9校正到校园东侧；单栋编号和现状待核实。', modelStatus: '照片与2015地图组群参考 · 单栋编号和背面待核实',
     references: materialPhoto('四区宿舍', '2019-03/dbf47d5f290b4716bfe894085309134e.jpg'),
   },
   {
-    id: 'dorm3', name: '三区生活区', category: '地图参考组群', region: 'south', position: at(1035, 1185), footprint: [16, 18], labelHeight: 7,
-    description: '依据地图补充南部东侧生活建筑、楼间绿地和公共步道。', modelStatus: '地图组群布局 · 单栋立面、层数与编号待核实',
+    // The 2015 index places residence district 3 in I9.
+    id: 'dorm3', name: '三区生活区', category: '地图参考组群', region: 'south', position: at(1080, 1110), footprint: [16, 18], labelHeight: 7,
+    description: '按2015校园索引图I9校正到校园东侧，补充楼间绿地和公共步道；单栋立面与现状待核实。', modelStatus: '2015地图组群布局 · 单栋立面、层数与编号待核实',
   },
   {
-    id: 'dorm2', name: '二区生活区', category: '地图参考组群', region: 'south', position: at(755, 1490), footprint: [15, 38], labelHeight: 7,
-    description: '依据地图补充校园西南侧沿路展开的宿舍楼群与楼间步道。', modelStatus: '地图组群布局 · 单栋立面、层数与编号待核实',
+    // The 2015 index places residence district 2 in J9–K9, north of district 1.
+    id: 'dorm2', name: '二区生活区', category: '地图参考组群', region: 'south', position: at(1080, 1300), footprint: [18, 30], labelHeight: 7,
+    description: '按2015校园索引图J9–K9校正到校园东南侧、一区以北；楼间步道和单栋细节为示意。', modelStatus: '2015地图组群布局 · 单栋立面、层数与编号待核实',
   },
   {
     id: 'dorm1', name: '一区生活区', category: '地图参考组群', region: 'south', position: at(1032, 1518), footprint: [22, 26], labelHeight: 7,
@@ -479,3 +484,4 @@ export const places: CampusPlace[] = [
     description: '补充校园北侧外围道路与沿路建筑环境，保持校园主体与周边街区的空间联系。', modelStatus: '外围环境示意 · 单栋位置、形态与现状待校准', references: campusMapReference,
   },
 ]
+
