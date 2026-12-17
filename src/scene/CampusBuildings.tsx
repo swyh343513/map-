@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
-import { InstancedMesh, Object3D, Shape } from 'three'
+import { CanvasTexture, SRGBColorSpace, InstancedMesh, Object3D, Shape } from 'three'
 import { Text3D } from '@react-three/drei'
 import { places, type BuildingKind } from './campus'
 import { BakedBuilding } from './BakedBuilding'
@@ -198,17 +198,23 @@ function TeachingEight() {
 }
 
 function SouthLibrary() {
+  const towerTop = 9 * .94 + .61
+  const wingTop = 6 * .94 + .61
   return <group>
     <AcademicBlock width={12} depth={5.4} floors={9} color="#e7dfc7" bands/>
     <GlassWall width={3.2} height={7.8} position={[0, 4.7, 2.85]}/>
     {[-2.05, 2.05].map(x => <Block key={x} position={[x, 4.7, 2.95]} size={[0.38, 8.4, 0.6]} color="#eee7d0"/>)}
-    <Block position={[0, 10, 0]} size={[3.5, 1.1, 3.4]} color="#e7dfc7"/>
-    <Block position={[0, 10.62, 0]} size={[3.9, 0.16, 3.8]} color="#f1e9d4"/>
+    <Block position={[0, towerTop + .53, 0]} size={[3.5, 1.1, 3.4]} color="#e7dfc7"/>
+    <Block position={[0, towerTop + 1.15, 0]} size={[3.9, 0.16, 3.8]} color="#f1e9d4"/>
     {[-1, 1].map(side => <group key={side} position={[side * 10.2, 0, 2.4]}>
       <AcademicBlock width={6.1} depth={5.3} floors={6} color="#e7dfc7" frame/>
-      <Block position={[-side * 2.2, 6.8, 0]} size={[1.6, 0.6, 1.8]} color="#e9dfc8"/>
-      <PitchedRoof width={1.8} depth={2} y={7.1} rise={0.35}/>
+      <group position={[-side * 2.2, wingTop - .02, 0]}>
+        <Block position={[0, .3, 0]} size={[1.6, .6, 1.8]} color="#e9dfc8"/>
+        <PitchedRoof width={1.8} depth={2} y={.6} rise={.35}/>
+      </group>
+      <Block position={[-side*3.66,2.18,-1.3]} size={[1.3,4.36,2.4]} color="#d5c7ae"/>
     </group>)}
+    {[-3.6,3.6].map(x=><Block key={x} position={[x,.8,3.7]} size={[.32,1.6,.32]} color="#e8dec5"/>)}
     <Block position={[0, 1.7, 3.2]} size={[8, 0.35, 1.6]} color="#e8dec5"/>
     <group position={[0, 0, 4.3]}><Steps width={7.5} length={2.4} rise={1.1}/></group>
   </group>
@@ -499,17 +505,36 @@ function NorthGate() {
   </group>
 }
 
+function GateInscription(){
+  const texture=useMemo(()=>{
+    const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=180
+    const ctx=canvas.getContext('2d')!
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd589'
+    ctx.shadowOffsetY=4;ctx.shadowColor='#613636';ctx.shadowBlur=2
+    ctx.font='bold 145px KaiTi, STKaiti, serif'
+    Array.from('湖南科技大学').forEach((letter,i)=>ctx.fillText(letter,135+i*210,94,158))
+    ctx.font='bold 45px Georgia, serif';ctx.fillText('HUNAN UNIVERSITY OF',1650,68,685);ctx.fillText('SCIENCE AND TECHNOLOGY',1650,125,685)
+    const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=8;return map
+  },[])
+  return <mesh position={[0,1.05,.591]}><planeGeometry args={[15.6,1.42]}/><meshBasicMaterial map={texture} transparent depthWrite={false}/></mesh>
+}
 function SouthGate() {
   return <group>
-    <Block position={[0,0.05,0]} size={[23,0.1,9]} color="#dcd5bc"/>
-    <Block position={[-6,1.15,0]} size={[9,2.3,0.9]} color="#a77a66"/>
-    <Block position={[-6,2.4,0]} size={[9.5,0.2,1.2]} color="#c3a48b"/>
-    <Text3D font={`${import.meta.env.BASE_URL}fonts/helvetiker_regular.typeface.json`} size={0.65} height={0.04} position={[-9.6,1.05,0.49]} bevelEnabled bevelSize={0.01} bevelThickness={0.01}>
-      HNUST<meshStandardMaterial color="#e6dbb9"/>
-    </Text3D>
-    <Block position={[6.8,0.8,0]} size={[3.5,1.6,2.4]} color="#e4dbc0"/>
-    <Block position={[6.8,1.7,0]} size={[4,0.2,2.8]} color="#8f9b85"/>
-    {[-1,2,5].map(x => <Block key={x} position={[x,0.55,1.8]} size={[0.12,1.1,0.12]} color="#879b8c"/>)}
+    <Block position={[0,.06,0]} size={[23,.12,9]} color="#cec4b1"/>
+    {Array.from({length:15},(_,i)=><Block key={i} position={[(i-7)*1.5,.13,0]} size={[.032,.009,9]} color="#ac9577"/>)}
+    {[-3,-1.5,0,1.5,3].map(z=><Block key={z} position={[0,.132,z]} size={[23,.01,.035]} color="#ae936e"/>)}
+    <Block position={[0,.25,0]} size={[16.4,.27,1.5]} color="#674342"/>
+    <Block position={[0,1,0]} size={[16,1.47,1.17]} color="#803f40"/>
+    <Block position={[0,1.76,0]} size={[16.05,.06,1.22]} color="#aa7662"/>
+    <GateInscription/>
+    {[-1,1].map(sign=><group key={sign} position={[sign*10.7,0,0]}>
+      <Block position={[0,.57,0]} size={[1.38,.9,1.84]} color="#b7b6ae"/>
+      <Block position={[0,1.55,0]} size={[1.32,1.16,1.79]} color="#354d55"/>
+      <Block position={[0,2.22,0]} size={[1.62,.22,2.02]} color="#839194"/>
+      {[-.62,0,.62].map(x=><Block key={x} position={[x,1.49,.91]} size={[.065,1.25,.055]} color="#b9b8ad"/>)}
+      {[-.8,.8].map(z=><Block key={z} position={[-sign*.68,1.49,z]} size={[.07,1.25,.07]} color="#b9b8ad"/>)}
+      <Block position={[-2.26*sign,.56,0]} size={[.76,.92,.15]} color="#585f5a"/>
+    </group>)}
   </group>
 }
 
@@ -554,8 +579,8 @@ const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; wid
 }
 
 export function ReusableBuilding({ model }: { model: BuildingKind }) {
-  const { component: Model, width, depth } = buildingModels[model]
-  return <group scale={[1,1,1]}><group scale={[1,1,1]}><BakedBuilding model={Model}/></group></group>
+  const { component: Model } = buildingModels[model]
+  return model==='southGate'?<Model/>:<BakedBuilding model={Model}/>
 }
 
 export function CampusBuildings({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
@@ -566,7 +591,7 @@ export function CampusBuildings({ onSelect, editMode = false, layout = {}, onCha
       onSelect(place.id)
     }
     return <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
-      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><BakedBuilding model={Model}/></group>
+      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}>{place.model==='southGate'?<Model/>:<BakedBuilding model={Model}/>}</group>
     </EditableGroup>
   })}</group>
 }

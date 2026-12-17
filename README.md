@@ -1,12 +1,12 @@
 # CampusVerse
 
-校园数字社区的初始工程。当前包含首页、导航、邮箱登录入口，以及从 Supabase 读取照片和猫咪条目的页面。
+湖南科技大学 3D 校园地图 v0.2。启动、地图精度、编辑与测试见 [地图开发说明](MAP.md)。当前包含首页、导航、邮箱登录入口，以及从 Supabase 读取照片和猫咪条目的页面。
 
 ## 本地运行
 
 1. 安装 Node.js 并在此目录运行 `npm install`。
 2. 复制 `.env.example` 为 `.env.local`，填写 Supabase 项目的 URL 与公开的 anon key。
-3. 在 Supabase SQL 编辑器中执行 `supabase/migrations/202612020001_initial.sql`。
+3. 在 Supabase SQL 编辑器中执行 `CampusVerse-GitHub-Upload/supabase/migrations/202612020001_initial.sql`。
 4. 在 Supabase Authentication 中启用邮箱登录，并将本地地址及部署地址加入允许的重定向地址。
 5. 运行 `npm run dev`。
 
@@ -15,7 +15,7 @@
 ## 配置照片上传
 
 1. 在 Supabase 创建项目，在 Authentication 的 Providers 中启用 Email，并将本地站点地址（开发时通常为 `http://localhost:5173`）加入 URL Configuration 的允许重定向地址。
-2. 在 Supabase SQL Editor 中依次执行 `supabase/migrations/202612020001_initial.sql` 和 `supabase/migrations/202612080001_photo_upload.sql`。第二个迁移会创建公开读取的 `campus-photos` 图片桶；只有登录用户能上传，每个用户只能写入自己的存储目录。
+2. 在 Supabase SQL Editor 中依次执行 `CampusVerse-GitHub-Upload/supabase/migrations/202612020001_initial.sql` 和 `CampusVerse-GitHub-Upload/supabase/migrations/202612080001_photo_upload.sql`。第二个迁移会创建公开读取的 `campus-photos` 图片桶；只有登录用户能上传，每个用户只能写入自己的存储目录。
 3. 在 Supabase 项目设置中复制 Project URL 和 anon/publishable key，在项目根目录新建 `.env.local`，填写：
 
    ```env
@@ -35,7 +35,9 @@
 
 如果要启用线上照片上传，在 GitHub 仓库 Settings → Secrets and variables → Actions 中添加 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 两个 Repository secrets；再将发布网址加入 Supabase Authentication 的允许重定向地址。公开仓库中不要保存 service role key、密码或 `.env.local`。
 
-## 当前进度
+## 0.1 历史记录
+
+下文为原版本记录。0.2 的数量、坐标依据、已知限制和验收方法以 MAP.md 为准。
 
 地图页面已扩展到全校主要片区，包含97个可定位地点、66处建筑及校门模型、90栋校内宿舍与住宅楼实例，以及63栋周边建筑实例。支持全校、北部校园、月湖周边、南部校园四种视角、地点搜索、旋转、缩放、平移、标签、光照、画质和全屏。
 
@@ -77,4 +79,4 @@
 
 点评、照片上传、猫咪档案管理、AI生成、投票、打卡和后台均需继续实现。首页的装饰图形是界面插画。
 
-多人协作、分支流程、本地运行与仓库发布步骤见 `COLLABORATION.md`。
+多人协作、分支流程、本地运行与仓库发布步骤见 `CampusVerse-GitHub-Upload/COLLABORATION.md`。

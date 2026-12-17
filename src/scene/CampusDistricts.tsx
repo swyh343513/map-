@@ -19,7 +19,15 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
     const add = (x:number,y:number,z:number,w:number,h:number,d:number,color:string) => result.push({position:[x,y,z],size:[w,h,d],color})
     add(0,0.13,0,block.width+0.4,0.26,block.depth+0.4,'#c9c6b0')
     add(0,height/2+0.25,0,block.width,height,block.depth,block.color)
-    add(0,height+0.35,0,block.width+0.25,0.2,block.depth+0.25,'#a8b4a6')
+    add(0,height+0.35,0,block.width+0.25,0.2,block.depth+0.25,block.surrounding?'#9ba8a3':block.placeId==='dorm8'?'#475f7b':'#7496a0')
+    if(!block.surrounding){
+      for(const side of [-1,1]){
+        add(0,height+.54,side*block.depth/2,block.width+.18,.23,.1,'#fbefd9')
+        add(side*block.width*.37,height+.75,0,.92,.68,1.32,'#e1d0b5')
+        add(side*block.width*.37,height+1.13,0,1.06,.12,1.45,'#577786')
+        add(side*(block.width/2+.01),height/2+.3,0,.08,height-.25,.78,'#a77656')
+      }
+    }
     for(let floor=0;floor<block.floors;floor++) for(const side of [-1,1]) {
       const y=0.76+floor*0.82
       add(0,y-0.35,side*(block.depth/2+0.08),block.width,0.1,0.28,'#f4edda')
@@ -38,7 +46,7 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
     if(mesh.current.instanceColor)mesh.current.instanceColor.needsUpdate=true
     mesh.current.computeBoundingSphere()
   },[pieces])
-  const id=`residence-${index}`
+  const id=block.id
   return <EditableGroup id={id} title={`宿舍楼 ${index+1}`} position={[block.position[0],0,block.position[1]]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
     <instancedMesh ref={mesh} args={[undefined,undefined,pieces.length]} castShadow receiveShadow onClick={event=>{event.stopPropagation();onSelect(block.placeId)}}>
       <boxGeometry args={[1,1,1]}/><meshStandardMaterial roughness={0.85}/>
@@ -50,7 +58,7 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
 function ResidenceBlocks({ onSelect, editMode, layout, onChange, onPick, onDragStart, editSelectionId }: {
   onSelect:(id:string)=>void;editMode:boolean;layout:MapLayout;onChange:(id:string,value:MapLayout[string])=>void;onPick:(id:string,title:string)=>void;onDragStart:()=>void;editSelectionId?:string
 }) {
-  return <group>{housingBlocks.map((block,index)=><ResidenceBuilding key={index} block={block} index={index} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart} onSelect={onSelect} editSelectionId={editSelectionId}/>)}</group>
+  return <group>{housingBlocks.map((block,index)=><ResidenceBuilding key={block.id} block={block} index={index} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart} onSelect={onSelect} editSelectionId={editSelectionId}/>)}</group>
 }
 
 function Oval({ width, length, color, y, stroke = 0 }: { width: number; length: number; color: string; y: number; stroke?: number }) {
@@ -84,10 +92,10 @@ function Line({ points, color = '#f4efe0', width = 0.055, y = 0.2 }: { points: P
 function SportsGround({ width, length }: { width: number; length: number }) {
   return <group>
     <Oval width={width+1} length={length+1} color="#d9c8aa" y={0.06}/>
-    <Oval width={width} length={length} color="#be8271" y={0.08}/>
+    <Oval width={width} length={length} color="#d16b53" y={0.08}/>
     {Array.from({length:5},(_,index) => <Oval key={index} width={width-index*0.65-0.5} length={length-index*0.65-0.5} color="#ead9c3" y={0.11} stroke={0.05}/>)}
     <Oval width={width-4} length={length-4} color="#8dad76" y={0.12}/>
-    <mesh position={[0,0.15,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[width-5,length-11]}/><meshStandardMaterial color="#79a779"/></mesh>
+    <mesh position={[0,0.15,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[width-5,length-11]}/><meshStandardMaterial color="#5eab66"/></mesh>
     {[-1,1].map(side => <group key={side}>
       <Line points={[[-(width-5)/2,side*(length-11)/2],[(width-5)/2,side*(length-11)/2]]}/>
       <Line points={[[side*(width-5)/2,-(length-11)/2],[side*(width-5)/2,(length-11)/2]]}/>
