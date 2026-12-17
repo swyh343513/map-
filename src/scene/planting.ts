@@ -35,9 +35,13 @@ const paths=samples(walkingPaths)
 export function dryLand(x:number,z:number,r:number){
   return insidePolygon(x,z,campusOutline) && !banks.near(x,z,r) && !waters.some(w=>insidePolygon(x,z,w))
 }
-const occupied=places.filter(p=>p.model||p.id.endsWith('-field')||['garden','crown','azalea','pomegranate','moon-bridge'].includes(p.id))
-  .map(p=>[p.position[0],p.position[2],p.footprint[0]/2,p.footprint[1]/2])
-occupied.push([41,-8.8,7,3],...housingBlocks.map(b=>[...b.position,b.width/2,b.depth/2]),...courts.map(p=>[...p,2.4,4]))
+const occupied=places.filter(p=>p.model||p.id.endsWith('-field')||['garden','crown','azalea','pomegranate','moon-bridge','pavilion'].includes(p.id))
+  .map(p=>{
+    const [x,,z]=p.position
+    // Reserve space for the rotated roof and keep existing tree indices stable.
+    return p.id==='pavilion'?[x,z,7,3]:[x,z,p.footprint[0]/2,p.footprint[1]/2]
+  })
+occupied.push(...housingBlocks.map(b=>[...b.position,b.width/2,b.depth/2]),...courts.map(p=>[...p,2.4,4]))
 function openSpace(x:number,z:number,r:number){
   return dryLand(x,z,r+.5) && !occupied.some(([u,v,w,d])=>Math.abs(x-u)<w+r && Math.abs(z-v)<d+r)
 }

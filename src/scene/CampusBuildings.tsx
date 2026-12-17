@@ -1,3 +1,4 @@
+import { Landmark } from './Landmark'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace, InstancedMesh, Object3D, Shape } from 'three'
@@ -116,26 +117,7 @@ function GlassWall({ width, height, position }: { width: number; height: number;
 }
 
 function LideBuilding() {
-  return <group>
-    <AcademicBlock width={10.5} depth={3.8} floors={7}/>
-    <PitchedRoof width={10.5} depth={3.8} y={7.22}/>
-    <group position={[-5.6, 0, 0.9]}>
-      <AcademicBlock width={3.1} depth={5.6} floors={7} bands/>
-      <PitchedRoof width={3.1} depth={5.6} y={7.22} rise={0.55}/>
-    </group>
-    <group position={[7.5, 0, 0.3]}>
-      <AcademicBlock width={3.8} depth={4.4} floors={6}/>
-      <PitchedRoof width={3.8} depth={4.4} y={6.28} rise={0.65}/>
-    </group>
-    {[1.8, 3.1, 4.4, 5.7].map(y => <group key={y}>
-      <Block position={[5.7, y, 0]} size={[1.8, 0.15, 2.4]} color="#d4b79c"/>
-      <Block position={[5.7, y + 0.22, 1.16]} size={[1.8, 0.3, 0.09]} color="#6d8381"/>
-    </group>)}
-    <Block position={[0, 2.35, 2.1]} size={[4.2, 0.45, 0.9]} color="#b56e53"/>
-    {[-1.8, 1.8].map(x => <Block key={x} position={[x, 1.4, 2.1]} size={[0.46, 2.2, 0.9]} color="#b56e53"/>)}
-    <GlassWall width={2.9} height={1.8} position={[0, 1.4, 1.98]}/>
-    <group position={[0, 0, 3.2]}><Steps width={4.3} length={1.5} rise={0.55}/></group>
-  </group>
+  return <Landmark name="lide"/>
 }
 
 function EntranceGable({ width, y, depth, rise }: { width: number; y: number; depth: number; rise: number }) {
@@ -580,18 +562,18 @@ const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; wid
 
 export function ReusableBuilding({ model }: { model: BuildingKind }) {
   const { component: Model } = buildingModels[model]
-  return model==='southGate'?<Model/>:<BakedBuilding model={Model}/>
+  return model==='southGate'||model==='lide'?<Model/>:<BakedBuilding model={Model}/>
 }
 
 export function CampusBuildings({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
   return <group>{places.filter(place => place.model).map(place => {
-    const { component: Model, width, depth } = buildingModels[place.model!]
+    const { width, depth } = buildingModels[place.model!]
     function select(event: ThreeEvent<MouseEvent>) {
       event.stopPropagation()
       onSelect(place.id)
     }
     return <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
-      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}>{place.model==='southGate'?<Model/>:<BakedBuilding model={Model}/>}</group>
+      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><ReusableBuilding model={place.model!}/></group>
     </EditableGroup>
   })}</group>
 }

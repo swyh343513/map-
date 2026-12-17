@@ -62,6 +62,12 @@ export const places: CampusPlace[] = [
     references: materialPhoto('涵虚阁与湖岸', '2021-03/1c41891fb5ba4543ad92290326a00b07.jpg'),
   },
   {
+    id: 'pavilion', name: '涵虚阁', category: '月湖长亭', region: 'lake', position: at(925, 886), footprint: [13, 4], labelHeight: 5,
+    description: '月湖畔的青瓦长廊，两端为临水亭阁。可以从湖面一侧观察廊柱、檐口和二层楼阁。',
+    modelStatus: '官网照片参考 · 位置、朝向及尺寸待现场校准',
+    references: materialPhoto('涵虚阁与湖岸', '2021-03/1c41891fb5ba4543ad92290326a00b07.jpg'),
+  },
+  {
     id: 'lide', name: '立德楼', category: '照片参考建模', region: 'lake', position: at(886, 922), footprint: [16, 6], model: 'lide', labelHeight: 9.2, overview: true,
     description: '依据官网照片制作红砖窗格、蓝灰色坡屋顶、侧翼和多层连廊，结合地图校正到月湖内湾。',
     modelStatus: inferred,

@@ -1,3 +1,4 @@
+import { Landmark } from './Landmark'
 import { treePositions, lamps } from './planting'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
@@ -178,18 +179,7 @@ function Bridge() {
 }
 
 function Pavilion() {
-  return <group rotation={[0,-0.25,0]}>
-    <Box position={[0,0.2,0]} size={[12.5,0.4,3.2]} color="#d6c8ab"/>
-    {Array.from({length:9},(_,i) => [-1,1].map(side => <mesh key={`${i}-${side}`} position={[-5.4+i*1.35,1.6,side*1.2]} castShadow>
-      <cylinderGeometry args={[0.1,0.13,2.8,8]}/><meshStandardMaterial color="#e8dfc4"/>
-    </mesh>))}
-    <Box position={[0,3,0]} size={[13,0.3,3.8]} color="#cab47d"/>
-    <Box position={[0,3.25,0]} size={[13.4,0.2,4]} color="#bda16a"/>
-    {[-5.5,5.5].map(x => <group key={x} position={[x,0,0]}>
-      <mesh position={[0,3.7,0]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[2,1.2,4]}/><meshStandardMaterial color="#c6aa72"/></mesh>
-      <mesh position={[0,4.4,0]} castShadow><sphereGeometry args={[0.13,8,8]}/><meshStandardMaterial color="#d5bd8c"/></mesh>
-    </group>)}
-  </group>
+  return <group rotation={[0,-.25,0]}><Landmark name="hanxu"/></group>
 }
 
 function Garden() {
@@ -286,10 +276,13 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     if(place)target.current.y=place.id==='south'?1.6:2.5
     target.current.multiplyScalar(modelScale)
     const overview = !place && region==='all'
-    const axis = overhead ? new Vector3(0,1,.002) : overview ? new Vector3(isMobile ? .12 : -.52,.93,.84) : place?.id==='south'?new Vector3(.09,.21,1): new Vector3(.27,.72,.94)
+    const axis = overhead ? new Vector3(0,1,.002) : overview ? new Vector3(isMobile ? .12 : -.52,.93,.84) : place?.id==='south'?new Vector3(.09,.21,1):
+      place?.id==='lide'?new Vector3(-.35,.32,1):place?.id==='pavilion'?new Vector3(.23,.63,-1): new Vector3(.27,.72,.94)
     axis.normalize()
     let distance=place? Math.max(34,Math.max(...place.footprint)*2.25):preset.distance
     if(place?.id==='south')distance=33
+    if(place?.id==='lide'){distance=31;target.current.y=3.6*modelScale}
+    if(place?.id==='pavilion')distance=29
     if(overview){
       const right=new Vector3(axis.z,0,-axis.x).normalize(), up=axis.clone().cross(right)
       const tx=Math.tan(16*Math.PI/180), center=target.current.clone().divideScalar(modelScale)
@@ -418,7 +411,7 @@ function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMod
 }
 
 function AddableModels({editMode,layout,onChange,onPick,onDragStart}:{editMode:boolean;layout:MapLayout;onChange:(id:string,value:MapLayout[string])=>void;onPick:(id:string,title:string)=>void;onDragStart:()=>void}) {
- const modelName=(kind:string)=>kind==='tree'?'树木':kind==='lamp'?'路灯与长椅':kind==='pavilion'?'月湖长亭':kind==='crown-pavilion'?'六角亭':kind==='bridge'?'月湖长桥':kind.startsWith('building:')?(places.find(p=>p.model===kind.slice(9))?.name ?? '建筑'):kind
+ const modelName=(kind:string)=>kind==='tree'?'树木':kind==='lamp'?'路灯与长椅':kind==='pavilion'?'涵虚阁':kind==='crown-pavilion'?'六角亭':kind==='bridge'?'月湖长桥':kind.startsWith('building:')?(places.find(p=>p.model===kind.slice(9))?.name ?? '建筑'):kind
  return <>{Object.entries(layout).filter(([,v])=>Boolean(v.kind)).map(([id,v])=>{
   const kind=v.kind ?? ''
   return <EditableGroup key={id} id={id} title={'新增 '+modelName(kind)} position={[v.x,0,v.z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
@@ -447,7 +440,7 @@ export default function CampusScene(props: SceneProps) {
     <CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>
     <CampusLandscapes onSelect={props.onSelect} {...editor}/>
     <EditableGroup id="moon-bridge" title="月湖长桥" position={places.find(p=>p.id==='moon-bridge')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('moon-bridge')}}><Bridge/></group></EditableGroup>
-    <EditableGroup id="pavilion" title="月湖长亭" position={[41,0,-8.8]} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><Pavilion/></EditableGroup>
+    <EditableGroup id="pavilion" title="涵虚阁" position={places.find(p=>p.id==='pavilion')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('pavilion')}}><Pavilion/></group></EditableGroup>
     <EditableGroup id="garden" title="花园与座椅" position={places.find(p=>p.id==='garden')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('garden')}}><Garden/></group></EditableGroup>
     <Trees editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     <StreetFurniture dusk={props.dusk} {...editor}/>
