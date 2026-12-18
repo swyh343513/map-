@@ -7,6 +7,40 @@
 .music-capsule:active{cursor:grabbing}
 .music-cat-art{position:absolute;z-index:1;top:-1px;left:50%;width:61%;aspect-ratio:248/127;transform:translate(-50%,-71%);pointer-events:none}
 .music-kitten{display:block;width:100%;height:auto;border:none;background:none;box-shadow:none}
+.music-kitten{overflow:visible}
+.kitten-blink,.kitten-note{opacity:0}
+.kitten-note{position:absolute;top:30%;color:#df966f}
+.note-left{left:-10%;--drift:-11px}
+.note-right{right:-3%;--drift:13px}
+@media(prefers-reduced-motion:no-preference){
+ .kitten-back{transform-origin:130px 76px;animation:kitten-breathe 4.6s ease-in-out infinite}
+ .kitten-tail{transform-origin:209px 65px;animation:kitten-sway 6.8s ease-in-out infinite}
+ .kitten-ear{animation:kitten-flick 13s ease-in-out infinite}
+ .left-ear{transform-origin:27px 23px;--flick:-6deg}
+ .right-ear{transform-origin:85px 21px;--flick:5deg;animation-delay:5.7s}
+ .kitten-blink{animation:kitten-blink 15s ease-in-out infinite}
+ .kitten-note{animation:kitten-float 8.2s ease-out 1s infinite}
+ .note-right{animation-delay:4.8s}
+ .music-cat-art[data-active="false"] :is(.kitten-ear,.kitten-tail,.kitten-back){animation-play-state:paused}
+ .music-cat-art[data-active="false"] :is(.kitten-note,.kitten-blink){animation:none}
+}
+@keyframes kitten-breathe{0%,100%{transform:scaleY(1)}44%{transform:scaleY(1.045)}}
+@keyframes kitten-sway{0%,100%{transform:skewX(0)}25%{transform:skewX(6deg)}75%{transform:skewX(-5deg)}}
+@keyframes kitten-flick{
+ 0%,30%,34%,100%{transform:rotate(0)}
+ 31.2%{transform:rotate(var(--flick))}
+ 32.6%{transform:rotate(calc(var(--flick) * -.18))}
+}
+@keyframes kitten-blink{
+ 0%,19%,52%,89%,100%{opacity:0}
+ 19.55%,20%,52.55%,53.2%,89.55%,90%{opacity:1}
+ 20.8%,54%,90.8%{opacity:0}
+}
+@keyframes kitten-float{
+ 0%{opacity:0;transform:translateY(6px) rotate(-10deg)}
+ 7%{opacity:.85}
+ 27%,100%{opacity:0;transform:translate(var(--drift),-22px) rotate(12deg)}
+}
 .music-heart{position:absolute;right:5%;top:9%;color:#efa493;font-size:10px}
 .music-sparkle{position:absolute;color:#efb994;stroke-width:2}
 .sparkle-left{left:-14%;top:35%}.sparkle-right{right:-13%;top:31%}

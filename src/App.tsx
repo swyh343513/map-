@@ -80,7 +80,41 @@ const musicTracks=[
   {title:'二次元空间 - 太空漫步',src:`${import.meta.env.BASE_URL}music/二次元空间 - 太空漫步.mp3`},
   {title:'Christina Kuong - Forest Mixtape',src:`${import.meta.env.BASE_URL}music/Christina Kuong-Forest Mixtape(1).mp3`}
 ]
+function MusicKitten({active}:{active:boolean}){
+ // Clip in the original PNG coordinates. Small overlaps keep joints covered.
+ return <div className="music-cat-art" data-active={active} aria-hidden="true">
+  <Sparkles className="music-sparkle sparkle-left" size={14}/>
+  <svg className="music-kitten" viewBox="0 0 248 127" focusable="false">
+   <defs>
+    <image id="kitten-art" href={`${import.meta.env.BASE_URL}images/campus-kitten.png`} width="248" height="127"/>
+    <clipPath id="kitten-tail"><path d="M207 50H248V127H194V91H208Z"/></clipPath>
+    <clipPath id="kitten-left"><path d="M0 0H44L43 14Q24 20 13 39H0Z"/></clipPath>
+    <clipPath id="kitten-right"><path d="M65 0H106V31Q91 20 65 16Z"/></clipPath>
+    <clipPath id="kitten-back"><path d="M98 12H171Q176 28 195 45Q160 45 143 77H98Z"/></clipPath>
+    <clipPath id="kitten-rest">
+     <path d="M0 37H14Q26 19 43 13V0H66V15Q91 19 103 28L102 25V72H137Q155 35 184 39Q170 28 166 14V0H210V82L198 103H0Z"/>
+    </clipPath>
+   </defs>
+   <g className="kitten-tail"><use href="#kitten-art" clipPath="url(#kitten-tail)"/></g>
+   <g className="kitten-back"><use href="#kitten-art" clipPath="url(#kitten-back)"/></g>
+   <g className="kitten-ear left-ear"><use href="#kitten-art" clipPath="url(#kitten-left)"/></g>
+   <g className="kitten-ear right-ear"><use href="#kitten-art" clipPath="url(#kitten-right)"/></g>
+   <use href="#kitten-art" clipPath="url(#kitten-rest)"/>
+   <g className="kitten-blink">
+    <ellipse cx="28" cy="51" rx="8.8" ry="9" fill="#fff7ef"/>
+    <ellipse cx="64" cy="51" rx="10.5" ry="9.5" fill="#fff8f1"/>
+    <path d="M23 51Q28 56 34 51M57 51Q64 56 71 51" fill="none" stroke="#855139" strokeWidth="1.9" strokeLinecap="round"/>
+   </g>
+  </svg>
+  <span className="music-heart">♥</span>
+  <Music2 className="music-sparkle sparkle-right" size={13}/>
+  <Music2 className="kitten-note note-left" size={11}/>
+  <Music2 className="kitten-note note-right" size={12}/>
+ </div>
+}
+
 function GlobalMusicPlayer(){
+ const [audible,setAudible]=useState(false)
  const audio=useRef<HTMLAudioElement>(null)
  const drag=useRef<{pointerId:number;startX:number;startY:number;left:number;top:number}|null>(null)
  const panel=useRef<HTMLDivElement>(null)
@@ -124,9 +158,12 @@ function GlobalMusicPlayer(){
  }
  const change=(step:number)=>setIndex(i=>(i+step+musicTracks.length)%musicTracks.length)
  return <div className="global-music-player" ref={panel} style={position} onPointerDown={startDrag} title="按住面板空白处可拖动">
-  <audio ref={audio} src={musicTracks[index].src} preload="none" onEnded={()=>change(1)}/>
+  <audio ref={audio} src={musicTracks[index].src} preload="none"
+   onPlaying={()=>setAudible(true)} onPause={()=>setAudible(false)}
+   onWaiting={()=>setAudible(false)} onEmptied={()=>setAudible(false)}
+   onError={()=>setAudible(false)} onEnded={()=>{setAudible(false);change(1)}}/>
   <div className="music-capsule">
-  <div className="music-cat-art" aria-hidden="true"><Sparkles className="music-sparkle sparkle-left" size={14}/><img className="music-kitten" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`} alt="" draggable="false"/><span className="music-heart">♥</span><Music2 className="music-sparkle sparkle-right" size={13}/></div>
+  <MusicKitten active={playing && audible}/>
   <div className="global-music-controls">
    <button aria-label="上一首" title="上一首" onClick={()=>change(-1)}><SkipBack size={17}/></button>
    <button className="music-play-toggle" aria-label={playing?'暂停':'播放'} title={playing?'暂停':'播放'} onClick={()=>{setBlocked(false);setPlaying(v=>!v)}}>{playing?<Pause size={18}/>:<Play size={18}/>}</button>
