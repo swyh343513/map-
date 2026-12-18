@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from 'meshoptimizer'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { Box3 } from 'three'
@@ -12,7 +13,7 @@ const academic=['library','northLibrary','teaching8','teaching9'].map(name=>{
 })
 for (const [name,width,height,depth,plotWidth,plotDepth] of [['lide',16,9,6,15,5.8],['hanxu',5.2,3],...academic]) {
   const binary=await readFile(new URL(`../public/models/${name}.glb`,import.meta.url))
-  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(binary).buffer,'')
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(Uint8Array.from(binary).buffer,'')
   const bounds=new Box3().setFromObject(scene)
   assert.ok(Math.abs(bounds.min.y)<.001, `${name} must sit on the ground`)
   assert.ok(bounds.max.x-bounds.min.x<=width && bounds.max.y<height, `${name} size`)
