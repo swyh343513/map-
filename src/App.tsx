@@ -83,7 +83,8 @@ const musicTracks=[
 function GlobalMusicPlayer(){
  const audio=useRef<HTMLAudioElement>(null)
  const drag=useRef<{pointerId:number;startX:number;startY:number;left:number;top:number}|null>(null)
- const [position,setPosition]=useState(()=>({left:Math.max(12,window.innerWidth-270),top:Math.max(12,window.innerHeight-122)}))
+ const panel=useRef<HTMLDivElement>(null)
+ const [position,setPosition]=useState<{left:number;top:number}>()
  const [index,setIndex]=useState(0),[playing,setPlaying]=useState(true),[open,setOpen]=useState(false),[blocked,setBlocked]=useState(false)
  useEffect(()=>{
   const el=audio.current
@@ -96,27 +97,35 @@ function GlobalMusicPlayer(){
   return()=>{active=false}
  },[playing,index])
  useEffect(()=>{
+  const player=panel.current!
+  const clamp=(left:number,top:number)=>({
+   left:Math.max(8,Math.min(left,window.innerWidth-player.offsetWidth-8)),
+   top:Math.max(8,Math.min(top,window.innerHeight-player.offsetHeight-8))
+  })
+  const fit=()=>setPosition(p=>p && clamp(p.left,p.top))
+  const observer=new ResizeObserver(fit)
+  observer.observe(player)
+  window.addEventListener('resize',fit)
   const move=(event:PointerEvent)=>{
    const d=drag.current
    if(!d||event.pointerId!==d.pointerId)return
-   const panel=document.querySelector<HTMLElement>('.global-music-player')
-   const width=panel?.offsetWidth??250,height=panel?.offsetHeight??108
-   setPosition({left:Math.min(window.innerWidth-width-8,Math.max(8,d.left+event.clientX-d.startX)),top:Math.min(window.innerHeight-height-8,Math.max(8,d.top+event.clientY-d.startY))})
+   setPosition(clamp(d.left+event.clientX-d.startX,d.top+event.clientY-d.startY))
   }
   const up=(event:PointerEvent)=>{if(drag.current?.pointerId===event.pointerId)drag.current=null}
   window.addEventListener('pointermove',move)
   window.addEventListener('pointerup',up)
   window.addEventListener('pointercancel',up)
-  return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)}
+  return()=>{observer.disconnect();window.removeEventListener('resize',fit);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)}
  },[])
  const startDrag=(event:React.PointerEvent<HTMLDivElement>)=>{
   if((event.target as HTMLElement).closest('button'))return
-  drag.current={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,left:position.left,top:position.top}
+  const {left,top}=event.currentTarget.getBoundingClientRect()
+  drag.current={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,left,top}
  }
  const change=(step:number)=>setIndex(i=>(i+step+musicTracks.length)%musicTracks.length)
- return <div className="global-music-player" style={{left:position.left,top:position.top}} onPointerDown={startDrag} title="按住面板空白处可拖动">
+ return <div className="global-music-player" ref={panel} style={position} onPointerDown={startDrag} title="按住面板空白处可拖动">
   <audio ref={audio} src={musicTracks[index].src} preload="none" onEnded={()=>change(1)}/>
-  {blocked&&<div className="global-music-hint">浏览器拦截了自动播放，点击播放按钮即可开始</div>}
+  <div className="music-capsule">
   <div className="music-cat-art" aria-hidden="true"><Sparkles className="music-sparkle sparkle-left" size={14}/><img className="music-kitten" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`} alt="" draggable="false"/><span className="music-heart">♥</span><Music2 className="music-sparkle sparkle-right" size={13}/></div>
   <div className="global-music-controls">
    <button aria-label="上一首" title="上一首" onClick={()=>change(-1)}><SkipBack size={17}/></button>
@@ -124,6 +133,8 @@ function GlobalMusicPlayer(){
    <button aria-label="下一首" title="下一首" onClick={()=>change(1)}><SkipForward size={17}/></button>
    <button className="music-list-toggle" aria-label={open?'收起歌曲列表':'显示歌曲名称和切换列表'} title="显示歌曲列表" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Music2 size={16}/></button>
   </div>
+  </div>
+  {blocked&&<div className="global-music-hint" role="status">浏览器拦截了自动播放，点击播放按钮即可开始</div>}
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
  </div>
 }
