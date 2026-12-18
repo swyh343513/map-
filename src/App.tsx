@@ -82,19 +82,47 @@ const musicTracks=[
 ]
 function GlobalMusicPlayer(){
  const audio=useRef<HTMLAudioElement>(null)
- const [index,setIndex]=useState(0),[playing,setPlaying]=useState(false),[open,setOpen]=useState(false)
- useEffect(()=>{const el=audio.current;if(!el)return;el.volume=.55;if(playing)void el.play().catch(()=>setPlaying(false));else el.pause()},[playing,index])
+ const drag=useRef<{pointerId:number;startX:number;startY:number;left:number;top:number}|null>(null)
+ const [position,setPosition]=useState(()=>({left:Math.max(12,window.innerWidth-220),top:Math.max(12,window.innerHeight-88)}))
+ const [index,setIndex]=useState(0),[playing,setPlaying]=useState(true),[open,setOpen]=useState(false),[blocked,setBlocked]=useState(false)
+ useEffect(()=>{
+  const el=audio.current
+  if(!el)return
+  el.volume=.55
+  if(!playing){el.pause();return}
+  let active=true
+  setBlocked(false)
+  void el.play().then(()=>{if(active)setBlocked(false)}).catch(()=>{if(active){setPlaying(false);setBlocked(true)}})
+  return()=>{active=false}
+ },[playing,index])
+ useEffect(()=>{
+  const move=(event:PointerEvent)=>{
+   const d=drag.current
+   if(!d||event.pointerId!==d.pointerId)return
+   const width=220,height=64
+   setPosition({left:Math.min(window.innerWidth-width-8,Math.max(8,d.left+event.clientX-d.startX)),top:Math.min(window.innerHeight-height-8,Math.max(8,d.top+event.clientY-d.startY))})
+  }
+  const up=(event:PointerEvent)=>{if(drag.current?.pointerId===event.pointerId)drag.current=null}
+  window.addEventListener('pointermove',move)
+  window.addEventListener('pointerup',up)
+  window.addEventListener('pointercancel',up)
+  return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)}
+ },[])
+ const startDrag=(event:React.PointerEvent<HTMLDivElement>)=>{
+  if((event.target as HTMLElement).closest('button'))return
+  drag.current={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,left:position.left,top:position.top}
+ }
  const change=(step:number)=>setIndex(i=>(i+step+musicTracks.length)%musicTracks.length)
- return <div className="global-music-player">
+ return <div className="global-music-player" style={{left:position.left,top:position.top}} onPointerDown={startDrag} title="拖动播放器">
   <audio ref={audio} src={musicTracks[index].src} preload="none" onEnded={()=>change(1)}/>
   <div className="global-music-controls">
    <button aria-label="上一首" title="上一首" onClick={()=>change(-1)}><SkipBack size={17}/></button>
-   <button className="music-play-toggle" aria-label={playing?'暂停':'播放'} title={playing?'暂停':'播放'} onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={18}/>:<Play size={18}/>}</button>
+   <button className="music-play-toggle" aria-label={playing?'暂停':'播放'} title={playing?'暂停':'播放'} onClick={()=>{setBlocked(false);setPlaying(v=>!v)}}>{playing?<Pause size={18}/>:<Play size={18}/>}</button>
    <button aria-label="下一首" title="下一首" onClick={()=>change(1)}><SkipForward size={17}/></button>
    <button className="music-list-toggle" aria-label={open?'收起歌曲列表':'显示歌曲名称和切换列表'} title="显示歌曲列表" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Music2 size={16}/></button>
   </div>
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
+  {blocked&&<div className="global-music-hint">浏览器拦截了自动播放，点击播放按钮即可开始</div>}
  </div>
 }
-
 export default function App() { return <><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home/>}/><Route path="/map" element={<MapPage/>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></> }
