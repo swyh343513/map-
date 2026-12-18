@@ -1,3 +1,4 @@
+import { pack } from './pack.mjs'
 import { academicLandmarks } from './academic-landmarks.mjs'
 import { mkdir,writeFile } from 'node:fs/promises'
 import { Shape,ExtrudeGeometry,IcosahedronGeometry,BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three'
@@ -39,7 +40,7 @@ async function save(name){
   }
   const glb=await new GLTFExporter().parseAsync(root,{binary:true})
   await mkdir('public/models',{recursive:true})
-  await writeFile(`public/models/${name}.glb`,new Uint8Array(glb))
+  await writeFile(`public/models/${name}.glb`,await pack(glb))
   console.log(name,root.children.length,'batches',glb.byteLength,'bytes');batches.clear()
 }
 

@@ -30,7 +30,9 @@ const entry=output.find(f=>f.type==='chunk'&&f.isEntry)
 const css=output.find(f=>f.fileName.endsWith('.css'))
 const html=output.find(f=>f.fileName==='index.html')
 if(output.length!==3||!entry||!css||!html)throw new Error('Unexpected standalone build output')
-const script=`if(!location.hash) location.hash='/map';\nwindow.campusLayout=${JSON.stringify(embeddedLayout)};\n${entry.code}`
+const kitten=await readFile('public/images/campus-kitten.png')
+const bundled=entry.code.replaceAll('./images/campus-kitten.png','data:image/png;base64,'+kitten.toString('base64'))
+const script=`if(!location.hash) location.hash='/map';\nwindow.campusLayout=${JSON.stringify(embeddedLayout)};\n${bundled}`
 const page=String(html.source)
   .replace(/<link rel="stylesheet"[^>]*>/,()=>`<style>${css.source}</style>`)
   .replace(/<script type="module"[^>]*><\/script>/,()=>`<script type="module">${script.replace(/<\/script/gi,'<\\/script')}</script>`)
