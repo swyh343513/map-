@@ -1,8 +1,11 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, Object3D, Shape } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { Vector3 } from 'three'
+import { Courts } from './Courts'
 import { Html } from '@react-three/drei'
 import { places } from './campus'
-import { housingBlocks, courts, sportPlaces } from './campusLayout'
+import { housingBlocks, sportPlaces } from './campusLayout'
 import type { Point } from './campus'
 import { EditableGroup, type MapLayout } from './EditableGroup'
 
@@ -65,6 +68,16 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
     if(mesh.current.instanceColor)mesh.current.instanceColor.needsUpdate=true
     mesh.current.computeBoundingSphere()
   },[pieces])
+  // The first three instances are plinth, body and roof. Keep those and
+  // stairwells in distant views. Bounds stay conservative for picking.
+  const origin=useMemo(()=>new Vector3(),[])
+  useFrame(({camera})=>{
+    const m=mesh.current
+    if(!m)return
+    const range=m.getWorldPosition(origin).distanceTo(camera.position)/m.matrixWorld.getMaxScaleOnAxis()
+    if(editMode||range<130)m.count=pieces.length
+    else if(range>150)m.count=block.surrounding?3:11
+  })
   const id=block.id
   return <EditableGroup id={id} title={`宿舍楼 ${index+1}`} position={[block.position[0],0,block.position[1]]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
     <instancedMesh ref={mesh} args={[undefined,undefined,pieces.length]} castShadow receiveShadow onClick={event=>{event.stopPropagation();onSelect(block.placeId)}}>
@@ -109,41 +122,28 @@ function Line({ points, color = '#f4efe0', width = 0.055, y = 0.2 }: { points: P
 }
 
 function SportsGround({ width, length }: { width: number; length: number }) {
+  const pitch=Math.min(width-5,(length-6)*68/105)
+  const long=pitch*105/68
   return <group>
     <Oval width={width+1} length={length+1} color="#d9c8aa" y={0.06}/>
     <Oval width={width} length={length} color="#d16b53" y={0.08}/>
     {Array.from({length:5},(_,index) => <Oval key={index} width={width-index*0.65-0.5} length={length-index*0.65-0.5} color="#ead9c3" y={0.11} stroke={0.05}/>)}
     <Oval width={width-4} length={length-4} color="#8dad76" y={0.12}/>
-    <mesh position={[0,0.15,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[width-5,length-11]}/><meshStandardMaterial color="#5eab66"/></mesh>
+    <mesh position={[0,0.15,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[pitch,long]}/><meshStandardMaterial color="#5eab66"/></mesh>
     {[-1,1].map(side => <group key={side}>
-      <Line points={[[-(width-5)/2,side*(length-11)/2],[(width-5)/2,side*(length-11)/2]]}/>
-      <Line points={[[side*(width-5)/2,-(length-11)/2],[side*(width-5)/2,(length-11)/2]]}/>
-      <Line points={[[-2,side*(length-11)/2],[-2,side*((length-11)/2-2)],[2,side*((length-11)/2-2)],[2,side*(length-11)/2]]}/>
-      <group position={[0,0,side*(length-11)/2]}>
+      <Line points={[[-pitch/2,side*long/2],[pitch/2,side*long/2]]}/>
+      <Line points={[[side*pitch/2,-long/2],[side*pitch/2,long/2]]}/>
+      <Line points={[[-2,side*long/2],[-2,side*(long/2-2)],[2,side*(long/2-2)],[2,side*long/2]]}/>
+      <group position={[0,0,side*long/2]}>
         {[-1.3,1.3].map(x => <mesh key={x} position={[x,0.85,0]}><boxGeometry args={[0.09,1.4,0.09]}/><meshStandardMaterial color="#f9f3df"/></mesh>)}
         <mesh position={[0,1.55,0]}><boxGeometry args={[2.7,0.09,0.09]}/><meshStandardMaterial color="#f9f3df"/></mesh>
       </group>
     </group>)}
-    <Line points={[[-(width-5)/2,0],[(width-5)/2,0]]}/>
+    <Line points={[[-pitch/2,0],[pitch/2,0]]}/>
     <mesh position={[0,0.21,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[1.65,1.7,40]}/><meshBasicMaterial color="#f4efe0"/></mesh>
-    {Array.from({length:5},(_,step) => <mesh key={step} position={[-width/2-0.8-step*0.5,0.25+step*0.28,0]} castShadow receiveShadow>
-      <boxGeometry args={[0.65,0.3,length*0.64]}/><meshStandardMaterial color={step%2?'#d0d5c6':'#ede7d5'}/>
+    {Array.from({length:5},(_,step) => <mesh key={step} position={[-width/2-0.09-step*0.085,0.1+step*0.13,0]} castShadow receiveShadow>
+      <boxGeometry args={[0.10,0.14,length*0.51]}/><meshStandardMaterial color={step%2?'#d0d5c6':'#ede7d5'}/>
     </mesh>)}
-  </group>
-}
-
-function BasketballCourt() {
-  return <group>
-    <mesh position={[0,0.12,0]} rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[4.7,7.8]}/><meshStandardMaterial color="#a3b5a0"/></mesh>
-    <mesh position={[0,0.14,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[4.1,7.2]}/><meshStandardMaterial color="#c18e76"/></mesh>
-    <Line width={0.04} points={[[-2,-3.5],[2,-3.5],[2,3.5],[-2,3.5],[-2,-3.5]]}/>
-    <Line width={0.04} points={[[-2,0],[2,0]]}/>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.21,0]}><ringGeometry args={[0.65,0.69,32]}/><meshBasicMaterial color="#fff4d8"/></mesh>
-    {[-1,1].map(side => <group key={side} position={[0,0,side*3.6]}>
-      <mesh position={[0,0.8,side*0.3]}><boxGeometry args={[0.06,1.6,0.06]}/><meshStandardMaterial color="#6e897a"/></mesh>
-      <mesh position={[0,1.55,0]}><boxGeometry args={[0.85,0.55,0.06]}/><meshStandardMaterial color="#eee8d7"/></mesh>
-      <mesh position={[0,1.35,-side*0.24]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[0.18,0.025,6,16]}/><meshStandardMaterial color="#a97554"/></mesh>
-    </group>)}
   </group>
 }
 
@@ -153,6 +153,6 @@ export function CampusDistricts({ onSelect, editMode = false, layout = {}, onCha
     {sportPlaces.map(place => <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
       <group onClick={event => { event.stopPropagation(); onSelect(place.id) }}><SportsGround width={place.footprint[0]} length={place.footprint[1]}/></group>
     </EditableGroup>)}
-    {courts.map(([x,z],index) => <group key={index} position={[x,0,z]}><BasketballCourt/></group>)}
+    <Courts select={()=>onSelect('sports-culture')}/>
   </group>
 }

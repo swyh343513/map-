@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 type Batch = {
@@ -22,7 +22,7 @@ export function BakedBuilding({ model: Model }: { model: ComponentType }) {
     root.traverse(object => {
       if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return
       const material = object.material
-      const key = [material.color.getHexString(),material.roughness,material.metalness,material.side,object.castShadow,object.receiveShadow].join('/')
+      const key = [material.roughness,material.metalness,material.side,object.castShadow,object.receiveShadow].join('/')
       let batch = materialGroups.get(key)
       if (!batch) {
         batch = {geometries:[],material:material.clone(),castShadow:object.castShadow,receiveShadow:object.receiveShadow}
@@ -32,6 +32,11 @@ export function BakedBuilding({ model: Model }: { model: ComponentType }) {
       const sourceGeometry = object.geometry
       function addGeometry(matrix: Matrix4) {
         const geometry = sourceGeometry.index ? sourceGeometry.toNonIndexed() : sourceGeometry.clone()
+        const colors=new Float32Array(geometry.attributes.position.count*3)
+        for(let i=0;i<colors.length;i+=3)material.color.toArray(colors,i)
+        geometry.setAttribute('color',new Float32BufferAttribute(colors,3))
+        batch!.material.color.set(0xffffff)
+        batch!.material.vertexColors=true
         geometry.applyMatrix4(matrix)
         batch!.geometries.push(geometry)
       }

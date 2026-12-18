@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace, InstancedMesh, Object3D, Shape } from 'three'
 import { Text3D } from '@react-three/drei'
-import { places, type BuildingKind } from './campus'
+import { places, modelPlots, type BuildingKind } from './campus'
 import { BakedBuilding } from './BakedBuilding'
 import { EditableGroup, type MapLayout } from './EditableGroup'
 import { SatelliteStation } from './SatelliteStation'
@@ -517,13 +517,13 @@ function EastGate() {
 }
 
 const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; width: number; depth: number }> = {
-  lide: {component:LideBuilding,width:19,depth:9},
+  lide: {component:LideBuilding,width:16,depth:6},
   ligong: {component:RedEntranceBuilding,width:13,depth:10},
   liyan: {component:() => <RedEntranceBuilding liyan/>,width:10,depth:10},
-  teaching8: {component:TeachingEight,width:14,depth:7},
-  library: {component:SouthLibrary,width:10,depth:12},
-  northLibrary: {component:NorthLibrary,width:9,depth:8},
-  teaching9: {component:TeachingNine,width:10,depth:4},
+  teaching8: {component:TeachingEight,...modelPlots.teaching8},
+  library: {component:SouthLibrary,...modelPlots.library},
+  northLibrary: {component:NorthLibrary,...modelPlots.northLibrary},
+  teaching9: {component:TeachingNine,...modelPlots.teaching9},
   teaching3: {component:TeachingThree,width:16,depth:12},
   courtyard: {component:CourtyardBuilding,width:15,depth:11},
   chemistry: {component:Laboratory,width:14,depth:11},
@@ -560,7 +560,7 @@ export function CampusBuildings({ onSelect, editMode = false, layout = {}, onCha
       onSelect(place.id)
     }
     return <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
-      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><ReusableBuilding model={place.model!}/></group>
+      <group rotation={[0,place.bearing??0,0]} scale={place.bearing?[place.footprint[1]/width,1,place.footprint[0]/depth]:[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><ReusableBuilding model={place.model!}/></group>
     </EditableGroup>
   })}</group>
 }

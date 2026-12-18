@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { LakeWater } from './LakeWater'
 import { LakesideFlowers } from './LakesideFlowers'
 import { Landmark } from './Landmark'
@@ -7,14 +8,14 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Object3D, Plane, Shape, Vector3,  } from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
-import { places, regions, type Region } from './campus'
+import { places, regions, mapPoint, type Point, type Region } from './campus'
 import { CampusBuildings, ReusableBuilding } from './CampusBuildings'
 import { CampusDistricts } from './CampusDistricts'
 import { CampusLandscapes, ReusablePavilion } from './CampusLandscapes'
 import { EditableGroup, type MapLayout } from './EditableGroup'
-import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, housingBlocks, insidePolygon } from './campusLayout'
+import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, insidePolygon } from './campusLayout'
 
-type Point = [number, number]
+
 export type PhotoCapture = () => Promise<Blob>
 type SceneProps = { photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
 
@@ -38,7 +39,7 @@ function Box({ position, size, color, ...rest }: { position: [number, number, nu
 function ShapeSurface({ points, y, color, scale = 1 }: { points: Point[]; y: number; color: string; scale?: number }) {
   const shape = useMemo(() => {
     const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x * scale, 0, z * scale)), true, 'catmullrom', 0.2)
-    const smooth = curve.getPoints(100)
+    const smooth = curve.getPoints(Math.max(100,points.length*5))
     const result = new Shape()
     result.moveTo(smooth[0].x, -smooth[0].z)
     smooth.slice(1).forEach(p => result.lineTo(p.x, -p.z))
@@ -56,12 +57,31 @@ function Water(props: WaterSettings & { onSelect:(id:string)=>void; editMode: bo
     if(place){center[0]=place.position[0];center[1]=place.position[2]}
     const id=place?.id ?? 'water-'+index
     return <EditableGroup key={id} id={id} title={place?.name ?? '水塘 '+index} position={[center[0],0,center[1]]} editMode={props.editMode} layout={props.layout} onChange={props.onLayoutChange} onPick={props.onEditPick} onDragStart={props.onEditStart}>
-      <Shore settings={index===0?props:undefined} points={water} center={center} onSelect={place?()=>props.onSelect(place.id):undefined}/>
+      <Shore ming={index===1} settings={index<2?props:undefined} points={water} center={center} onSelect={place?()=>props.onSelect(place.id):undefined}/>
     </EditableGroup>
   })}</group>
 }
 
-function Shore({points,center,onSelect,settings}:{settings?:WaterSettings;points:Point[];center:Point;onSelect?:()=>void}) {
+function Glints({lines}:{lines:number[][]}){
+  const mesh=useRef<InstancedMesh>(null)
+  useLayoutEffect(()=>{
+    const o=new Object3D()
+    o.rotation.x=-Math.PI/2
+    lines.forEach(([x,z,r],i)=>{
+      o.position.set(x,.185,z)
+      o.scale.set(r,.12,1)
+      o.updateMatrix()
+      mesh.current!.setMatrixAt(i,o.matrix)
+    })
+    mesh.current!.instanceMatrix.needsUpdate=true
+    mesh.current!.computeBoundingSphere()
+  },[lines])
+  return <instancedMesh ref={mesh} args={[undefined,undefined,lines.length]}>
+    <circleGeometry args={[1,8]}/><meshBasicMaterial color="#c3f9f3" transparent opacity={.42}/>
+  </instancedMesh>
+}
+
+function Shore({points,center,onSelect,settings,ming}:{ming:boolean;settings?:WaterSettings;points:Point[];center:Point;onSelect?:()=>void}) {
   const local=useMemo(()=>points.map(([x,z]):Point=>[x-Number(center[0]),z-Number(center[1])]),[points,center[0],center[1]])
   const edge=useMemo(()=>new CatmullRomCurve3(local.map(([x,z])=>new Vector3(x,0,z)),true,'catmullrom',.2),[local])
   const lines=useMemo(()=>Array.from({length:240},(_,i)=>{
@@ -71,16 +91,17 @@ function Shore({points,center,onSelect,settings}:{settings?:WaterSettings;points
   return <group onClick={e=>{if(onSelect){e.stopPropagation();onSelect()}}}>
     {settings?<>
       <LakeWater edge={edge} high={settings.high} dusk={settings.dusk} layout={settings.layout} editing={settings.editing}/>
-      <group position={[-center[0],0,-center[1]]}><LakesideFlowers/></group>
+      {!ming&&<group position={[-center[0],0,-center[1]]}><LakesideFlowers/></group>}
     </>:<ShapeSurface points={local} y={0.16} color="#3da4bc"/>}
     <mesh position={[0,.05,0]} scale={[1,.23,1]} receiveShadow><tubeGeometry args={[edge,160,.73,6,true]}/><meshStandardMaterial color="#74d6ce"/></mesh>
-    <mesh position={[0,.175,0]} castShadow receiveShadow><tubeGeometry args={[edge,160,.26,7,true]}/><meshStandardMaterial color="#d8c29e"/></mesh>
-    {!settings && lines.map(([x,z,r],i)=><mesh key={i} position={[x,.185,z]} rotation={[-Math.PI/2,0,0]} scale={[r,.12,1]}><circleGeometry args={[1,8]}/><meshBasicMaterial color="#c3f9f3" transparent opacity={.48}/></mesh>)}
+    <mesh position={[0,.175,0]} castShadow receiveShadow><tubeGeometry args={[edge,160,ming?.13:.26,7,true]}/><meshStandardMaterial color={ming?"#97ae70":"#d8c29e"}/></mesh>
+    {!settings&&lines.length>0&&<Glints lines={lines}/>}
   </group>
 }
 
-function Path({ points, width = 1.5, color = '#e9ddbe', y = 0.04 }: { points: Point[]; width?: number; color?: string; y?: number }) {
+function Path({ routes, width = 1.5, color = '#e9ddbe', y = 0.04 }: { routes: Point[][]; width?: number; color?: string; y?: number }) {
   const geometry = useMemo(() => {
+    const parts=routes.map(points=>{
     const curve = new CatmullRomCurve3(points.map(([x,z]) => new Vector3(x,y,z)), false, 'catmullrom', 0.14)
     const positions: number[] = []
     const indices: number[] = []
@@ -98,7 +119,11 @@ function Path({ points, width = 1.5, color = '#e9ddbe', y = 0.04 }: { points: Po
     result.setIndex(indices)
     result.computeVertexNormals()
     return result
-  }, [points, width, y])
+    })
+    const merged=mergeGeometries(parts)
+    parts.forEach(g=>g.dispose())
+    return merged
+  }, [routes, width, y])
   useEffect(() => () => geometry.dispose(), [geometry])
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color={color} side={DoubleSide} roughness={0.94}/></mesh>
 }
@@ -112,19 +137,27 @@ function Trees({ editMode, layout, onChange, onPick, onDragStart }: { editMode:b
     const p=treePositions[index]; if(!p)return
     const x=value?.x??p.x, z=value?.z??p.z, sx=value?.scaleX??1, sz=value?.scaleZ??1
     const transform=new Object3D()
-    transform.rotation.y=value?.rotation??0
-    transform.position.set(x,terrainHeight(x,z)+0.85*p.scale,z);transform.scale.set(p.scale*sx,p.scale,p.scale*sz);transform.updateMatrix();trunks.current?.setMatrixAt(index,transform.matrix)
-    transform.position.y+=1.65*p.scale;transform.scale.set(p.scale*1.43*sx,p.scale*(1.45+index%3*.23),p.scale*1.43*sz);transform.updateMatrix();crowns.current?.setMatrixAt(index,transform.matrix)
     const angle=index*2.4+(value?.rotation??0)
-    transform.position.set(x+.83*p.scale*sx*Math.cos(angle),terrainHeight(x,z)+2.28*p.scale,z+.83*p.scale*sz*Math.sin(angle))
-    transform.scale.set(p.scale*sx,1.18*p.scale,p.scale*sz)
+    const willow=p.form==='willow',spire=p.form==='spire',bloom=p.form==='bloom'
+    const r=p.scale*(spire?.8:bloom?1.32:1.17),h=p.scale*(spire?2.3:willow?1.07:bloom?.88:1.46)
+    const y=terrainHeight(x,z), trunk=p.scale*(bloom?.73:willow?.82:1)
+    transform.rotation.y=angle
+    transform.position.set(x,y+.88*trunk,z)
+    transform.scale.set(trunk*sx,trunk,trunk*sz)
+    transform.updateMatrix();trunks.current?.setMatrixAt(index,transform.matrix)
+    transform.position.y=y+trunk*1.58+h*.7
+    transform.scale.set(r*sx,h,r*sz*.93)
+    transform.updateMatrix();crowns.current?.setMatrixAt(index,transform.matrix)
+    const offset=spire?0:r*.54
+    transform.position.set(x+offset*sx*Math.cos(angle),y+trunk*(willow?1.54:spire?3.55:2.09),z+offset*sz*Math.sin(angle))
+    transform.scale.set(r*.75*sx,willow?1.43*trunk:h*.69,r*.69*sz)
     transform.updateMatrix();branches.current?.setMatrixAt(index,transform.matrix)
   }
   useLayoutEffect(()=>{
     treePositions.forEach((_,i)=>applyTree(i,layout[`tree-${i}`]))
     if(trunks.current){trunks.current.instanceMatrix.needsUpdate=true;trunks.current.computeBoundingSphere()}
     if(crowns.current){crowns.current.instanceMatrix.needsUpdate=true;crowns.current.computeBoundingSphere()}
-    treePositions.forEach((p,i)=>crowns.current?.setColorAt(i,new Color(p.flowering?['#edc3cd','#f4d5da','#dcaebf'][i%3]:['#479472','#87ba54','#428467','#a5c650'][i%4])))
+    treePositions.forEach((p,i)=>crowns.current?.setColorAt(i,new Color(p.flowering?['#edc3cd','#f4d5da','#dcaebf'][i%3]:['#52886b','#86ae59','#548364','#9db964'][i%4])))
     if(crowns.current?.instanceColor)crowns.current.instanceColor.needsUpdate=true
     if(branches.current){
       treePositions.forEach((p,i)=>branches.current!.setColorAt(i,new Color(p.flowering?'#ffdae1':['#65b482','#a2cd6d','#589f75','#b6d369'][i%4])))
@@ -170,7 +203,7 @@ function Trees({ editMode, layout, onChange, onPick, onDragStart }: { editMode:b
   }
   return <group onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}>
     <instancedMesh ref={trunks} args={[undefined,undefined,treePositions.length]} castShadow><cylinderGeometry args={[0.12,0.19,1.8,6]}/><meshStandardMaterial color="#aa8d68"/></instancedMesh>
-    <instancedMesh ref={branches} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={1}/></instancedMesh>
+    <instancedMesh ref={branches} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,0]}/><meshStandardMaterial roughness={1}/></instancedMesh>
     <instancedMesh ref={crowns} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={1}/></instancedMesh>
   </group>
 }
@@ -192,7 +225,7 @@ function Bridge() {
       return new Vector3(side * 1.18, 1.15 + 0.9 * (1 - (z / 5) ** 2), z)
     })
   )), [])
-  return <group rotation={[0,0.84,0]} scale={[1,1,1.55]}>
+  return <group rotation={[0,Math.PI/4,0]} scale={[1,1,1.08]}>
     <mesh position={[-1.15,0,0]} rotation={[0,Math.PI/2,0]} castShadow receiveShadow>
       <extrudeGeometry args={[arch,{depth:2.3,bevelEnabled:true,bevelThickness:0.025,bevelSize:0.025,bevelSegments:1}]}/>
       <meshStandardMaterial color="#d3d4c6" roughness={0.9}/>
@@ -213,7 +246,7 @@ function Bridge() {
 }
 
 function Pavilion() {
-  return <group rotation={[0,-.25,0]}><Landmark name="hanxu"/></group>
+  return <Landmark name="hanxu"/>
 }
 
 function Garden() {
@@ -221,11 +254,11 @@ function Garden() {
 }
 
 // Decorative undulations limited to open woodland. No surveyed heights available.
-const hills = [[758,726,17,14,3.4],[727,654,10,11,2.2],[819,762,7,5,1.2],[637,370,6,4,1.1],[480,670,5,4,.9],[708,1104,4,6,.8]]
+const hills = [[795,734,9,10,1.4],[730,647,8,6,1.2],[637,385,6,4,.8]]
 function terrainHeight(x:number,z:number){
   let height=0
   for(const [px,py,rx,rz,h] of hills){
-    const r=((x-(px-720)/5)/rx)**2+((z-(py-930)/5)/rz)**2
+    const r=((x-mapPoint(px,py)[0])/rx)**2+((z-mapPoint(px,py)[1])/rz)**2
     if(r<1)height+=h*(1-r)**2
   }
   return height
@@ -236,7 +269,7 @@ function GroveRelief(){
    for(const [px,py,rx,rz] of hills){
      const base=vertices.length/3
      for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
-       const x=(px-720)/5+rx*(i/10-1),z=(py-930)/5+rz*(j/10-1),h=terrainHeight(x,z)
+       const x=mapPoint(px,py)[0]+rx*(i/10-1),z=mapPoint(px,py)[1]+rz*(j/10-1),h=terrainHeight(x,z)
        vertices.push(x,h-.012,z);colors.push(...new Color('#8ebf69').lerp(new Color('#b7db72'),h/4).toArray())
        if(i*j){const k=base+i*21+j;indices.push(k,k-1,k-22,k,k-22,k-21)}
      }
@@ -249,7 +282,7 @@ function CampusGround() {
   const outline = useMemo(() => {
     const curve = new CatmullRomCurve3(campusOutline.map(([x,z]) => new Vector3(x,0,z)), true, 'catmullrom', 0.15)
     const shape = new Shape()
-    curve.getPoints(160).forEach((point,index) => {
+    curve.getPoints(campusOutline.length*5).forEach((point,index) => {
       if (index === 0) shape.moveTo(point.x,-point.z)
       else shape.lineTo(point.x,-point.z)
     })
@@ -258,30 +291,61 @@ function CampusGround() {
   }, [])
   return <group>
     <ShapeSurface points={contextOutline} y={-0.08} color="#c0ddcc"/>
-    {perimeterRoads.map((points, index) => <group key={`perimeter-${index}`}>
-      <Path points={points} width={4.6} color="#dedecb" y={-0.035}/>
-      <Path points={points} width={3.5} color="#b9c3b8" y={-0.02}/>
-    </group>)}
+    <Path routes={perimeterRoads} width={4.6} color="#dedecb" y={.012}/>
+    <Path routes={perimeterRoads} width={3.5} color="#b9c3b8" y={.019}/>
     <mesh position={[0,-1.75,0]} rotation={[-Math.PI/2,0,0]} receiveShadow castShadow>
       <extrudeGeometry args={[outline,{depth:1.6,bevelEnabled:true,bevelThickness:0.12,bevelSize:0.22,bevelSegments:2}]}/>
       <meshStandardMaterial color="#b5c28e" roughness={1}/>
     </mesh>
-    <ShapeSurface points={campusOutline} y={0} color="#a5d474"/><GroveRelief/>
-    {roads.map((points,index) => <group key={index}>
-      <Path points={points} width={3.1} color="#e2dcc7" y={0.025}/>
-      <Path points={points} width={2.25} color="#9da6a0" y={0.04}/>
-    </group>)}
-    {walkingPaths.map((points,index) => <Path key={`walk-${index}`} points={points} width={1.15} y={.053} color="#f6dfb6"/>)}
-    {housingBlocks.map((block,index) => <Path key={`entry-${index}`} points={[[block.position[0],block.position[1]+block.depth/2],[block.position[0],block.position[1]+block.depth/2+1.5]]} width={1}/>)}
-    <Box position={[51.5,0.025,110]} size={[10,0.04,6]} color="#dfd9c0"/>
-    {[-3.4,3.4].map(offset => <group key={offset}>
-      <Box position={[51.5+offset,0.12,110]} size={[3.2,0.22,3.2]} color="#d5c5a3"/>
-      <Box position={[51.5+offset,0.28,110]} size={[2.8,0.2,2.8]} color="#9eb779"/>
-    </group>)}
+    <ShapeSurface points={campusOutline} y={0} color="#aace83"/><GroveRelief/>
+    <Path routes={roads} width={3.1} color="#ded8c6" y={.025}/>
+    <Path routes={roads} width={2.46} color="#c7c4af" y={.035}/>
+    <Path routes={roads} width={2.25} color="#9da6a0" y={.045}/>
+    <Path routes={walkingPaths} width={1.15} y={.058} color="#f6dfb6"/>
   </group>
 }
 
+// Preserve individual handles in the editor and instance the repeated
+// geometry in normal viewing mode, including saved local transforms.
+function FurnitureBatch({layout,dusk}:{layout:MapLayout;dusk:boolean}){
+  const pieces=useRef<InstancedMesh>(null),bulbs=useRef<InstancedMesh>(null)
+  const parts:[number,number,number,number,number,number,string][]=[
+    [0,1.4,0,.098,2.8,.098,'#637c70'],[0,2.85,0,.43,.13,.43,'#6b7c6c'],
+    [1.1,.65,0,.65,.14,1.8,'#ad8c63'],[1.4,1,0,.12,.55,1.8,'#ad8c63'],
+    [1.1,.32,-.6,.5,.6,.1,'#6c7c6b'],[1.1,.32,.6,.5,.6,.1,'#6c7c6b']
+  ]
+  useLayoutEffect(()=>{
+    const base=new Object3D(),part=new Object3D()
+    lamps.forEach(([x,z],i)=>{
+      const v=layout['street-furniture-'+i]
+      base.position.set(v?.x??x,0,v?.z??z)
+      base.rotation.y=v?.rotation??0
+      base.scale.set(v?.scaleX??1,1,v?.scaleZ??1)
+      base.updateMatrix()
+      parts.forEach(([u,y,w,a,b,c,color],j)=>{
+        part.position.set(u,y,w)
+        part.scale.set(a,b,c)
+        part.updateMatrix()
+        pieces.current!.setMatrixAt(i*parts.length+j,part.matrix.premultiply(base.matrix))
+        pieces.current!.setColorAt(i*parts.length+j,new Color(color))
+      })
+      part.position.set(0,2.65,0)
+      part.scale.setScalar(.3)
+      part.updateMatrix()
+      bulbs.current!.setMatrixAt(i,part.matrix.premultiply(base.matrix))
+    })
+    for(const mesh of [pieces.current!,bulbs.current!]){
+      mesh.instanceMatrix.needsUpdate=true
+      mesh.computeBoundingSphere()
+    }
+  },[layout])
+  return <>
+    <instancedMesh ref={pieces} args={[undefined,undefined,parts.length*lamps.length]} castShadow receiveShadow><boxGeometry/><meshStandardMaterial roughness={.86}/></instancedMesh>
+    <instancedMesh ref={bulbs} args={[undefined,undefined,lamps.length]}><boxGeometry/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d" emissiveIntensity={dusk?2.3:.1}/></instancedMesh>
+  </>
+}
 function StreetFurniture({ dusk, editMode, layout, onChange, onPick, onDragStart }: { dusk: boolean; editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
+  if(!editMode)return <FurnitureBatch layout={layout} dusk={dusk}/>
   return <group>{lamps.map(([x,z],index) => <EditableGroup key={index} id={'street-furniture-'+index} title={'路灯与长椅 '+(index+1)} position={[x,0,z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
     <mesh position={[0,1.4,0]} castShadow><cylinderGeometry args={[0.035,0.07,2.8,8]}/><meshStandardMaterial color="#637c70"/></mesh>
     <Box position={[0,2.85,0]} size={[0.43,0.13,0.43]} color="#6b7c6c"/>
@@ -329,17 +393,17 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     if(place)target.current.y=place.id==='south'?1.6:2.5
     target.current.multiplyScalar(modelScale)
     const overview = !place && region==='all'
-    const axis = overhead ? new Vector3(0,1,.002) : overview ? new Vector3(isMobile ? .12 : -.52,.93,.84) : place?.id==='south'?new Vector3(.09,.21,1):
-      place?.id==='lide'?new Vector3(-.35,.32,1):place?.id==='pavilion'?new Vector3(.23,.63,-1): new Vector3(.27,.72,.94)
+    const axis = overhead ? new Vector3(0,1,.002) : overview ? new Vector3(isMobile ? .08 : -.24,.93,.84) : place?.id==='south'?new Vector3(.09,.21,1):
+      place?.id==='lide'?new Vector3(-.35,.32,1):place?.id==='pavilion'?new Vector3(.23,.63,1): new Vector3(.27,.72,.94)
     axis.normalize()
     let distance=place? Math.max(34,Math.max(...place.footprint)*2.25):preset.distance
     if(place?.id==='south')distance=33
     if(place?.id==='lide'){distance=31;target.current.y=3.6*modelScale}
-    if(place?.id==='pavilion')distance=29
+    if(place?.id==='pavilion')distance=15
     const view=place && facadeViews[place.id]
     if(view && !overhead){
       const [offset,rise,range,focusY]=view
-      axis.set(offset,rise,1).normalize().applyAxisAngle(new Vector3(0,1,0),point?.rotation??0)
+      axis.set(offset,rise,1).normalize().applyAxisAngle(new Vector3(0,1,0),(point?.rotation??0)+(place?.bearing??0))
       distance=range*Math.max(1,point?.scaleX??1,point?.scaleZ??1)
       target.current.y=focusY*modelScale
       // Leave room for the details panel on the right without cropping a wing.
@@ -367,7 +431,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     if(isMobile && place){
       const right=new Vector3(axis.z,0,-axis.x).normalize()
       const up=axis.clone().cross(right)
-      target.current.addScaledVector(up,-Math.tan(16*Math.PI/180)*distance*modelScale*.17)
+      target.current.addScaledVector(up,-Math.tan(16*Math.PI/180)*distance*modelScale*.24)
     }
     desiredPosition.current.copy(target.current).addScaledVector(axis,distance*modelScale)
     moving.current=true
@@ -383,7 +447,8 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     offset.setLength(distance)
     controls.current.object.position.copy(controls.current.target).add(offset)
     controls.current.update()
-  },[zoom])
+    invalidate()
+  },[zoom,invalidate])
   useEffect(() => {onReady()},[onReady])
   useEffect(() => {
     const keys = new Set<string>()
@@ -426,35 +491,35 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     controls.current.update()
     if(camera.position.distanceTo(desiredPosition.current)<0.03 && controls.current.target.distanceTo(target.current)<.03)moving.current=false
     else invalidate()
-  })
-  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={2200} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={.001} target={[-22,0,5]} onStart={()=>{moving.current=false}}/>
+  },-.5)
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={2200} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={.001} onStart={()=>{moving.current=false}}/>
 }
 
 function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMode, editSelectionId }: Pick<SceneProps,'modelScale'|'selected'|'region'|'onSelect'|'layout'|'editMode'|'editSelectionId'>) {
   const [visible, setVisible] = useState<string[]>([])
   const previous = useRef('')
-  const elapsed = useRef(1)
   const projected = useMemo(() => new Vector3(), [])
+  const anchor = (place:typeof places[number]):[number,number,number] => {
+    const t=layout?.[place.id]
+    return [t?.x??place.position[0],place.labelHeight??5.8,t?.z??place.position[2]]
+  }
   const candidates = useMemo(() => places
     .filter(place => selected ? place.id === selected : (region === 'all' ? ['north','east','south','lake','library','north-library','north-field','west-field','south-field','minghu','dorm8','sunlake'].includes(place.id) : place.region === region))
     .sort((a,b) => Number(b.id===selected)-Number(a.id===selected)
       || Number(b.id==='lake')-Number(a.id==='lake')
       || Number(!!b.overview)-Number(!!a.overview)),
   [region,selected])
-  useFrame(({camera,size},delta) => {
-    elapsed.current += delta
-    if (elapsed.current < 0.2) return
-    elapsed.current = 0
+  useFrame(({camera,size}) => {
+    camera.updateMatrixWorld()
     const rectangles: { x: number; y: number; width: number }[] = []
     const next: string[] = []
     for (const place of candidates) {
-      const transform = layout?.[place.id]
-      projected.set(transform?.x ?? place.position[0],place.labelHeight ?? 5.8,transform?.z ?? place.position[2]).multiplyScalar(modelScale).project(camera)
+      projected.set(...anchor(place)).multiplyScalar(modelScale).project(camera)
       if (Math.abs(projected.x)>0.95 || Math.abs(projected.y)>0.91 || Math.abs(projected.z)>1) continue
       const x = (projected.x+1)*size.width/2
       const y = (1-projected.y)*size.height/2
       const width = place.name.length*12+24
-      if (size.width <= 760 ? (y < 199 || y > size.height-189 || x < width/2 || x > size.width-width/2-6) :
+      if (size.width <= 760 ? (y < 195 || y > size.height-187 || x < width/2 || x > size.width-width/2-6) :
         (x < 310+width/2 && y<230 || x < 246+width/2 && y>230 || x>size.width-248-width/2 && y<146)) continue
       if (rectangles.some(rect => Math.abs(x-rect.x)<(width+rect.width)/2+8 && Math.abs(y-rect.y)<34)) continue
       rectangles.push({x,y,width})
@@ -467,9 +532,8 @@ function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMod
     }
   })
   return <>{candidates.filter(place => visible.includes(place.id)).map(place => {
-    const transform = layout?.[place.id]
     const showIntro = editMode && editSelectionId === place.id
-    return <Html key={place.id} position={[transform?.x ?? place.position[0],place.labelHeight ?? 5.8,transform?.z ?? place.position[2]]} center zIndexRange={[20,0]}>
+    return <Html key={place.id} position={anchor(place)} eps={0.01} center zIndexRange={[20,0]}>
       <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5,pointerEvents:'none'}}>
         <button className={`scene-label ${selected===place.id?'selected':''}`} style={{pointerEvents:'auto'}} onClick={()=>onSelect(place.id)}>{place.name}</button>
         {showIntro && <div style={{width:230,maxWidth:'34vw',padding:'8px 10px',borderRadius:8,background:'rgba(15,24,25,.9)',color:'#f4f6ef',fontSize:12,lineHeight:1.5,textAlign:'left',boxShadow:'0 4px 16px #0005'}}>{place.description}</div>}
@@ -493,12 +557,12 @@ export default function CampusScene(props: SceneProps) {
     <color attach="background" args={[props.dusk?'#ffcfb3':'#c2eaf6']}/>
     <Atmosphere/>
     <fog attach="fog" args={[props.dusk?'#ffcfb3':'#c2eaf6',95,290]}/>
-    <hemisphereLight args={[props.dusk?'#ebcfe1':'#edfaff',props.dusk?'#927da1':'#a5bdac',props.dusk?1.09:1.48]}/>
+    <hemisphereLight args={[props.dusk?'#ebcfe1':'#edfaff',props.dusk?'#927da1':'#a5bdac',props.dusk?1.09:1.55]}/>
     <ambientLight intensity={props.dusk ? .18 : .35}/>
-    <directionalLight position={props.dusk?[176,82,88]:[-122,158,78]} intensity={props.dusk?2.65:2.38} color={props.dusk?'#ffb473':'#fff1cf'} castShadow
+    <directionalLight position={props.dusk?[176,82,88]:[-103,172,78]} intensity={props.dusk?2.65:2.18} color={props.dusk?'#ffb473':'#fff1cf'} castShadow
       shadow-mapSize={props.quality==='high'?[4096,4096]:[2048,2048]}
       shadow-camera-left={-185} shadow-camera-right={185} shadow-camera-top={185} shadow-camera-bottom={-185}
-      shadow-camera-far={540} shadow-normalBias={0.08} shadow-bias={-0.0002} shadow-radius={3}/>
+      shadow-camera-far={540} shadow-normalBias={0.045} shadow-bias={-0.0002} shadow-radius={3}/>
     <mesh position={[0,-2.2,0]} rotation={[-Math.PI/2,0,0]}>
       <planeGeometry args={[3600,3600]}/><meshStandardMaterial color={props.dusk?'#ffcfb3':'#c2eaf6'}/>
     </mesh>
@@ -508,6 +572,10 @@ export default function CampusScene(props: SceneProps) {
     <CampusBuildings onSelect={props.onSelect} {...editor}/>
     <CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>
     <CampusLandscapes onSelect={props.onSelect} {...editor}/>
+    <group position={places.find(p=>p.id==='lake-crossing')!.position} rotation={[0,-.90,0]}
+      onClick={e=>{e.stopPropagation();props.onSelect('lake-crossing')}}>
+      <Box position={[0,.36,0]} size={[1.55,.25,9.4]} color="#dfd4b8"/>
+    </group>
     <EditableGroup id="moon-bridge" title="月湖长桥" position={places.find(p=>p.id==='moon-bridge')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('moon-bridge')}}><Bridge/></group></EditableGroup>
     <EditableGroup id="pavilion" title="涵虚阁" position={places.find(p=>p.id==='pavilion')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('pavilion')}}><Pavilion/></group></EditableGroup>
     <EditableGroup id="garden" title="花园与座椅" position={places.find(p=>p.id==='garden')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('garden')}}><Garden/></group></EditableGroup>

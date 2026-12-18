@@ -48,6 +48,7 @@ const waterShader = {
     }`,
 }
 
+let reflecting=false
 function makeLake(edge:CatmullRomCurve3,resolution:number) {
   const shape=new Shape()
   edge.getPoints(240).forEach(({x,z},i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z))
@@ -60,6 +61,7 @@ function makeLake(edge:CatmullRomCurve3,resolution:number) {
   const state={dirty:true,animate:false,editing:false}
   // The ripple pass samples a cached image when the camera and the scene are still.
   lake.onBeforeRender=function(renderer,scene,camera,geometry,material,group){
+    if(reflecting)return
     const distance=center.setFromMatrixPosition(this.matrixWorld).distanceTo(camera.position)
     const range=distance/this.matrixWorld.getMaxScaleOnAxis()
     const above=Math.abs(camera.position.y-center.y)/Math.max(.01,distance)
@@ -69,7 +71,8 @@ function makeLake(edge:CatmullRomCurve3,resolution:number) {
     state.animate=!state.editing && strength>0
     if(!uniforms.mirror.value)return
     if(!state.dirty && view.equals(camera.matrixWorld) && projection.equals(camera.projectionMatrix) && model.equals(this.matrixWorld))return
-    reflect.call(this,renderer,scene,camera,geometry,material,group)
+    reflecting=true
+    try{reflect.call(this,renderer,scene,camera,geometry,material,group)}finally{reflecting=false}
     view.copy(camera.matrixWorld); projection.copy(camera.projectionMatrix); model.copy(this.matrixWorld)
     state.dirty=false
   }

@@ -96,3 +96,26 @@
   .map-tour-button.scenic-open{right:196px}
   .scenic-bar button{padding:10px;font-size:12px}
 }
+
+/* Reserve the lower right corner for the existing floating music controls. */
+@media(min-width:761px){
+ .campus-map .map-detail{bottom:214px;right:92px;max-height:calc(100% - 365px)}
+}
+@media(max-width:760px){
+ .campus-map:not(.scenic) .map-tools{
+   right:auto;left:12px;bottom:32px;transform:none;grid-auto-flow:row;
+   grid-template-columns:repeat(3,1fr);width:min(155px,calc(100% - 212px));gap:2px
+ }
+ .campus-map .map-tools>span{display:none}
+ .campus-map .map-tools button{width:100%;min-width:0;height:32px;padding:0}
+ .campus-map .map-places{bottom:116px;right:196px}
+ .campus-map :is(.map-detail,.map-editor-panel){bottom:198px;max-height:min(192px,calc(100% - 402px))}
+ .campus-map .map-bottom{pointer-events:none}
+}
+
+@media(max-width:760px){
+ .campus-map .model-note{display:inline;margin:0;font-size:0}
+ .campus-map .model-note a{font-size:9px}
+ .campus-map .map-bottom{right:202px;left:12px;bottom:8px;pointer-events:auto}
+ .campus-map .map-ready{display:none}
+}

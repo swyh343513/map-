@@ -7,7 +7,7 @@ import { officialScenes, officialSceneUrl, officialMapUrl, officialTourUrl, type
 import './map.css'
 import type { MapLayout, MapTransform } from './EditableGroup'
 
-const layoutKey='campusverse-map-layout-plan-v2'
+const layoutKey='campusverse-map-layout-plan-v4'
 function validLayout(input:unknown):input is MapLayout{
   if(!input || typeof input!=='object' || Array.isArray(input))return false
   return Object.entries(input).every(([id,v])=>{
@@ -71,7 +71,11 @@ export default function MapPage() {
   const [modelScale,setModelScale]=useState(1)
   const [addedCount,setAddedCount]=useState(0)
   const [layout,setLayout]=useState<MapLayout>(()=>{
-    try {const raw=JSON.parse(localStorage.getItem(layoutKey)??'{}');return validLayout(raw)?raw:{}}catch{return {}}
+    try {const current=localStorage.getItem(layoutKey)
+      const raw=JSON.parse(current??localStorage.getItem('campusverse-map-layout-plan-v3')??'{}')
+      if(!validLayout(raw))return {}
+      // v3 tree indices referred to different plants. The original stays intact.
+      return current?raw:Object.fromEntries(Object.entries(raw).filter(([id])=>!id.startsWith('tree-')))}catch{return {}}
   })
   const [storageError,setStorageError]=useState(false)
   const [editTarget, setEditTarget] = useState<{id:string;title:string}|null>(null)
@@ -102,7 +106,7 @@ export default function MapPage() {
   const placeScenes = officialScenes.filter(scene => scene.placeId === selected)
   const tourScenes = officialScenes.filter(scene => (!tourCategory || scene.category === tourCategory) && scene.name.includes(tourSearch.trim()))
   const visiblePlaces = places.filter(item =>
-    (region === 'all' || item.region === region) && `${item.name}${item.category}`.includes(search.trim()))
+    (region === 'all' || item.region === region) && [item.name,item.category,...(item.aliases??[])].join(" ").includes(search.trim()))
 
   function selectPlace(id: string) {
     setTourOpen(false)
@@ -187,7 +191,7 @@ export default function MapPage() {
     <div className="map-environment"><button onClick={() => setDusk(value => !value)} aria-pressed={dusk}>{dusk ? <Sunset size={16}/> : <Sun size={16}/>} {dusk ? '暖霞' : '晴日'}</button><select aria-label="画质" value={quality} onChange={event => setQuality(event.target.value as 'standard' | 'high')}><option value="standard">流畅画质</option><option value="high">精细画质</option></select></div>
     <button className="map-editor-toggle" aria-pressed={editMode} onClick={() => {setEditMode(value=>!value);setTourOpen(false);setSelected(null);setAddModelKind(null)}}><Pencil size={15}/>{editMode?'退出编辑':'编辑地图'}</button>
     {editMode && <aside className="map-editor-panel"><strong>{editTarget?.title ?? '编辑模式'}</strong><p>选模型后在地图上点击放置；拖动物件可移动。</p><label>添加模型<select value={addModelKind??''} onChange={e=>setAddModelKind(e.target.value||null)}><option value="">选择后点击地图</option><option value="tree">树木</option>{places.filter((place,index,list)=>place.model && list.findIndex(item=>item.model===place.model)===index).map(place=><option key={place.model} value={`building:${place.model}`}>{place.name}</option>)}<option value="lamp">路灯</option><option value="pavilion">涵虚阁</option><option value="crown-pavilion">六角亭</option><option value="bridge">桥梁</option></select></label><label>预览比例 <input type="range" min="0.6" max="1.8" step="0.05" value={modelScale} onChange={e=>setModelScale(Number(e.target.value))}/>{Math.round(modelScale*100)}%</label>{editTarget && <><label>横向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleX??1} onChange={e=>adjustLayout({scaleX:Number(e.target.value)})}/></label><label>纵向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleZ??1} onChange={e=>adjustLayout({scaleZ:Number(e.target.value)})}/></label><label>方向 <input type="range" min={-3.14} max={3.14} step="0.05" value={layout[editTarget.id]?.rotation??0} onChange={e=>adjustLayout({rotation:Number(e.target.value)})}/></label></>}<div className="editor-actions"><button onClick={()=>{undoEdit();setEditTarget(null)}} disabled={!history.current.length}><Undo2 size={14}/>撤销</button><button onClick={exportLayout}><Download size={14}/>导出布局</button><label className="editor-import">导入布局<input type="file" accept="application/json,.json" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value=''}}/></label></div><small>{storageError?'本机存储不可用，请导出备份。':'物件修改自动保存在本机。预览比例仅本次有效。'}导出后提交 campus-layout.json 才能让访客看到。</small></aside>}
-    <div className="map-bottom"><span className="map-ready"><i/>{ready ? '3D实时场景' : '场景加载中'}</span><span className="map-instructions">拖动旋转 · 滚轮缩放 · 右键平移<span>触屏可单指旋转、双指缩放和平移</span></span><span className="model-note">官网全景与地图参考 · 相对布局待校准</span></div>
+    <div className="map-bottom"><span className="map-ready"><i/>{ready ? '3D实时场景' : '场景加载中'}</span><span className="map-instructions">拖动旋转 · 滚轮缩放 · 右键平移<span>触屏可单指旋转、双指缩放和平移</span></span><span className="model-note">校方索引图与鸟瞰图 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap 贡献者</a></span></div>
     {fullscreenError && <p className="fullscreen-error" role="status">{fullscreenError}</p>}
   </main>
 }
