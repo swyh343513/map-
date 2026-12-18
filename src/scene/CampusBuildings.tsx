@@ -1,6 +1,7 @@
+import { Landmark } from './Landmark'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
-import { InstancedMesh, Object3D, Shape } from 'three'
+import { CanvasTexture, SRGBColorSpace, InstancedMesh, Object3D, Shape } from 'three'
 import { Text3D } from '@react-three/drei'
 import { places, type BuildingKind } from './campus'
 import { BakedBuilding } from './BakedBuilding'
@@ -116,26 +117,7 @@ function GlassWall({ width, height, position }: { width: number; height: number;
 }
 
 function LideBuilding() {
-  return <group>
-    <AcademicBlock width={10.5} depth={3.8} floors={7}/>
-    <PitchedRoof width={10.5} depth={3.8} y={7.22}/>
-    <group position={[-5.6, 0, 0.9]}>
-      <AcademicBlock width={3.1} depth={5.6} floors={7} bands/>
-      <PitchedRoof width={3.1} depth={5.6} y={7.22} rise={0.55}/>
-    </group>
-    <group position={[7.5, 0, 0.3]}>
-      <AcademicBlock width={3.8} depth={4.4} floors={6}/>
-      <PitchedRoof width={3.8} depth={4.4} y={6.28} rise={0.65}/>
-    </group>
-    {[1.8, 3.1, 4.4, 5.7].map(y => <group key={y}>
-      <Block position={[5.7, y, 0]} size={[1.8, 0.15, 2.4]} color="#d4b79c"/>
-      <Block position={[5.7, y + 0.22, 1.16]} size={[1.8, 0.3, 0.09]} color="#6d8381"/>
-    </group>)}
-    <Block position={[0, 2.35, 2.1]} size={[4.2, 0.45, 0.9]} color="#b56e53"/>
-    {[-1.8, 1.8].map(x => <Block key={x} position={[x, 1.4, 2.1]} size={[0.46, 2.2, 0.9]} color="#b56e53"/>)}
-    <GlassWall width={2.9} height={1.8} position={[0, 1.4, 1.98]}/>
-    <group position={[0, 0, 3.2]}><Steps width={4.3} length={1.5} rise={0.55}/></group>
-  </group>
+  return <Landmark name="lide"/>
 }
 
 function EntranceGable({ width, y, depth, rise }: { width: number; y: number; depth: number; rise: number }) {
@@ -181,64 +163,36 @@ function RedEntranceBuilding({ liyan = false }: { liyan?: boolean } = {}) {
   </group>
 }
 
-function TeachingEight() {
-  return <group>
-    <AcademicBlock width={16.5} depth={4.6} floors={8} color="#d8d5bb" frame/>
-    <GlassWall width={2.5} height={6.3} position={[0, 4.7, 2.47]}/>
-    <Block position={[0, 0.95, 2.8]} size={[3.4, 0.22, 1.2]} color="#f0eee2"/>
-    <GlassWall width={2.4} height={0.8} position={[0, 0.55, 2.55]}/>
-    <Block position={[0, 8.6, 0]} size={[17.3, 0.28, 5.3]} color="#e8e7db"/>
-    {Array.from({ length: 12 }, (_, index) => <group key={index} position={[-7.6 + index * 1.38, 0, 0]}>
-      <Block position={[0, 8.2, -2]} size={[0.16, 1, 0.18]} color="#efede1"/>
-      <Block position={[0, 8.2, 2]} size={[0.16, 1, 0.18]} color="#efede1"/>
-      <Block position={[0, 8.7, 0]} size={[0.17, 0.12, 4.5]} color="#f2f0e5"/>
-    </group>)}
-    <group position={[0, 0, 3.5]}><Steps width={4} length={1} rise={0.4}/></group>
-  </group>
+function FacadeSign({text,position,width,height,color='#483937',vertical=false}: {
+  text:string;position:Position;width:number;height:number;color?:string;vertical?:boolean
+}){
+  const texture=useMemo(()=>{
+    const canvas=document.createElement('canvas')
+    const letters=Array.from(text)
+    canvas.width=vertical?160:letters.length*160
+    canvas.height=vertical?letters.length*160:160
+    const ctx=canvas.getContext('2d')!
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color
+    ctx.font='bold 128px KaiTi, STKaiti, serif'
+    letters.forEach((letter,i)=>ctx.fillText(letter,80+(vertical?0:i*160),86+(vertical?i*160:0),148))
+    const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=8
+    return map
+  },[text,color,vertical])
+  return <mesh position={position}><planeGeometry args={[width,height]}/><meshBasicMaterial map={texture} transparent depthWrite={false}/></mesh>
 }
 
-function SouthLibrary() {
+function TeachingEight(){return <Landmark name="teaching8"/>}
+function SouthLibrary(){return <Landmark name="library"/>}
+function NorthLibrary(){
   return <group>
-    <AcademicBlock width={12} depth={5.4} floors={9} color="#e7dfc7" bands/>
-    <GlassWall width={3.2} height={7.8} position={[0, 4.7, 2.85]}/>
-    {[-2.05, 2.05].map(x => <Block key={x} position={[x, 4.7, 2.95]} size={[0.38, 8.4, 0.6]} color="#eee7d0"/>)}
-    <Block position={[0, 10, 0]} size={[3.5, 1.1, 3.4]} color="#e7dfc7"/>
-    <Block position={[0, 10.62, 0]} size={[3.9, 0.16, 3.8]} color="#f1e9d4"/>
-    {[-1, 1].map(side => <group key={side} position={[side * 10.2, 0, 2.4]}>
-      <AcademicBlock width={6.1} depth={5.3} floors={6} color="#e7dfc7" frame/>
-      <Block position={[-side * 2.2, 6.8, 0]} size={[1.6, 0.6, 1.8]} color="#e9dfc8"/>
-      <PitchedRoof width={1.8} depth={2} y={7.1} rise={0.35}/>
-    </group>)}
-    <Block position={[0, 1.7, 3.2]} size={[8, 0.35, 1.6]} color="#e8dec5"/>
-    <group position={[0, 0, 4.3]}><Steps width={7.5} length={2.4} rise={1.1}/></group>
+    <Landmark name="northLibrary"/>
+    <FacadeSign text="图书馆" position={[0,4.05,1.3]} width={1.87} height={.56}/>
   </group>
 }
-
-function NorthLibrary() {
+function TeachingNine(){
   return <group>
-    {[-1,1].map(side => <group key={side} position={[side*6.2,0,0]}>
-      <AcademicBlock width={7} depth={7} floors={6} color="#e7e5d4" bands frame/>
-    </group>)}
-    <group position={[0,0,-1.1]}><AcademicBlock width={5.5} depth={5} floors={7} color="#e3dfcd" bands/></group>
-    <GlassWall width={4.2} height={5.8} position={[0,4.2,1.55]}/>
-    <Block position={[0,7.2,2.4]} size={[7,0.8,2.2]} color="#eeeadb"/>
-    {[-2.8,2.8].map(x => <Block key={x} position={[x,3.8,2.6]} size={[0.6,6.5,1.2]} color="#e9e6d6"/>)}
-    <Block position={[0,1.5,2.9]} size={[5,0.25,2.2]} color="#e0dece"/>
-    <group position={[0,0,5]}><Steps width={8} length={3} rise={1.4}/></group>
-    <mesh position={[0,1.6,7.3]} castShadow><cylinderGeometry args={[0.25,0.65,1.8,6]}/><meshStandardMaterial color="#8d9b88"/></mesh>
-    <Block position={[0,0.2,7.3]} size={[1.6,0.4,1.6]} color="#d5d3bd"/>
-  </group>
-}
-
-function TeachingNine() {
-  return <group>
-    <group position={[0,1.1,0]}><AcademicBlock width={16} depth={5} floors={6} color="#e4e4d5" frame bands/></group>
-    {Array.from({length:10},(_,i) => <group key={i}>
-      <Block position={[-7.5+i*1.65,0.65,2]} size={[0.24,1.3,0.35]} color="#e9e5d7"/>
-      <Block position={[-7.5+i*1.65,7.7,0]} size={[0.17,1.1,5.6]} color="#f1eddf"/>
-    </group>)}
-    <GlassWall width={3.5} height={5.2} position={[0,4.3,2.65]}/>
-    <group position={[0,0,4]}><Steps width={6} length={2} rise={1.2}/></group>
+    <Landmark name="teaching9"/>
+    <FacadeSign text="第九教学楼" position={[0,1.55,1.66]} width={1.56} height={.24} color="#99532e"/>
   </group>
 }
 
@@ -481,42 +435,82 @@ function Kindergarten() {
 }
 
 function NorthGate() {
-  const arch = useMemo(() => {
-    const shape = new Shape()
-    shape.moveTo(-5,5.3)
-    shape.quadraticCurveTo(0,8,5,6)
-    shape.lineTo(5,5.5)
-    shape.quadraticCurveTo(0,7.2,-5,4.8)
+  const arch=useMemo(()=>{
+    const shape=new Shape()
+    shape.moveTo(-4.8,5.36)
+    shape.bezierCurveTo(-1.2,3.45,3.6,4.38,4.9,6.23)
+    shape.lineTo(4.9,1.36)
+    shape.bezierCurveTo(4.26,5.37,-2.88,5.4,-4.8,1.36)
     shape.closePath()
     return shape
-  }, [])
+  },[])
   return <group>
-    <Block position={[-5.6,4.1,0]} size={[1.6,8.2,1.6]} color="#c4c1ac"/>
-    <Block position={[5.6,2.7,0]} size={[1.6,5.4,1.6]} color="#cdc8b2"/>
-    <Block position={[-5.6,4.5,0.83]} size={[0.7,5.3,0.06]} color="#9b9682"/>
-    <mesh position={[0,0,-0.55]} castShadow><extrudeGeometry args={[arch,{depth:1.1,bevelEnabled:false}]}/><meshStandardMaterial color="#cec9b4"/></mesh>
-    {[-8,8].map(x => <Block key={x} position={[x,0.35,0]} size={[3,0.7,1.7]} color="#c2c8b2"/>)}
+    <Block position={[0,.032,1]} size={[6,.064,4.7]} color="#d2c6ae"/>
+    <Block position={[0,.069,1]} size={[3.54,.012,4.7]} color="#a4aca5"/>
+    <mesh position={[0,0,-.65]} castShadow receiveShadow>
+      <extrudeGeometry args={[arch,{depth:1.3,bevelEnabled:false}]}/>
+      <meshStandardMaterial color="#e4ccab"/>
+    </mesh>
+    {[-1,1].map(s=>{
+      const h=s===1?8.1:5.49
+      return <group key={s} position={[s*5.5,0,0]}>
+        <Block position={[0,h/2,0]} size={[1.55,h,1.85]} color="#d7b998"/>
+        <Block position={[0,h,.05]} size={[1.79,.14,2.07]} color="#fff1cd"/>
+        {[-.71,.71].map(x=><Block key={x} position={[x,h/2,.97]} size={[.16,h+.14,.18]} color="#f3dab2"/>)}
+        <Block position={[0,.56,.94]} size={[.66,1.12,.08]} color="#554643"/>
+        <Block position={[s*2.35,.82,0]} size={[3.24,1.64,1.84]} color="#d9c2a6"/>
+        <Block position={[s*2.35,1.66,0]} size={[3.28,.17,2.02]} color="#f7e0b9"/>
+        <Block position={[s*2.35,.98,.92]} size={[2.72,.73,.06]} color="#405964"/>
+        {[-.93,0,.93].map(x=><Block key={x} position={[s*2.35+x,.98,.96]} size={[.1,.74,.08]} color="#e8d2b3"/>)}
+      </group>
+    })}
+    <mesh position={[-5.5,4.6,.94]}><circleGeometry args={[.4,32]}/><meshStandardMaterial color="#6e5145"/></mesh>
+    <Block position={[5.5,7.36,.94]} size={[1.13,.51,.07]} color="#563d37"/>
+    <FacadeSign text="湘潭师范学院" vertical position={[5.5,4.22,.95]} width={.98} height={5.18}/>
   </group>
 }
 
+function GateInscription(){
+  const texture=useMemo(()=>{
+    const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=180
+    const ctx=canvas.getContext('2d')!
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd589'
+    ctx.shadowOffsetY=4;ctx.shadowColor='#613636';ctx.shadowBlur=2
+    ctx.font='bold 145px KaiTi, STKaiti, serif'
+    Array.from('湖南科技大学').forEach((letter,i)=>ctx.fillText(letter,135+i*210,94,158))
+    ctx.font='bold 45px Georgia, serif';ctx.fillText('HUNAN UNIVERSITY OF',1650,68,685);ctx.fillText('SCIENCE AND TECHNOLOGY',1650,125,685)
+    const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=8;return map
+  },[])
+  return <mesh position={[0,1.05,.591]}><planeGeometry args={[15.6,1.42]}/><meshBasicMaterial map={texture} transparent depthWrite={false}/></mesh>
+}
 function SouthGate() {
   return <group>
-    <Block position={[0,0.05,0]} size={[23,0.1,9]} color="#dcd5bc"/>
-    <Block position={[-6,1.15,0]} size={[9,2.3,0.9]} color="#a77a66"/>
-    <Block position={[-6,2.4,0]} size={[9.5,0.2,1.2]} color="#c3a48b"/>
-    <Text3D font={`${import.meta.env.BASE_URL}fonts/helvetiker_regular.typeface.json`} size={0.65} height={0.04} position={[-9.6,1.05,0.49]} bevelEnabled bevelSize={0.01} bevelThickness={0.01}>
-      HNUST<meshStandardMaterial color="#e6dbb9"/>
-    </Text3D>
-    <Block position={[6.8,0.8,0]} size={[3.5,1.6,2.4]} color="#e4dbc0"/>
-    <Block position={[6.8,1.7,0]} size={[4,0.2,2.8]} color="#8f9b85"/>
-    {[-1,2,5].map(x => <Block key={x} position={[x,0.55,1.8]} size={[0.12,1.1,0.12]} color="#879b8c"/>)}
+    <Block position={[0,.06,0]} size={[23,.12,9]} color="#cec4b1"/>
+    {Array.from({length:15},(_,i)=><Block key={i} position={[(i-7)*1.5,.13,0]} size={[.032,.009,9]} color="#ac9577"/>)}
+    {[-3,-1.5,0,1.5,3].map(z=><Block key={z} position={[0,.132,z]} size={[23,.01,.035]} color="#ae936e"/>)}
+    <Block position={[0,.25,0]} size={[16.4,.27,1.5]} color="#674342"/>
+    <Block position={[0,1,0]} size={[16,1.47,1.17]} color="#803f40"/>
+    <Block position={[0,1.76,0]} size={[16.05,.06,1.22]} color="#aa7662"/>
+    <GateInscription/>
+    {[-1,1].map(sign=><group key={sign} position={[sign*10.7,0,0]}>
+      <Block position={[0,.57,0]} size={[1.38,.9,1.84]} color="#b7b6ae"/>
+      <Block position={[0,1.55,0]} size={[1.32,1.16,1.79]} color="#354d55"/>
+      <Block position={[0,2.22,0]} size={[1.62,.22,2.02]} color="#839194"/>
+      {[-.62,0,.62].map(x=><Block key={x} position={[x,1.49,.91]} size={[.065,1.25,.055]} color="#b9b8ad"/>)}
+      {[-.8,.8].map(z=><Block key={z} position={[-sign*.68,1.49,z]} size={[.07,1.25,.07]} color="#b9b8ad"/>)}
+      <Block position={[-2.26*sign,.56,0]} size={[.76,.92,.15]} color="#585f5a"/>
+    </group>)}
   </group>
 }
 
 function EastGate() {
   return <group>
-    <mesh position={[0,0.1,0]} scale={[7,0.8,3]} receiveShadow><sphereGeometry args={[1,24,12,0,Math.PI*2,0,Math.PI/2]}/><meshStandardMaterial color="#a1bc85"/></mesh>
-    {'HNUST'.split('').map((letter,index) => <Text3D key={index} font={`${import.meta.env.BASE_URL}fonts/helvetiker_regular.typeface.json`} size={2.4} height={0.42} position={[-5.5+index*2.2,0.5,0.8]} bevelEnabled bevelSize={0.035} bevelThickness={0.025} castShadow>
+    <mesh position={[0,0.1,0]} scale={[6.5,.61,2.7]} receiveShadow><sphereGeometry args={[1,24,12,0,Math.PI*2,0,Math.PI/2]}/><meshStandardMaterial color="#a1bc85"/></mesh>
+    <Block position={[0,.33,.78]} size={[11.32,.66,.82]} color="#93ad68"/>
+    <Block position={[0,.72,.78]} size={[11.62,.19,.9]} color="#c5b9a3"/>
+    {Array.from({length:7},(_,i)=><Block key={i} position={[0,(7-i)*.058,1.35+i*.28]} size={[2.8,(7-i)*.116,.3]} color="#f3e4ca"/>)}
+    <Block position={[0,.045,3.86]} size={[2.84,.09,1.27]} color="#f5e7cd"/>
+    {'HNUST'.split('').map((letter,index) => <Text3D key={index} font={`${import.meta.env.BASE_URL}fonts/helvetiker_regular.typeface.json`} size={2.4} height={0.42} position={[-5.5+index*2.2,.82,.68]} bevelEnabled bevelSize={0.035} bevelThickness={0.025} castShadow>
       {letter}<meshStandardMaterial color={letter==='U'?'#ba6555':'#f1ecda'}/>
     </Text3D>)}
   </group>
@@ -526,10 +520,10 @@ const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; wid
   lide: {component:LideBuilding,width:19,depth:9},
   ligong: {component:RedEntranceBuilding,width:13,depth:10},
   liyan: {component:() => <RedEntranceBuilding liyan/>,width:10,depth:10},
-  teaching8: {component:TeachingEight,width:18,depth:8},
-  library: {component:SouthLibrary,width:28,depth:13},
-  northLibrary: {component:NorthLibrary,width:21,depth:14},
-  teaching9: {component:TeachingNine,width:18,depth:10},
+  teaching8: {component:TeachingEight,width:14,depth:7},
+  library: {component:SouthLibrary,width:10,depth:12},
+  northLibrary: {component:NorthLibrary,width:9,depth:8},
+  teaching9: {component:TeachingNine,width:10,depth:4},
   teaching3: {component:TeachingThree,width:16,depth:12},
   courtyard: {component:CourtyardBuilding,width:15,depth:11},
   chemistry: {component:Laboratory,width:14,depth:11},
@@ -554,19 +548,19 @@ const buildingModels: Record<BuildingKind, { component: typeof LideBuilding; wid
 }
 
 export function ReusableBuilding({ model }: { model: BuildingKind }) {
-  const { component: Model, width, depth } = buildingModels[model]
-  return <group scale={[1,1,1]}><group scale={[1,1,1]}><BakedBuilding model={Model}/></group></group>
+  const { component: Model } = buildingModels[model]
+  return ['southGate','northGate','lide','teaching8','teaching9','library','northLibrary'].includes(model)?<Model/>:<BakedBuilding model={Model}/>
 }
 
 export function CampusBuildings({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
   return <group>{places.filter(place => place.model).map(place => {
-    const { component: Model, width, depth } = buildingModels[place.model!]
+    const { width, depth } = buildingModels[place.model!]
     function select(event: ThreeEvent<MouseEvent>) {
       event.stopPropagation()
       onSelect(place.id)
     }
     return <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
-      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><BakedBuilding model={Model}/></group>
+      <group scale={[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><ReusableBuilding model={place.model!}/></group>
     </EditableGroup>
   })}</group>
 }

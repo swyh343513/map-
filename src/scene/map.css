@@ -51,3 +51,48 @@
   .tour-filters{grid-template-columns:minmax(0,1fr) 92px}
 }
 
+/* Keep the controls outside the map's central sightline. */
+.map-heading{background:none;top:10px}.map-heading h1{font-size:26px;margin:6px 0}.map-heading p,.map-heading span{color:#3e6864}
+.map-regions{top:128px}.map-search{top:185px}.map-places{top:236px;max-height:calc(100% - 310px)}
+.map-tour-button{right:138px;top:82px}.map-tools button[aria-pressed=true]{background:#356757;color:white}
+.map-editor-panel{max-height:calc(100% - 182px);overflow:auto}.map-tools:has(+ .map-environment + .map-editor-toggle[aria-pressed=true]){right:315px}
+.scene-label{font-size:11px;padding:5px 9px;color:#234b42;font-weight:600;border-radius:12px;background:#fffefaee;box-shadow:0 2px 8px #23423428}
+.map-detail p,.detail-status,.place-button small,.map-no-results,.map-editor-panel small{color:#52685e}.model-note{margin-right:180px}
+@media(max-width:760px){.map-heading{padding:0;top:10px}.map-heading h1{font-size:19px}.map-heading p{display:none}.map-heading span{letter-spacing:.55px}.map-regions{top:68px;left:12px;right:12px;justify-content:space-evenly}.map-search{top:117px;left:12px;width:43%}.map-environment{right:12px;top:117px}.map-places{top:auto;bottom:67px;max-height:none}.map-tour-button{top:157px;right:95px}.map-editor-toggle{top:157px;right:12px}.map-tools{top:49%;right:10px}.map-editor-panel{top:202px;max-height:calc(100% - 282px)}.map-tools:has(+ .map-environment + .map-editor-toggle[aria-pressed=true]){right:auto;left:8px}.map-detail{bottom:148px;right:53px;max-height:calc(100% - 360px)}.model-note{display:none}.scene-label{font-size:9px;padding:4px 6px}.map-instructions{display:none}}
+@media (max-width:760px) {
+  .map-tools, .map-tools:has(+ .map-environment + .map-editor-toggle[aria-pressed=true]) {
+    grid-auto-flow:column; top:auto; bottom:143px; left:50%; right:auto; transform:translateX(-50%);
+  }
+  .map-tools>span {height:auto; width:1px; margin:4px}
+  .map-tour-button {right:103px}
+  .campus-map:has(.map-detail,.map-editor-panel) .map-places {display:none}
+  .campus-map:has(.map-detail,.map-editor-panel) .map-tools {bottom:68px}
+  .map-detail {bottom:120px; right:12px; width:calc(100% - 24px); max-height:min(210px,calc(100% - 330px)); padding:16px}
+  .tour-panel {max-height:calc(100% - 330px)}
+  .map-editor-panel {right:12px;top:auto;bottom:120px;max-height:min(250px,calc(100% - 332px))}
+}
+
+.map-heading>div {background:#fafff4d9; padding:10px 14px; border-radius:16px; backdrop-filter:blur(12px)}
+.map-heading h1 {margin:3px 0}
+@media(max-width:760px){
+  .map-heading>div{padding:5px 10px; border-radius:10px}
+  .map-heading h1{margin:0}
+  .map-heading span{display:none}
+  .map-heading {top:14px}
+  .map-detail:not(.tour-panel) {max-height:min(175px,calc(100% - 330px))}
+}
+
+/* Scenic mode leaves the WebGL canvas unobstructed and exports only the scene. */
+.map-tour-button.scenic-open{right:250px}
+#root:has(.campus-map.scenic)>:is(.header,.global-music-player,footer),
+.campus-map.scenic>:not(.scene-canvas,.scenic-bar){display:none}
+.campus-map.scenic{height:100dvh;min-height:0}
+.scenic-bar{display:flex;align-items:center;gap:4px;position:absolute;z-index:4;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:6px;border-radius:28px;background:#fffff5ef;box-shadow:0 6px 28px #17302b33}
+.scenic-bar button{font:inherit;font-size:13px;white-space:nowrap;display:flex;gap:6px;align-items:center;border:0;padding:11px 15px;background:transparent;color:#355f51;border-radius:24px}
+.scenic-bar .photo-save{background:#2f6756;color:white}
+.scenic-bar button:hover{box-shadow:inset 0 0 0 2px #9dc9ac}
+.scenic-bar span{position:absolute;bottom:110%;width:100%;font-size:12px;background:#fffdf1;padding:8px;border-radius:8px}
+@media(max-width:760px){
+  .map-tour-button.scenic-open{right:196px}
+  .scenic-bar button{padding:10px;font-size:12px}
+}
