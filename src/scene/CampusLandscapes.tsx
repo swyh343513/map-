@@ -13,7 +13,7 @@ function CrownPavilion() {
     })}
     <mesh position={[0, 3.2, 0]} castShadow><coneGeometry args={[2.5, 1.15, 6]}/><meshStandardMaterial color="#8fa69e"/></mesh>
     <mesh position={[0, 3.8, 0]} castShadow><sphereGeometry args={[0.13, 8, 8]}/><meshStandardMaterial color="#c7b586"/></mesh>
-    {[0, 1, 2].map(segment => <group key={segment} position={[-2.2 - segment * 1.4, 0, 2 + segment * 2.2]} rotation={[0, -0.5, 0]}>
+    {[0, 1, 2].map(segment => <group key={segment} position={[-1.48 - segment * 1.34, 0, 2.7 + segment * 2.45]} rotation={[0, -0.5, 0]}>
       <mesh position={[0, 0.5, 0]} receiveShadow><boxGeometry args={[1.8, 0.16, 2.8]}/><meshStandardMaterial color="#b48f69"/></mesh>
       {[-1, 1].map(side => <group key={side}>
         <mesh position={[side * 0.83, 1.1, 0]}><boxGeometry args={[0.07, 0.09, 2.8]}/><meshStandardMaterial color="#956e4c"/></mesh>
@@ -88,7 +88,7 @@ export function CampusLandscapes({ onSelect, editMode = false, layout = {}, onCh
       <BakedBuilding model={RecreationPlaza}/>
     </group>
     <EditableGroup id={crown.id} title={crown.name} position={crown.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
-      <group scale={[0.65, 0.8, 0.65]} onClick={event => { event.stopPropagation(); onSelect(crown.id) }}><BakedBuilding model={CrownPavilion}/></group>
+      <group rotation={[0,-.96,0]} scale={[0.65, 0.8, 0.65]} onClick={event => { event.stopPropagation(); onSelect(crown.id) }}><BakedBuilding model={CrownPavilion}/></group>
     </EditableGroup>
     {gardens.map(place => <group key={place.id} position={place.position} scale={[place.footprint[0] / 10, 1, place.footprint[1] / 8]}
       onClick={event => { event.stopPropagation(); onSelect(place.id) }}>
