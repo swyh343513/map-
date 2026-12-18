@@ -83,7 +83,7 @@ const musicTracks=[
 function GlobalMusicPlayer(){
  const audio=useRef<HTMLAudioElement>(null)
  const drag=useRef<{pointerId:number;startX:number;startY:number;left:number;top:number}|null>(null)
- const [position,setPosition]=useState(()=>({left:Math.max(12,window.innerWidth-220),top:Math.max(12,window.innerHeight-88)}))
+ const [position,setPosition]=useState(()=>({left:Math.max(12,window.innerWidth-270),top:Math.max(12,window.innerHeight-122)}))
  const [index,setIndex]=useState(0),[playing,setPlaying]=useState(true),[open,setOpen]=useState(false),[blocked,setBlocked]=useState(false)
  useEffect(()=>{
   const el=audio.current
@@ -99,7 +99,8 @@ function GlobalMusicPlayer(){
   const move=(event:PointerEvent)=>{
    const d=drag.current
    if(!d||event.pointerId!==d.pointerId)return
-   const width=220,height=64
+   const panel=document.querySelector<HTMLElement>('.global-music-player')
+   const width=panel?.offsetWidth??250,height=panel?.offsetHeight??108
    setPosition({left:Math.min(window.innerWidth-width-8,Math.max(8,d.left+event.clientX-d.startX)),top:Math.min(window.innerHeight-height-8,Math.max(8,d.top+event.clientY-d.startY))})
   }
   const up=(event:PointerEvent)=>{if(drag.current?.pointerId===event.pointerId)drag.current=null}
@@ -113,8 +114,10 @@ function GlobalMusicPlayer(){
   drag.current={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,left:position.left,top:position.top}
  }
  const change=(step:number)=>setIndex(i=>(i+step+musicTracks.length)%musicTracks.length)
- return <div className="global-music-player" style={{left:position.left,top:position.top}} onPointerDown={startDrag} title="拖动播放器">
+ return <div className="global-music-player" style={{left:position.left,top:position.top}} onPointerDown={startDrag} title="按住面板空白处可拖动">
   <audio ref={audio} src={musicTracks[index].src} preload="none" onEnded={()=>change(1)}/>
+  {blocked&&<div className="global-music-hint">浏览器拦截了自动播放，点击播放按钮即可开始</div>}
+  <div className="music-cat-art" aria-hidden="true"><Sparkles className="music-sparkle sparkle-left" size={16}/><Cat size={45}/><span className="music-heart">♥</span><Music2 className="music-sparkle sparkle-right" size={15}/></div>
   <div className="global-music-controls">
    <button aria-label="上一首" title="上一首" onClick={()=>change(-1)}><SkipBack size={17}/></button>
    <button className="music-play-toggle" aria-label={playing?'暂停':'播放'} title={playing?'暂停':'播放'} onClick={()=>{setBlocked(false);setPlaying(v=>!v)}}>{playing?<Pause size={18}/>:<Play size={18}/>}</button>
@@ -122,7 +125,6 @@ function GlobalMusicPlayer(){
    <button className="music-list-toggle" aria-label={open?'收起歌曲列表':'显示歌曲名称和切换列表'} title="显示歌曲列表" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Music2 size={16}/></button>
   </div>
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
-  {blocked&&<div className="global-music-hint">浏览器拦截了自动播放，点击播放按钮即可开始</div>}
  </div>
 }
 export default function App() { return <><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home/>}/><Route path="/map" element={<MapPage/>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></> }
