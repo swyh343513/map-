@@ -1,6 +1,6 @@
 import { academicLandmarks } from './academic-landmarks.mjs'
 import { mkdir,writeFile } from 'node:fs/promises'
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three'
+import { Shape,ExtrudeGeometry,IcosahedronGeometry,BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 
@@ -11,6 +11,7 @@ globalThis.FileReader ??= class {
 const batches=new Map()
 function add(color,geometry){
   if(!batches.has(color))batches.set(color,[])
+  if(!geometry.index)geometry.setIndex(Array.from({length:geometry.attributes.position.count},(_,i)=>i))
   geometry.deleteAttribute('uv')
   batches.get(color).push(geometry)
 }
@@ -42,92 +43,142 @@ async function save(name){
   console.log(name,root.children.length,'batches',glb.byteLength,'bytes');batches.clear()
 }
 
-// Lide Hall. The taller west block is offset towards the lake.
-function wing(x,z,w,d,n,bays){
-  const top=n*.94+.4
-  box(stone,x,.2,z,w+.22,.4,d+.22)
-  box(brick,x,top/2,z,w,top,d)
-  for(const side of [-1,1]){
-    const face=z+side*d/2
-    for(let i=0;i<n;i++){
-      const y=.88+.94*i
-      box(glass,x,y,face+side*.015,w-.29,.69,.05)
-      box(cream,x,y-.355,face+side*.07,w-.25,.05,.15)
-      box('#8fa9a9',x,y+.14,face+side*.05,w-.29,.036,.04)
-      const count=Math.ceil(d/.86)
-      for(let j=0;j<count;j++)box(glass,x+side*(w/2+.01),y,z+d*((j+.5)/count-.5),.04,.63,d/count*.6)
+// Lide. Work in each wing's own frame before batching by material.
+function frame(x,z,yaw,build){
+  const start=new Map([...batches].map(([k,v])=>[k,v.length]))
+  build()
+  for(const [k,parts] of batches)
+    for(const geo of parts.slice(start.get(k)??0))geo.rotateY(yaw).translate(x,0,z)
+}
+const slate='#507589'
+function office(w,d,n,bays,side=0){
+  const h=n*.94+.36
+  box(brick,0,h/2,0,w,h,d)
+  box(stone,0,.19,0,w+.08,.38,d+.08)
+  for(let floor=0;floor<n;floor++){
+    const y=.4+floor*.94
+    box(cream,0,y,0,w+.05,.065,d+.06)
+    for(const f of [-1,1]){
+      const z=f*(d/2+.024)
+      for(let j=0;j<bays;j++){
+        const x=w*((j+.5)/bays-.5)
+        if(!side&&f===1&&floor<2&&Math.abs(x)<1.3)continue
+        box(glass,x,y+.5,z,w/bays*.76,.66,.046)
+        box(cream,x,y+.5,z*1.025,.025,.67,.03)
+      }
+      box(stone,0,y+.68,z*1.02,w,.032,.04)
     }
-    for(let j=0;j<=bays;j++){
-      const u=x+(w-.24)*(j/bays-.5)
-      box(terra,u,top/2+.2,face+side*.095,.15,top-.4,.21)
-      if(j<bays)box('#acaf9c',u+(w-.24)/(2*bays),top/2+.2,face+side*.045,.033,top-.4,.04)
+    if(side){
+      box(cream,side*(w/2+.08),y,0,.21,.09,d)
+      box(glass,side*(w/2+.01),y+.44,.43,.06,.68,.76)
+      box(stone,side*(w/2+.18),y+.23,.43,.05,.28,.95)
     }
   }
-  box(cream,x,top-.04,z,w+.24,.1,d+.32)
-  hip(x,top+.19,z,w+.4,d+.48,.59,tile)
+  for(let i=0;i<=bays;i+=2)box(cream,w*(i/bays-.5),h/2,d/2+.075,.089,h,.13)
+  hip(0,h+.12,0,w+.25,d+.25,.48,slate)
 }
-wing(-1.1,0,10.4,3.5,7,17)
-wing(-6.9,.55,3.7,5.25,7,4)
-wing(7.26,.23,3.89,4.1,6,6)
-for(let j=0;j<7;j++){
-  const y=.45+j*.94
-  box(cream,-6.9,y,3.32,2.45,.085,.46)
-  box('#5c4540',-6.9,y+.19,3.47,2.34,.29,.07)
-  box(cream,-6.9,y+.37,3.47,2.34,.04,.07)
-  if(j<6){
-    box(stone,4.71,y,0,1.68,.14,2.8)
-    for(const side of [-1,1])box(brick,4.71,y+.22,side*1.36,1.68,.33,.09)
+frame(0,-1.28,0,()=>office(9.8,2.7,7,18))
+for(const sign of [-1,1]){
+  frame(sign*5.82,.59,-sign*.65,()=>{
+    office(2.9,2.52,sign<0?7:5,6,sign)
+    box(terra,sign*.85,2.59,-1.26,.81,5.18,.38)
+    for(let i=0;i<5;i++)box(glass,sign*.85,.82+.94*i,-1.46,.33,.59,.04)
+  })
+  for(let i=0;i<5;i++){
+    box(stone,sign*4.93,.4+i*.94,-.61,1.24,.11,1.42)
+    box(brick,sign*4.93,.58+i*.94,.085,1.24,.24,.07)
   }
+  box(cream,sign*5.4,2.34,.04,.1,4.68,.1)
+  box(cream,sign*1.34,1.65,.55,.2,3.3,1.06)
+  box('#97b06b',sign*3.02,.11,1.81,1.96,.16,1.25)
 }
-// Projecting portal, recessed glazing, overhead sun fins and split steps.
-for(const x of [-3.17,.97])box(terra,x,1.73,2.37,.41,3.46,1.18)
-box(terra,-1.1,3.47,2.37,4.56,.36,1.18)
-box(glass,-1.1,1.67,2.035,3.76,2.88,.18)
-for(let i=-3;i<=3;i++)box(cream,-1.1+i*.58,1.67,2.14,.052,2.88,.08)
-box(cream,-1.1,1.94,2.59,3.83,.1,1.36)
-for(let i=-5;i<=5;i++)box(brick,-1.1+i*.32,3,2.56,.11,.63,.89)
-for(let i=0;i<7;i++)box(stone,-1.1,(7-i)*.037,2.62+i*.24,3.76,(7-i)*.074,.85)
-// Connect the topographic plan's entrance to the inner loop road.
-box(stone,-1.1,.04,6.55,4.22,.08,4.96)
-for(let i=0;i<6;i++)box('#b9ab95',-1.1,.085,4.57+i*.82,4.22,.01,.042)
-for(const side of [-1,1]){
-  const u=-1.1+side*3.48
-  box(stone,u,.135,4.73,2.21,.27,2.14)
-  box('#74a657',u,.325,4.73,2.04,.24,1.99)
-  for(let i=-2;i<=2;i++)box('#e89c74',u+.38*i,.48,5.47,.28,.16,.32)
-}
+box(glass,0,1.35,.12,2.52,1.96,.11)
+for(let i=-3;i<=3;i++)box(cream,i*.36,1.35,.19,.04,1.96,.04)
+box(cream,0,3.24,.61,2.88,.19,1.1)
+for(let i=-8;i<=8;i++)box(stone,i*.14,2.85,1.03,.06,.69,.09)
+for(let i=0;i<6;i++)box(stone,0,.035*(6-i),.73+i*.24,2.7+.07*i,.07*(6-i),.82)
+box(glass,0,7.52,-1.28,3.72,.23,.83)
+for(let i=-5;i<=5;i++)box(stone,i*.35,7.63,-1.28,.05,.04,.86)
 await save('lide')
 
-// Hanxu covered walkway with a two-storey endpoint and a smaller waterside pavilion.
-const jade='#297884', white='#faf0d4', red='#954935'
-box(stone,0,.18,0,12.7,.36,2.55)
-for(let j=-4;j<=4;j++){
-  const x=j*1.08
-  for(const s of [-1,1]){
-    box(white,x,1.23,s*.95,.13,1.84,.13)
-    box(cream,x,2.07,s*.95,.42,.13,.21)
-    box(red,x,.5,s*.95,.24,.28,.24)
+// Island and bridge control points relative to (566,659) in the campus plan.
+const white='#f5edd8',wood='#994739',jade='#297a72'
+const island=[[561.4,650.4],[578.7,652.9],[579.3,657.2],[575.9,662.7],[556.4,667.1],[553.6,655.8],[559.3,651.1]]
+const bridge=[[555.7,635.8],[556.1,638.9],[557.2,639.7],[556.8,641.7],[558.2,643.5],[557.9,645.2],[559.3,646.7],[558.9,648.7],[560,649.8],[561.4,650.4],[562,653.5]]
+const local=([x,z])=>[(x-566)/5,(z-659)/5]
+const edge=island.map(local)
+const land=new Shape()
+edge.forEach(([x,z],i)=>i?land.lineTo(x,-z):land.moveTo(x,-z))
+const base=new ExtrudeGeometry(land,{depth:.34,bevelEnabled:false}).rotateX(-Math.PI/2)
+base.setIndex(Array.from({length:base.attributes.position.count},(_,i)=>i))
+add('#89a861',base)
+bridge.map(local).forEach(([x,z],i,points)=>{
+  if(!i)return
+  const [u,v]=points[i-1],len=Math.hypot(x-u,z-v)
+  frame((x+u)/2,(z+v)/2,Math.atan2(x-u,z-v),()=>{
+    box(stone,0,.36,0,.39,.11,len+.12)
+    for(const side of [-1,1]){
+      box(white,side*.165,.405,-len/2,.045,.5,.045)
+      box(white,side*.165,.62,0,.036,.044,len+.09)
+    }
+  })
+})
+// Sample the concave roof profile and lift only the four corners.
+function eaves(r,y){
+  const verts=[]
+  for(let face=0;face<4;face++){
+    const a=face*Math.PI/2
+    function pt(i,j){
+      const t=i/6,u=j/4-1,x=r*t*u,z=r*t
+      return [x*Math.cos(a)+z*Math.sin(a),y+r*(.57*(1-t)**2+.21*t**4*u**4),z*Math.cos(a)-x*Math.sin(a)]
+    }
+    for(let i=0;i<6;i++)for(let j=0;j<8;j++){
+      verts.push(pt(i,j),pt(i+1,j),pt(i+1,j+1))
+      if(i)verts.push(pt(i,j),pt(i+1,j+1),pt(i,j+1))
+    }
+  }
+  const roof=new BufferGeometry()
+  roof.setAttribute('position',new Float32BufferAttribute(verts.flat(),3))
+  roof.setIndex(verts.map((_,i)=>i));roof.computeVertexNormals();add(jade,roof)
+  box(jade,0,y+.55*r,0,.07,.18,.07)
+}
+function tower(levels){
+  box(stone,0,.405,0,1.17,.15,1.17)
+  for(let i=0;i<levels;i++){
+    const y=.48+i*.76
+    for(const f of [-1,1]){
+      for(const s of [-1,1])box(white,s*.434,y+.37,f*.434,.067,.78,.067)
+      box(wood,0,y+.68,f*.434,.99,.08,.08)
+      box(white,0,y+.14,f*.45,.86,.04,.04)
+      for(let j=-3;j<=3;j++)box(white,j*.115,y+.07,f*.45,.023,.14,.026)
+      if(i)frame(0,0,f*Math.PI/2,()=>{
+        box(wood,0,y+.34,.34,.71,.62,.035)
+        for(let k=-3;k<=3;k++)box(white,k*.098,y+.4,.367,.029,.43,.03)
+      })
+    }
+    box(wood,0,y+.715,0,1.04,.067,1.04)
+    eaves(i?.66:.73,y+.75)
   }
 }
-for(const s of [-1,1]){
-  box(white,0,.61,s*.95,9.4,.11,.13)
-  box(red,0,2.22,s*.95,9.4,.18,.19)
-  box(cream,0,2.34,s*.95,9.4,.07,.25)
-}
-hip(0,2.48,0,10.45,2.85,.61,jade)
-for(const s of [-1,1]){
-  const x=s*5.18
-  for(const i of [-1,1])for(const j of [-1,1]){
-    box(white,x+i*.98,1.57,j*1.17,.19,2.55,.19)
-    box(red,x+i*.98,2.55,j*1.17,.38,.19,.39)
+frame(-1.38,.48,0,()=>tower(1))
+frame(1.54,-.26,0,()=>tower(2))
+function gallery(length){
+  box(stone,0,.41,0,length,.14,.68)
+  hip(0,1.14,0,length+.13,.89,.2,jade)
+  for(const f of [-1,1]){
+    box(wood,0,1.02,f*.27,length,.087,.06)
+    box(white,0,.65,f*.27,length,.038,.035)
+    const count=Math.ceil(length/.49)
+    for(let i=0;i<=count;i++)box(white,length*(i/count-.5),.78,f*.27,.05,.61,.05)
   }
-  if(s===1){
-    box(white,x,2.72,0,2.37,.26,2.72)
-    box(red,x,1.5,0,1.85,2.4,1.62)
-    box(glass,x,3.45,0,1.98,1.24,2.24)
-    for(const j of [-1,1])for(let i=-2;i<=2;i++)box(white,x+i*.5,3.44,j*1.16,.12,1.31,.14)
-    hip(x,4.22,0,3.2,3.37,.88,jade)
-  }else hip(x,2.94,0,3.15,3.43,.85,jade)
+}
+frame(-.43,.48,0,()=>gallery(1.23))
+frame(.63,.11,.68,()=>gallery(1.38))
+for(let i=0;i<28;i++){
+  const [x,z]=edge[Math.floor(i/4)], [u,v]=edge[(Math.floor(i/4)+1)%edge.length]
+  if(i<2||i>24)continue
+  const t=(i%4)/4
+  add(i%3?'#658947':'#99b654',new IcosahedronGeometry(.19+.046*Math.sin(i*5),0).translate(.92*(x+t*(u-x)),.394,.92*(z+t*(v-z))))
 }
 await save('hanxu')
 
