@@ -1,7 +1,9 @@
+import { useNight } from './DayNightController'
+import { illuminate } from './BuildingLightSystem'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, Object3D, Shape } from 'three'
 import { useFrame } from '@react-three/fiber'
-import { Vector3 } from 'three'
+import { Vector3,MeshStandardMaterial } from 'three'
 import { Courts } from './Courts'
 import { Html } from '@react-three/drei'
 import { places } from './campus'
@@ -15,6 +17,7 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
   block: (typeof housingBlocks)[number]; index: number; editMode: boolean; layout: MapLayout
   onChange: (id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void; onSelect:(id:string)=>void; editSelectionId?:string
 }) {
+  const phase=useNight()
   const mesh = useRef<InstancedMesh>(null)
   const pieces = useMemo(() => {
     const result: Piece[] = []
@@ -62,6 +65,7 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
   },[block])
   useLayoutEffect(()=>{
     if(!mesh.current)return
+    if(!Array.isArray(mesh.current.material)&&mesh.current.material instanceof MeshStandardMaterial)illuminate(mesh.current.material,phase,"dorm")
     const object=new Object3D()
     pieces.forEach((piece,i)=>{object.position.set(...piece.position);object.scale.set(...piece.size);object.updateMatrix();mesh.current!.setMatrixAt(i,object.matrix);mesh.current!.setColorAt(i,new Color(piece.color))})
     mesh.current.instanceMatrix.needsUpdate=true

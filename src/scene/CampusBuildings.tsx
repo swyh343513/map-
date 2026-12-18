@@ -4,6 +4,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { CanvasTexture, SRGBColorSpace, InstancedMesh, Object3D, Shape } from 'three'
 import { Text3D } from '@react-three/drei'
 import { places, modelPlots, type BuildingKind } from './campus'
+import { Suspense } from 'react'
 import { BakedBuilding } from './BakedBuilding'
 import { EditableGroup, type MapLayout } from './EditableGroup'
 import { SatelliteStation } from './SatelliteStation'
@@ -552,15 +553,20 @@ export function ReusableBuilding({ model }: { model: BuildingKind }) {
   return ['southGate','northGate','lide','teaching8','teaching9','library','northLibrary'].includes(model)?<Model/>:<BakedBuilding model={Model}/>
 }
 
-export function CampusBuildings({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
-  return <group>{places.filter(place => place.model).map(place => {
+function Massing({w,d}:{w:number;d:number}){
+  return <mesh position={[0,1.6,0]} scale={[w,3.2,d]}><boxGeometry/><meshStandardMaterial color="#dbc5aa"/></mesh>
+}
+export function CampusBuildings({ stage=5,onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { stage?:number;onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
+  return <group>{places.filter(place => place.model).map((place,index) => {
     const { width, depth } = buildingModels[place.model!]
     function select(event: ThreeEvent<MouseEvent>) {
       event.stopPropagation()
       onSelect(place.id)
     }
     return <EditableGroup key={place.id} id={place.id} title={place.name} position={place.position} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
-      <group rotation={[0,place.bearing??0,0]} scale={place.bearing?[place.footprint[1]/width,1,place.footprint[0]/depth]:[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}><ReusableBuilding model={place.model!}/></group>
+      <group rotation={[0,place.bearing??0,0]} scale={place.bearing?[place.footprint[1]/width,1,place.footprint[0]/depth]:[place.footprint[0]/width,1,place.footprint[1]/depth]} onClick={select}>{stage>=1+index%4?<Suspense fallback={<Massing w={width} d={depth}/>}>
+        <ReusableBuilding model={place.model!}/>
+      </Suspense>:<Massing w={width} d={depth}/>}</group>
     </EditableGroup>
   })}</group>
 }

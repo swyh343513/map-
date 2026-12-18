@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CatmullRomCurve3, Matrix4, ShaderMaterial, Shape, ShapeGeometry, Vector3 } from 'three'
+import { useNight } from './DayNightController'
+import { lighting } from './LightingConfig'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import type { MapLayout } from './EditableGroup'
 
@@ -33,15 +35,18 @@ const waterShader = {
       float slope=.55*a+.3*b+.15*c;
       float glint=smoothstep(.81,.98,slope)*(1.-smoothstep(.1,.75,fwidth(p.y)));
       float facing=abs(normalize(cameraPosition-world).y);
-      vec3 deep=mix(vec3(.027,.34,.44),vec3(.065,.16,.26),dusk);
-      vec3 shallow=mix(vec3(.11,.61,.58),vec3(.37,.27,.3),dusk);
+      vec3 deep=mix(vec3(.027,.34,.44),vec3(.006,.024,.079),dusk);
+      vec3 shallow=mix(vec3(.11,.61,.58),vec3(.026,.078,.155),dusk);
       vec3 water=mix(deep,shallow,.32+.14*sin(p.x*.31+p.y*.54)+.09*slope);
       if(mirror>.001){
         vec2 uv=reflected.xy/reflected.w+vec2(b*.0012,slope*.0045);
         vec3 image=texture2D(tDiffuse,uv).rgb;
-        water=mix(water,image,mirror*(.65-.43*facing));
+        water=mix(water,image,mirror*(mix(.65,${lighting.mirror},dusk)-.43*facing));
       }
-      water+=glint*mix(vec3(.47,.65,.65),vec3(.97,.58,.22),dusk);
+      water+=glint*mix(vec3(.47,.65,.65),vec3(.035,.062,.11),dusk);
+      vec3 viewDir=normalize(cameraPosition-world);
+      float moon=dot(reflect(-viewDir,normalize(vec3(.04*a,1.,.11*slope))),normalize(vec3(.26,.069,-1.)));
+      water+=dusk*vec3(.78,.81,.94)*pow(max(0.,moon),180.);
       gl_FragColor=vec4(water,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -84,13 +89,18 @@ export function LakeWater({edge,high,dusk,editing,layout}:Props){
   const invalidate=useThree(s=>s.invalidate)
   const {lake,uniforms,state}=useMemo(()=>makeLake(edge,high?1024:512),[edge,high])
   // Only a visible lake can request another frame, even after panning away.
-  useFrame(()=>{state.animate=false})
+  const level=useNight()
+  useFrame(()=>{
+    state.animate=false
+    if(uniforms.dusk.value!==level.value)state.dirty=true
+    uniforms.dusk.value=level.value
+  })
   useLayoutEffect(()=>{
     state.dirty=true
     state.editing=editing
-    uniforms.dusk.value=Number(dusk)
+
     invalidate()
-  },[state,editing,dusk,layout,uniforms,invalidate])
+  },[state,editing,layout,uniforms,invalidate])
   useEffect(()=>{
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
     const timer=window.setInterval(()=>{

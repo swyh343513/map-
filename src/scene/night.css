@@ -1,0 +1,26 @@
+.campus-map .time-toggle{border-radius:999px;backdrop-filter:blur(14px);transition:transform .2s,background-color .65s,color .6s;cursor:pointer}
+.time-toggle svg{color:#cf8029}
+.time-toggle[aria-pressed=true] svg{color:#ffda99}
+.time-toggle:hover{transform:translateY(-2px);box-shadow:0 4px 16px #17254533}
+.time-toggle:active{transform:scale(.94)}
+.campus-map[data-night=true] :is(.map-heading,.map-regions,.map-search,.map-tools,.map-detail,.map-places,.map-editor-panel,.scenic-bar,.map-environment select,.map-environment button,.map-editor-toggle,.map-tour-button,.scene-label,.map-bottom,.map-back){
+ background:rgba(20,34,61,.91);border-color:#a9bcde44;color:#edf4ff;backdrop-filter:blur(14px);box-shadow:0 4px 18px #0209222b;color-scheme:dark
+}
+.campus-map[data-night=true] :is(.map-heading,.map-regions,.map-tools,.map-detail,.map-places,.map-search,.map-editor-panel,.map-bottom,.scenic-bar) :is(h1,h2,h3,button,small,strong,input,span,p,label,select,a){color:#e5eeff;border-color:#8ea8cf40;background-color:transparent}
+.campus-map[data-night=true] input::placeholder{color:#bacce7}
+.campus-map[data-night=true] :is(button:hover,.active,button[aria-pressed=true],.scene-label:hover){background:#39577c;color:#fff1cc}
+.campus-map[data-night=true] .map-heading{border-radius:20px}
+.campus-map[data-night=true] .map-heading>div{background:transparent}
+@media(max-width:760px){
+ .campus-map .map-bottom{padding:0 3px;height:17px;max-height:17px;white-space:nowrap;line-height:15px}
+ .campus-map .map-bottom .model-note{max-width:none;white-space:nowrap}
+ .campus-map .map-bottom .model-note a{font-size:8px}
+}
+.kitten-sleep{opacity:0}
+body:has(.campus-map[data-night=true]) .music-cat-art :is(.kitten-blink,.kitten-sleep){opacity:1;animation:none}
+body:has(.campus-map[data-night=true]) .music-cat-art .kitten-note{opacity:0;animation:none}
+@media(prefers-reduced-motion:no-preference){
+ body:has(.campus-map[data-night=true]) .music-cat-art .kitten-sleep{animation:sleeping 6s ease-out infinite}
+ @keyframes sleeping{0%,50%,100%{opacity:0;transform:translate(0,0)}65%{opacity:1}95%{opacity:0;transform:translate(-4px,-15px)}}
+}
+@media(prefers-reduced-motion:reduce){.campus-map .time-toggle{transition:none;transform:none}}

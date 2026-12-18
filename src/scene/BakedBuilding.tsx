@@ -1,3 +1,6 @@
+import { useThree } from '@react-three/fiber'
+import { useNight } from './DayNightController'
+import { illuminate } from './BuildingLightSystem'
 import { useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -11,6 +14,8 @@ type Batch = {
 
 // Each landmark keeps its own click target while sharing geometry by material.
 export function BakedBuilding({ model: Model }: { model: ComponentType }) {
+  const phase=useNight()
+  const gl=useThree(s=>s.gl)
   const source = useRef<Group>(null)
   const [batches, setBatches] = useState<Batch[]>([])
   useLayoutEffect(() => {
@@ -54,8 +59,10 @@ export function BakedBuilding({ model: Model }: { model: ComponentType }) {
       batch.geometries.forEach(part => part.dispose())
       if (!geometry) throw new Error('校园建筑几何体合并失败')
       geometry.computeBoundingSphere()
+      illuminate(batch.material,phase,"academic")
       merged.push({geometry,material:batch.material,castShadow:batch.castShadow,receiveShadow:batch.receiveShadow})
     }
+    gl.shadowMap.needsUpdate=true
     setBatches(merged)
     return () => merged.forEach(batch => {
       batch.geometry.dispose()

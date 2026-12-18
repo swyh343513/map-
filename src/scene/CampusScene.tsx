@@ -1,4 +1,8 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { DistrictLights } from './DistrictLights'
+import { Suspense } from 'react'
+import { DayNightController,useNight } from './DayNightController'
+import { StreetLightSystem } from './StreetLightSystem'
 import { LakeWater } from './LakeWater'
 import { LakesideFlowers } from './LakesideFlowers'
 import { Landmark } from './Landmark'
@@ -17,7 +21,7 @@ import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPa
 
 
 export type PhotoCapture = () => Promise<Blob>
-type SceneProps = { photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
+type SceneProps = { photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'low' | 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
 
 function CaptureView({photoRef}:Pick<SceneProps,'photoRef'>){
   const {gl,scene,camera}=useThree()
@@ -128,7 +132,7 @@ function Path({ routes, width = 1.5, color = '#e9ddbe', y = 0.04 }: { routes: Po
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color={color} side={DoubleSide} roughness={0.94}/></mesh>
 }
 
-function Trees({ editMode, layout, onChange, onPick, onDragStart }: { editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
+function Trees({ low,editMode, layout, onChange, onPick, onDragStart }: { low:boolean;editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
   const trunks = useRef<InstancedMesh>(null)
   const crowns = useRef<InstancedMesh>(null)
   const branches=useRef<InstancedMesh>(null)
@@ -204,7 +208,7 @@ function Trees({ editMode, layout, onChange, onPick, onDragStart }: { editMode:b
   return <group onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}>
     <instancedMesh ref={trunks} args={[undefined,undefined,treePositions.length]} castShadow><cylinderGeometry args={[0.12,0.19,1.8,6]}/><meshStandardMaterial color="#aa8d68"/></instancedMesh>
     <instancedMesh ref={branches} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,0]}/><meshStandardMaterial roughness={1}/></instancedMesh>
-    <instancedMesh ref={crowns} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={1}/></instancedMesh>
+    <instancedMesh ref={crowns} args={[undefined,undefined,treePositions.length]} castShadow receiveShadow><icosahedronGeometry args={[1,low?0:1]}/><meshStandardMaterial roughness={1}/></instancedMesh>
   </group>
 }
 function Bridge() {
@@ -341,7 +345,7 @@ function FurnitureBatch({layout,dusk}:{layout:MapLayout;dusk:boolean}){
   },[layout])
   return <>
     <instancedMesh ref={pieces} args={[undefined,undefined,parts.length*lamps.length]} castShadow receiveShadow><boxGeometry/><meshStandardMaterial roughness={.86}/></instancedMesh>
-    <instancedMesh ref={bulbs} args={[undefined,undefined,lamps.length]}><boxGeometry/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d" emissiveIntensity={dusk?2.3:.1}/></instancedMesh>
+    <instancedMesh ref={bulbs} args={[undefined,undefined,lamps.length]}><boxGeometry/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d" emissiveIntensity={dusk?2.3:0}/></instancedMesh>
   </>
 }
 function StreetFurniture({ dusk, editMode, layout, onChange, onPick, onDragStart }: { dusk: boolean; editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
@@ -349,7 +353,7 @@ function StreetFurniture({ dusk, editMode, layout, onChange, onPick, onDragStart
   return <group>{lamps.map(([x,z],index) => <EditableGroup key={index} id={'street-furniture-'+index} title={'路灯与长椅 '+(index+1)} position={[x,0,z]} editMode={editMode} layout={layout} onChange={onChange} onPick={onPick} onDragStart={onDragStart}>
     <mesh position={[0,1.4,0]} castShadow><cylinderGeometry args={[0.035,0.07,2.8,8]}/><meshStandardMaterial color="#637c70"/></mesh>
     <Box position={[0,2.85,0]} size={[0.43,0.13,0.43]} color="#6b7c6c"/>
-    <mesh position={[0,2.65,0]}><boxGeometry args={[0.3,0.3,0.3]}/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d" emissiveIntensity={dusk?2.3:0.1}/></mesh>
+    <mesh position={[0,2.65,0]}><boxGeometry args={[0.3,0.3,0.3]}/><meshStandardMaterial color="#f6e6ba" emissive="#ffd18d" emissiveIntensity={dusk?2.3:0}/></mesh>
     {dusk&&<mesh position={[0,2.65,0]}><sphereGeometry args={[.38,12,8]}/><meshBasicMaterial color="#ffd484" transparent opacity={.22} depthWrite={false}/></mesh>}
     <Box position={[1.1,0.65,0]} size={[0.65,0.14,1.8]} color="#ad8c63"/>
     <Box position={[1.4,1,0]} size={[0.12,0.55,1.8]} color="#ad8c63"/>
@@ -551,41 +555,65 @@ function AddableModels({editMode,layout,onChange,onPick,onDragStart}:{editMode:b
   </EditableGroup>
  })}</>
 }
+// Advance once per rendered frame. Do not block the controls on GLB decoding.
+function StaticShadows({live,layout,scale,quality}:{live:boolean;layout:MapLayout;scale?:number;quality:string}){
+  const {gl,invalidate}=useThree()
+  const night=useNight()
+  const previous=useRef(-1)
+  useEffect(()=>{
+    gl.shadowMap.autoUpdate=live
+    gl.shadowMap.needsUpdate=true
+    invalidate()
+    return ()=>{gl.shadowMap.autoUpdate=true}
+  },[live,layout,scale,quality,gl,invalidate])
+  useFrame(()=>{
+    if(previous.current!==night.value){
+      gl.shadowMap.needsUpdate=true
+      previous.current=night.value
+    }
+  },-1)
+  return null
+}
+function BuildQueue({stage,advance}:{stage:number;advance:(n:number)=>void}){
+  useEffect(()=>{
+    if(stage>=5)return
+    const id=requestAnimationFrame(()=>advance(stage+1))
+    return ()=>cancelAnimationFrame(id)
+  },[stage,advance])
+  return null
+}
 export default function CampusScene(props: SceneProps) {
   const editor = { editMode: !!props.editMode && !props.addModelKind, layout: props.layout ?? {}, onChange: props.onLayoutChange ?? (() => {}), onPick: props.onEditPick ?? (() => {}), onDragStart: props.onEditStart ?? (() => {}) }
-  return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,2]:[1,1.25]} camera={{position:[123,246,274],fov:32,near:.6,far:3600}} gl={{antialias:true,powerPreference:'high-performance'}}>
-    <color attach="background" args={[props.dusk?'#ffcfb3':'#c2eaf6']}/>
+  const [stage,setStage]=useState(0)
+  const low=props.quality==='low'
+  return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,1.75]:low?[.8,1]:[1,1.25]} camera={{position:[123,246,274],fov:32,near:.6,far:3600}} gl={{antialias:true,powerPreference:'high-performance'}}>
+    <DayNightController low={low} night={props.dusk} high={props.quality==='high'}>
     <Atmosphere/>
-    <fog attach="fog" args={[props.dusk?'#ffcfb3':'#c2eaf6',95,290]}/>
-    <hemisphereLight args={[props.dusk?'#ebcfe1':'#edfaff',props.dusk?'#927da1':'#a5bdac',props.dusk?1.09:1.55]}/>
-    <ambientLight intensity={props.dusk ? .18 : .35}/>
-    <directionalLight position={props.dusk?[176,82,88]:[-103,172,78]} intensity={props.dusk?2.65:2.18} color={props.dusk?'#ffb473':'#fff1cf'} castShadow
-      shadow-mapSize={props.quality==='high'?[4096,4096]:[2048,2048]}
-      shadow-camera-left={-185} shadow-camera-right={185} shadow-camera-top={185} shadow-camera-bottom={-185}
-      shadow-camera-far={540} shadow-normalBias={0.045} shadow-bias={-0.0002} shadow-radius={3}/>
-    <mesh position={[0,-2.2,0]} rotation={[-Math.PI/2,0,0]}>
-      <planeGeometry args={[3600,3600]}/><meshStandardMaterial color={props.dusk?'#ffcfb3':'#c2eaf6'}/>
-    </mesh>
+    <BuildQueue stage={stage} advance={setStage}/>
+    <StaticShadows live={stage<5||editor.editMode} layout={editor.layout} scale={props.modelScale} quality={props.quality}/>
     <group scale={props.modelScale ?? 1}>
     <CampusGround/>
-    <Water high={props.quality==='high'} dusk={props.dusk} editing={!!props.editMode} onSelect={props.onSelect} editMode={editor.editMode} layout={editor.layout} onLayoutChange={editor.onChange} onEditPick={editor.onPick} onEditStart={editor.onDragStart}/>
-    <CampusBuildings onSelect={props.onSelect} {...editor}/>
-    <CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>
-    <CampusLandscapes onSelect={props.onSelect} {...editor}/>
+    <DistrictLights layout={editor.layout}/>
+    <StreetLightSystem low={low} layout={editor.layout} high={props.quality==='high'}/>
+    {stage>=1&&<Water high={props.quality==='high'} dusk={props.dusk} editing={low||!!props.editMode} onSelect={props.onSelect} editMode={editor.editMode} layout={editor.layout} onLayoutChange={editor.onChange} onEditPick={editor.onPick} onEditStart={editor.onDragStart}/>}
+    <CampusBuildings stage={stage} onSelect={props.onSelect} {...editor}/>
+    {stage>=2&&<CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>}
+    {stage>=4&&<CampusLandscapes onSelect={props.onSelect} {...editor}/>}
     <group position={places.find(p=>p.id==='lake-crossing')!.position} rotation={[0,-.90,0]}
       onClick={e=>{e.stopPropagation();props.onSelect('lake-crossing')}}>
       <Box position={[0,.36,0]} size={[1.55,.25,9.4]} color="#dfd4b8"/>
     </group>
     <EditableGroup id="moon-bridge" title="月湖长桥" position={places.find(p=>p.id==='moon-bridge')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('moon-bridge')}}><Bridge/></group></EditableGroup>
-    <EditableGroup id="pavilion" title="涵虚阁" position={places.find(p=>p.id==='pavilion')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('pavilion')}}><Pavilion/></group></EditableGroup>
+    <EditableGroup id="pavilion" title="涵虚阁" position={places.find(p=>p.id==='pavilion')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('pavilion')}}><Suspense fallback={null}><Pavilion/></Suspense></group></EditableGroup>
     <EditableGroup id="garden" title="花园与座椅" position={places.find(p=>p.id==='garden')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('garden')}}><Garden/></group></EditableGroup>
-    <Trees editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
-    <StreetFurniture dusk={props.dusk} {...editor}/>
-    {props.labels && <PlaceLabels modelScale={props.modelScale} selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
+    {stage>=2&&<Trees low={low} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>}
+    {stage>=5&&<StreetFurniture dusk={false} {...editor}/>}
+    {stage>=2 && props.labels && <PlaceLabels modelScale={props.modelScale} selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
     <AddableModels editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     {props.editMode && props.addModelKind && <mesh position={[0,0,0]} rotation={[-Math.PI/2,0,0]} onPointerDown={event=>{event.stopPropagation(); if(event.button!==0)return; const scale=props.modelScale??1; props.onAddModel?.(event.point.x/scale,event.point.z/scale,props.addModelKind!)}}> <planeGeometry args={[1000,1000]}/><meshBasicMaterial transparent opacity={0} depthWrite={false} side={DoubleSide}/></mesh>}
     </group>
     <CaptureView photoRef={props.photoRef}/>
     <CameraRig layout={editor.layout} overhead={props.overhead} modelScale={props.modelScale} selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={props.editMode}/>
+    </DayNightController>
   </Canvas>
 }
