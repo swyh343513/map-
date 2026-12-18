@@ -100,6 +100,7 @@ function MusicKitten({active}:{active:boolean}){
    <g className="kitten-ear left-ear"><use href="#kitten-art" clipPath="url(#kitten-left)"/></g>
    <g className="kitten-ear right-ear"><use href="#kitten-art" clipPath="url(#kitten-right)"/></g>
    <use href="#kitten-art" clipPath="url(#kitten-rest)"/>
+   <text className="kitten-sleep" x="6" y="8" fill="#c5dbff" fontSize="13" fontWeight="700">Zzz</text>
    <g className="kitten-blink">
     <ellipse cx="28" cy="51" rx="8.8" ry="9" fill="#fff7ef"/>
     <ellipse cx="64" cy="51" rx="10.5" ry="9.5" fill="#fff8f1"/>
