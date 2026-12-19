@@ -127,3 +127,15 @@
 @media(max-width:760px){
   .campus-map .map-detail:not(.tour-panel) {max-height:min(336px,calc(100% - 402px))}
 }
+
+.scene-canvas,.scene-canvas canvas {touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse) {
+  .campus-map {min-height:0;height:calc(100dvh - 82px)}
+  .campus-map .map-tools {top:8px;bottom:auto;transform:none;right:6px}
+  .campus-map .map-detail:not(.tour-panel){bottom:8px;max-height:calc(100% - 20px);right:26%;width:38%}
+  .campus-map .map-places{top:239px;bottom:4px;max-height:86px;overflow:auto}
+  .campus-map .map-bottom{visibility:hidden}
+  .campus-map .map-tools{left:39%;top:auto;bottom:5px;right:auto;display:flex}
+  .campus-map .map-tools button{width:32px;height:32px}
+}

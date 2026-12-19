@@ -1,3 +1,5 @@
+import {DEFAULT_CAMERA_CONFIG as config,homeView,useMapTouch} from './mapCamera'
+import {Spherical} from 'three'
 import { Detailed } from '@react-three/drei'
 import { LakeLife } from './LakeLife'
 import { shopFocus } from './jinxi'
@@ -390,6 +392,7 @@ const facadeViews: Partial<Record<string,[number,number,number,number]>> = {
   north:[.19,.3,27,3.45], east:[-.18,.34,21,1.28],
 }
 
+let introPlayed=false
 function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, modelScale=1, overhead }: Pick<SceneProps,'selected'|'region'|'reset'|'zoom'|'onReady'|'editMode'|'layout'|'modelScale'|'overhead'>) {
   const controls = useRef<Controls>(null)
   const invalidate = useThree(state => state.invalidate)
@@ -400,8 +403,21 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
   const target = useRef(new Vector3(-22,0,5))
   const desiredPosition = useRef(new Vector3(123,246,274))
   const moving = useRef(true)
+  const cancel=useMapTouch(controls,moving,!!editMode)
+  const flight=useRef({start:0,ms:0,origin:new Vector3(),from:new Spherical(),to:new Spherical(),now:new Spherical()})
+  const lastCommand=useRef('')
   const previousZoom = useRef(zoom)
   useEffect(() => {
+    const control=controls.current
+    if(!control||!height||!width)return
+    const home=homeView(width/height,modelScale)
+    control.position0.copy(home.eye)
+    control.target0.copy(home.center)
+    const command=[selected,region,reset,overhead,modelScale,point?.x,point?.z,point?.scaleX,point?.scaleZ,point?.rotation,focusShop?.x,focusShop?.z,focusShop?.range].join('/')
+    if(lastCommand.current===command)return
+    const first=!lastCommand.current
+    lastCommand.current=command
+    cancel.current()
     const place = places.find(p=>p.id===selected)
     const preset = regions.find(item=>item.id===region)!
     target.current.set(...(place?.position ?? preset.target))
@@ -410,7 +426,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     if(place)target.current.y=place.id==='south'?1.6:2.5
     target.current.multiplyScalar(modelScale)
     const overview = !place && region==='all'
-    const axis = overhead ? new Vector3(0,1,.002) : overview ? new Vector3(isMobile ? .08 : -.24,.93,.84) : place?.id==='south'?new Vector3(.09,.21,1):
+    const axis = overhead ? new Vector3(0,1,.002) : overview ? home.eye.clone().sub(home.center) : place?.id==='south'?new Vector3(.09,.21,1):
       place?.id==='lide'?new Vector3(-.35,.32,1):place?.id==='pavilion'?new Vector3(.23,.63,1): new Vector3(.27,.72,.94)
     axis.normalize()
     let distance=place? Math.max(34,Math.max(...place.footprint)*2.25):preset.distance
@@ -433,7 +449,10 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
       target.current.add(new Vector3(-6.2,-1.28,5.5).multiplyScalar(modelScale))
       distance=isMobile?28:33
     }
-    if(overview){
+    if(overview&&!overhead){
+      target.current.copy(home.center)
+      distance=home.eye.distanceTo(home.center)/modelScale
+    }else if(overview){
       const right=new Vector3(axis.z,0,-axis.x).normalize(), up=axis.clone().cross(right)
       const tx=Math.tan(16*Math.PI/180), center=target.current.clone().divideScalar(modelScale)
       distance=0
@@ -452,6 +471,24 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
       target.current.addScaledVector(up,-Math.tan(16*Math.PI/180)*distance*modelScale*.24)
     }
     desiredPosition.current.copy(target.current).addScaledVector(axis,distance*modelScale)
+    const shot=flight.current
+    const intro=first&&!introPlayed&&overview&&!overhead
+    if(first&&overview&&!overhead){
+      control.target.copy(home.center)
+      control.object.position.copy(home.eye)
+      if(intro){
+        control.object.position.sub(home.center).multiplyScalar(1.09).add(home.center)
+        control.object.position.y+=.05*distance*modelScale
+      }
+      control.update()
+    }
+    shot.origin.copy(control.target)
+    shot.from.setFromVector3(new Vector3().subVectors(control.object.position,control.target))
+    shot.to.setFromVector3(new Vector3().subVectors(desiredPosition.current,target.current))
+    const diff=shot.to.theta-shot.from.theta
+    shot.to.theta=shot.from.theta+Math.atan2(Math.sin(diff),Math.cos(diff))
+    shot.ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:intro?config.introMs:config.resetMs
+    shot.start=performance.now()
     moving.current=true
     invalidate()
   },[focusShop?.x,focusShop?.z,focusShop?.range,selected,region,reset,width,height,overhead,modelScale,point?.x,point?.z,point?.rotation,point?.scaleX,point?.scaleZ,invalidate])
@@ -459,6 +496,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     const direction = zoom - previousZoom.current
     previousZoom.current = zoom
     if (!direction || !controls.current) return
+    cancel.current()
     moving.current = false
     const offset = controls.current.object.position.clone().sub(controls.current.target)
     const distance = Math.min(2200, Math.max(12, offset.length() * (direction > 0 ? 0.82 : 1.22)))
@@ -467,12 +505,13 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     controls.current.update()
     invalidate()
   },[zoom,invalidate])
-  useEffect(() => {onReady()},[onReady])
+  useEffect(() => {onReady();return ()=>{introPlayed=true}},[onReady])
   useEffect(() => {
     const keys = new Set<string>()
     const handleDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase()
       if (!['w','a','s','d'].includes(key) || (event.target instanceof HTMLElement && ['INPUT','TEXTAREA','BUTTON'].includes(event.target.tagName))) return
+      moving.current=false
       keys.add(key)
       event.preventDefault()
     }
@@ -501,13 +540,17 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     window.addEventListener('keyup', handleUp)
     return () => { window.clearInterval(timer); window.removeEventListener('keydown', handleDown); window.removeEventListener('keyup', handleUp) }
   }, [invalidate])
-  useFrame(({camera},delta)=>{
+  useFrame(({camera})=>{
     if(!moving.current || !controls.current)return
-    const alpha=1-Math.exp(-delta*5)
-    camera.position.lerp(desiredPosition.current,alpha)
-    controls.current.target.lerp(target.current,alpha)
+    const f=flight.current
+    const t=f.ms?Math.min(1,(performance.now()-f.start)/f.ms):1
+    const u=t*t*(3-2*t)
+    const mix=(a:number,b:number)=>a+(b-a)*u
+    f.now.set(mix(f.from.radius,f.to.radius),mix(f.from.phi,f.to.phi),mix(f.from.theta,f.to.theta))
+    controls.current.target.lerpVectors(f.origin,target.current,u)
+    camera.position.setFromSpherical(f.now).add(controls.current.target)
     controls.current.update()
-    if(camera.position.distanceTo(desiredPosition.current)<0.03 && controls.current.target.distanceTo(target.current)<.03)moving.current=false
+    if(t===1)moving.current=false
     else invalidate()
   },-.5)
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={2200} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={.001} onStart={()=>{moving.current=false}}/>
@@ -600,7 +643,7 @@ export default function CampusScene(props: SceneProps) {
   const editor = { editMode: !!props.editMode && !props.addModelKind, layout: props.layout ?? {}, onChange: props.onLayoutChange ?? (() => {}), onPick: props.onEditPick ?? (() => {}), onDragStart: props.onEditStart ?? (() => {}) }
   const [stage,setStage]=useState(0)
   const low=props.quality==='low'
-  return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,1.75]:low?[.8,1]:[1,1.25]} camera={{position:[123,246,274],fov:32,near:.6,far:3600}} gl={{antialias:true,powerPreference:'high-performance'}}>
+  return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,1.75]:low?[.8,1]:[1,1.25]} camera={{position:homeView(window.innerWidth/window.innerHeight,1).eye.toArray(),fov:config.fov,near:.6,far:3600}} gl={{antialias:true,powerPreference:'high-performance'}}>
     <DayNightController low={low} night={props.dusk} high={props.quality==='high'}>
     <Atmosphere/>
     <BuildQueue stage={stage} advance={setStage}/>

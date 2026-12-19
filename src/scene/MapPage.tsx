@@ -141,7 +141,7 @@ export default function MapPage() {
     setReset(value => value + 1)
   }
 
-  function resetView() { setSelected(null); setTourOpen(false); setReset(value => value + 1) }
+  function resetView() { setRegion("all"); setOverhead(false); setSelected(null); setTourOpen(false); setReset(value => value + 1) }
   function locateTourScene(scene: OfficialScene) {
     const target = places.find(item => item.id === scene.placeId)
     if (!target) return
