@@ -1,3 +1,4 @@
+import PhotoLayer from '../gallery/PhotoLayer'
 import {DEFAULT_CAMERA_CONFIG as config,homeView,useMapTouch} from './mapCamera'
 import {Spherical} from 'three'
 import { Detailed } from '@react-three/drei'
@@ -29,7 +30,7 @@ import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPa
 
 
 export type PhotoCapture = () => Promise<Blob>
-type SceneProps = { photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'low' | 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
+type SceneProps = { photos?:boolean;onAlbum?:(id:string,cover?:string)=>void; photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'low' | 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
 
 function CaptureView({photoRef}:Pick<SceneProps,'photoRef'>){
   const {gl,scene,camera}=useThree()
@@ -664,6 +665,7 @@ export default function CampusScene(props: SceneProps) {
     <EditableGroup id="garden"  title="月湖松树林" position={places.find(p=>p.id==='garden')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('garden')}}><Grove pine/></group></EditableGroup>
     {stage>=2&&<Trees low={low} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>}
     {stage>=5&&<StreetFurniture dusk={false} {...editor}/>}
+    {stage>=2&&props.photos&&props.onAlbum&&<PhotoLayer layout={editor.layout} scale={props.modelScale} open={props.onAlbum}/>}
     {stage>=2 && props.labels && <PlaceLabels modelScale={props.modelScale} selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
     <AddableModels editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     {props.editMode && props.addModelKind && <mesh position={[0,0,0]} rotation={[-Math.PI/2,0,0]} onPointerDown={event=>{event.stopPropagation(); if(event.button!==0)return; const scale=props.modelScale??1; props.onAddModel?.(event.point.x/scale,event.point.z/scale,props.addModelKind!)}}> <planeGeometry args={[1000,1000]}/><meshBasicMaterial transparent opacity={0} depthWrite={false} side={DoubleSide}/></mesh>}

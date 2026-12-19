@@ -3,8 +3,37 @@
   "version": "0.5.0",
   "private": true,
   "type": "module",
-  "scripts": { "models": "node scripts/landmarks.mjs", "test": "node tests/layout.mjs && node tests/landmarks.mjs && node tests/lighting.mjs", "standalone": "node scripts/standalone.mjs", "dev": "vite --configLoader native", "build": "tsc -b && vite build --configLoader native", "preview": "vite preview --configLoader native" },
-  "dependencies": { "@react-three/drei": "^10.7.7", "@react-three/fiber": "^9.4.0", "@supabase/supabase-js": "^2.89.0", "lucide-react": "^0.562.0", "react": "^19.2.0", "react-dom": "^19.2.0", "react-router-dom": "^7.10.1", "three": "^0.182.0" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "test:community":"node tests/community.mjs",
+    "models": "node scripts/landmarks.mjs",
+    "test": "node tests/layout.mjs && node tests/landmarks.mjs && node tests/lighting.mjs",
+    "standalone": "node scripts/standalone.mjs",
+    "dev": "vite --configLoader native",
+    "build": "tsc -b && vite build --configLoader native",
+    "preview": "vite preview --configLoader native"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.4.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-react": "^0.562.0",
+    "multer": "^2.5.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.10.1",
+    "sharp": "^0.34.5",
+    "three": "^0.182.0"
+  },
   "devDependencies": {
-        "meshoptimizer": "0.22.0", "@types/react": "^19.2.7", "@types/react-dom": "^19.2.3", "@types/three": "^0.182.0", "@vitejs/plugin-react": "^5.1.2", "typescript": "~5.9.3", "vite": "^7.2.7" }
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.182.0",
+    "@vitejs/plugin-react": "^5.1.2",
+    "meshoptimizer": "0.22.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.7"
+  }
 }
