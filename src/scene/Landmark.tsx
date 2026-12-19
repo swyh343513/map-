@@ -11,10 +11,11 @@ const assets = {
   teaching8: `${import.meta.env.BASE_URL}models/teaching8.glb`,
   teaching9: `${import.meta.env.BASE_URL}models/teaching9.glb`,
   lide: `${import.meta.env.BASE_URL}models/lide.glb`,
+  hanxuFar: `${import.meta.env.BASE_URL}models/hanxuFar.glb`,
   hanxu: `${import.meta.env.BASE_URL}models/hanxu.glb`,
 }
 
-// Start the six small downloads in parallel, outside the first scene commit.
+// Start the small downloads in parallel, outside the first scene commit.
 for(const url of Object.values(assets))useGLTF.preload(url,false,true)
 
 export function Landmark({ name }: {name: keyof typeof assets}) {
@@ -28,7 +29,7 @@ export function Landmark({ name }: {name: keyof typeof assets}) {
     copy.traverse(child=>{
       if(!(child instanceof Mesh))return
       child.castShadow=child.receiveShadow=true
-      if(name==='hanxu'&&['f5edd8','994739','297a72'].includes(child.material.color.getHexString())){
+      if(name.startsWith('hanxu')&&['f5edd8','994739','297a72'].includes(child.material.color.getHexString())){
         child.material=child.material.clone()
         child.userData.ownGlass=true
         const strength=child.material.color.getHexString()==='297a72'?.035:.33

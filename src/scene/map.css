@@ -119,3 +119,11 @@
  .campus-map .map-bottom{right:202px;left:12px;bottom:8px;pointer-events:auto}
  .campus-map .map-ready{display:none}
 }
+
+.campus-map .map-detail:not(.tour-panel) {overscroll-behavior:contain}
+.campus-map .map-detail:not(.tour-panel) > p {
+  font-size:14px; line-height:1.8; white-space:normal; overflow-wrap:anywhere;
+}
+@media(max-width:760px){
+  .campus-map .map-detail:not(.tour-panel) {max-height:min(336px,calc(100% - 402px))}
+}

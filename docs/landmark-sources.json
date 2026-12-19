@@ -1,0 +1,1891 @@
+{
+  "note": "方位参考项目点位与校方图面。mapOnly 表示缺少专门文字资料。全景链接为项目既有机位索引。校园随笔只作当时的个人记述，漫步建议为原创。",
+  "places": [
+    {
+      "id": "lake",
+      "name": "月湖",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "【红网】频频被表白，这所大学有着怎样的“伟岸”与“温柔” - 媒体报道 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/mtkd/6ca9e6c6943d4679a349d54545f66168.htm"
+        },
+        {
+          "title": "【聚焦“353”战略】大学文化建设，咱们这么干 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/05c4e21912ff4434847255d4044c89e8.htm"
+        },
+        {
+          "title": "凝霜 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/a3a26aa6d84f411eb8e1cb95b99b9890.htm"
+        },
+        {
+          "title": "项目全景索引 · 月湖",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153599"
+        }
+      ]
+    },
+    {
+      "id": "pavilion",
+      "name": "涵虚阁",
+      "mapOnly": false,
+      "pending": "名称出处与始建年代",
+      "sources": [
+        {
+          "title": "春日游园 - 校园文学 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/lmbf/xysbbf/xywx/68521.htm"
+        },
+        {
+          "title": "我的大学 - 文学园地 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/lmbf/xysbbf/wxyd/64111.htm"
+        },
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "lide",
+      "name": "立德楼",
+      "mapOnly": false,
+      "pending": "正式命名缘由",
+      "sources": [
+        {
+          "title": "中国共产党湖南科技大学第四次党员代表大会开幕 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/950dc371b7e14e68984b235af8119f1b.htm"
+        },
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "听听这些00后女生们的故事！第29届“芳菲之歌”优秀女生报告会举行 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/f3adc153c35f4188b7e99152fe02c397.htm"
+        },
+        {
+          "title": "项目全景索引 · 立德楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153595"
+        }
+      ]
+    },
+    {
+      "id": "ligong",
+      "name": "立功楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "湖南科技大学机电工程学院",
+          "url": "https://jd.hnust.edu.cn"
+        },
+        {
+          "title": "课程思政示范课第114讲： “图”生“图”长——工程图的产生、发展及应用 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/e23e499a1ace441c8ea01379b3ab58ed.htm"
+        },
+        {
+          "title": "项目全景索引 · 立功楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153876"
+        }
+      ]
+    },
+    {
+      "id": "liyan",
+      "name": "立言楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "湖南科技大学人文学院",
+          "url": "https://rwxy.hnust.edu.cn"
+        },
+        {
+          "title": "法学与公共管理学院",
+          "url": "https://law.hnust.edu.cn"
+        },
+        {
+          "title": "学校召开马克思主义学院建设现场办公会 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/0fad79c0a1634f7c9277081793307661.htm"
+        },
+        {
+          "title": "项目全景索引 · 立言楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153875"
+        }
+      ]
+    },
+    {
+      "id": "teaching8",
+      "name": "第八教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（二）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index1.htm"
+        },
+        {
+          "title": "校领导深入考场巡查期末考试工作 - “教学礼拜”主题活动 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/ztxw/jxlb/9165a8f77ddc43f5b544062769be1514.htm"
+        },
+        {
+          "title": "项目全景索引 · 第八教学楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153679"
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "name": "南区图书馆",
+      "mapOnly": false,
+      "pending": "分馆沿革、当前服务及书吧开放安排",
+      "sources": [
+        {
+          "title": "【聚焦“353”战略】大学文化建设，咱们这么干 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/05c4e21912ff4434847255d4044c89e8.htm"
+        },
+        {
+          "title": "泰国朱拉隆功大学一行到访我校图书馆 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/f98e90f8023d4fd48e4c93016c8b9d38.htm"
+        },
+        {
+          "title": "2026年“一校一书”阅读推广活动暨第十八届读书节开幕 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/620382d2550d4378b7894f060b162838.htm"
+        },
+        {
+          "title": "项目全景索引 · 图书馆",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153764"
+        },
+        {
+          "title": "项目全景索引 · 图书馆大厅",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153767"
+        },
+        {
+          "title": "项目全景索引 · 图书馆内2",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153766"
+        },
+        {
+          "title": "项目全景索引 · 阅读吧",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6874008"
+        },
+        {
+          "title": "项目全景索引 · 阅读吧1",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153765"
+        }
+      ]
+    },
+    {
+      "id": "east",
+      "name": "东门",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "凝霜 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/a3a26aa6d84f411eb8e1cb95b99b9890.htm"
+        },
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "致敬！@全体科大人，携手防疫，守护校园安全！ - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/8321d3476e8b49e998afa0a272dba2f0.htm"
+        },
+        {
+          "title": "项目全景索引 · 东大门广场",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6178819"
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "月湖松树林",
+      "mapOnly": false,
+      "pending": "树种、株数和林缘",
+      "sources": [
+        {
+          "title": "校园图面参考，实景据现场照片",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        }
+      ],
+      "photos": [
+        "屏幕截图 2026-12-19 165737.png"
+      ]
+    },
+    {
+      "id": "north-library",
+      "name": "北区图书馆",
+      "mapOnly": false,
+      "pending": "分馆沿革和现行服务楼层",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "校党委书记蒋丽忠带队检查新生迎新工作 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/9d561af8fd094a1c8bcf34f26157d7fe.htm"
+        },
+        {
+          "title": "2026年“一校一书”阅读推广活动暨第十八届读书节开幕 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/620382d2550d4378b7894f060b162838.htm"
+        }
+      ]
+    },
+    {
+      "id": "teaching9",
+      "name": "第九教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "校领导深入考场巡查期末考试工作 - “教学礼拜”主题活动 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/ztxw/jxlb/9165a8f77ddc43f5b544062769be1514.htm"
+        },
+        {
+          "title": "项目全景索引 · 第九教学楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153688"
+        }
+      ]
+    },
+    {
+      "id": "teaching10",
+      "name": "第十教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "【三下乡】材料科学与工程学院：美化乡村环境 促进乡村公共服务 讲好乡村振兴故事 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/937c0eaf300f4fe9a705a0634017b000.htm"
+        }
+      ]
+    },
+    {
+      "id": "zhixing",
+      "name": "知行楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "湖南科技大学物理与电子科学学院",
+          "url": "https://wlxy.hnust.edu.cn"
+        },
+        {
+          "title": "科技与人文大讲堂第124讲： 超声波焊接技术在金属与高分子复合材料连接中的应用 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/0df9fd4fe6dc407cb940445664b3841f.htm"
+        },
+        {
+          "title": "项目全景索引 · 知行楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6874009"
+        }
+      ]
+    },
+    {
+      "id": "minxing",
+      "name": "敏行楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "湖南科技大学教育学院",
+          "url": "https://jyxy.hnust.edu.cn"
+        },
+        {
+          "title": "我校2026年“微光计划”暑期成长夏令营开营 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/33497a45507a4ee88f393d55bb875262.htm"
+        },
+        {
+          "title": "项目全景索引 · 敏行楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6874010"
+        },
+        {
+          "title": "项目全景索引 · 教育学院－敏行楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153625"
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "name": "化学楼",
+      "mapOnly": false,
+      "pending": "具体实验室与课程分布",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "蒋丽忠带队开展暑假前校园安全专项检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/d17ce4270484432dbfb6854d94d1e124.htm"
+        }
+      ]
+    },
+    {
+      "id": "chemical",
+      "name": "化工楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "蒋丽忠率队开展校园安全检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/e75df38b82bf40df9fdc4c45cfee87b6.htm"
+        },
+        {
+          "title": "项目全景索引 · 化学化工学院",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153616"
+        }
+      ]
+    },
+    {
+      "id": "art-north",
+      "name": "迟越君美术楼",
+      "mapOnly": false,
+      "pending": "冠名背景及现用单位",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "minghu",
+      "name": "明湖",
+      "mapOnly": false,
+      "pending": "湖名来历和水域沿革",
+      "sources": [
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        },
+        {
+          "title": "春日游园 - 校园文学 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/lmbf/xysbbf/xywx/68521.htm"
+        },
+        {
+          "title": "我的大学 - 文学园地 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/lmbf/xysbbf/wxyd/64111.htm"
+        },
+        {
+          "title": "校园随笔 · 诗意科大",
+          "url": "https://news.hnust.edu.cn/xysb/wxyd_zpzs/49474.htm"
+        },
+        {
+          "title": "项目全景索引 · 明湖",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6179551"
+        }
+      ]
+    },
+    {
+      "id": "biology",
+      "name": "生物园",
+      "mapOnly": false,
+      "pending": "园内物种及开放范围",
+      "sources": [
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        },
+        {
+          "title": "攸县三中师生走进科大校园研学 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/9aaf42a5c42c4e6ebfcdc1192cadb9da.htm"
+        },
+        {
+          "title": "项目全景索引 · 生物园大门",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15024221"
+        },
+        {
+          "title": "项目全景索引 · 生态与生物多样性研究院",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15024222"
+        },
+        {
+          "title": "项目全景索引 · 生态与生物多样性研究实训基地",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15024223"
+        }
+      ]
+    },
+    {
+      "id": "cherry",
+      "name": "樱花园",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        },
+        {
+          "title": "樱花园里 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/b074d21942314e2792cb6554d42c629d.htm"
+        },
+        {
+          "title": "后勤校园风光 · 樱花园",
+          "url": "https://hq.hnust.edu.cn/xyfg/bfc776d0068b41398c6a710240fbd7af.htm"
+        },
+        {
+          "title": "项目全景索引 · 樱花园2",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153832"
+        }
+      ]
+    },
+    {
+      "id": "north-field",
+      "name": "第一田径场",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "2026年秋季运动会闭幕 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/daaa83cfc3074f7aaadefd32d8e8e78d.htm"
+        },
+        {
+          "title": "项目全景索引 · 第一体育场",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6179552"
+        }
+      ]
+    },
+    {
+      "id": "west-field",
+      "name": "第二田径场",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "【赛场直击】校运会三级跳远收官 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/c60481bdabb9449d91026b59db084add.htm"
+        },
+        {
+          "title": "邓学源带队开展校园建筑安全巡查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/a42c3b6d6cef4cc49aafad33ecf084fe.htm"
+        }
+      ]
+    },
+    {
+      "id": "north-gym",
+      "name": "第一体育馆",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "2026年“和谐杯”教职工羽毛球联赛举行 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/c0c47779aa6f4c3488d6e5773c68b3c8.htm"
+        },
+        {
+          "title": "项目全景索引 · 体育馆",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6179553"
+        }
+      ]
+    },
+    {
+      "id": "north",
+      "name": "北门",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "学校简介 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/xxgk/xxjj/index.htm"
+        },
+        {
+          "title": "蒋丽忠率队开展校园安全检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/e75df38b82bf40df9fdc4c45cfee87b6.htm"
+        },
+        {
+          "title": "项目全景索引 · 北大门",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153750"
+        }
+      ]
+    },
+    {
+      "id": "dorm7",
+      "name": "七区生活区",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "蒋丽忠率队开展校园安全检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/e75df38b82bf40df9fdc4c45cfee87b6.htm"
+        },
+        {
+          "title": "校党委书记蒋丽忠带队深入学生宿舍走访调研 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/a7119a9f210e43f184d8c6809789c92e.htm"
+        },
+        {
+          "title": "绮食 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/8cd0f048a3244efe816d10693b4303e8.htm"
+        }
+      ]
+    },
+    {
+      "id": "dorm8",
+      "name": "八区生活区",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "蒋丽忠率队开展校园安全检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/e75df38b82bf40df9fdc4c45cfee87b6.htm"
+        },
+        {
+          "title": "蒋丽忠带队检查校园基础设施建设改造情况 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/8853332a40f34c1a83c23b218b27a8d7.htm"
+        }
+      ]
+    },
+    {
+      "id": "dorm6",
+      "name": "六区生活区",
+      "mapOnly": false,
+      "pending": "生活区编号与楼栋对应",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "dorm5",
+      "name": "五区生活区",
+      "mapOnly": false,
+      "pending": "新旧区号与宿舍范围",
+      "sources": [
+        {
+          "title": "尹双凤带队开展校园安全专项检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/5077b65e86fc42cc83026b8b7a8ac405.htm"
+        },
+        {
+          "title": "蒋丽忠率队开展校园安全检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/e75df38b82bf40df9fdc4c45cfee87b6.htm"
+        },
+        {
+          "title": "项目全景索引 · 五区快递点",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153836"
+        }
+      ]
+    },
+    {
+      "id": "teaching5",
+      "name": "第五教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "第四届全国大学生职业规划大赛校级决赛举行 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/1fae46c3c79c47a18c0e3f4809111ca0.htm"
+        },
+        {
+          "title": "我校开展2026级新生班主任心理健康知识与技能培训 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/57d25582b6c1475788879182664de0d2.htm"
+        }
+      ]
+    },
+    {
+      "id": "teaching4",
+      "name": "第四教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "信息与电气工程学院面向2026级新生开展科创启蒙系列活动 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/7733db27abd7462db505b1fb5b9ba034.htm"
+        }
+      ]
+    },
+    {
+      "id": "teaching3",
+      "name": "第三教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "第二届“香樟书院”学术讲堂举行 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/de18362d9e834230bc5a8ac3c65cd4a8.htm"
+        },
+        {
+          "title": "湘江高端学术论坛：中国人民大学张杰教授来校讲学 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/f3887cd2c992461f80d25f7cebe903ad.htm"
+        },
+        {
+          "title": "项目全景索引 · 第三教学楼外景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=7039775"
+        }
+      ]
+    },
+    {
+      "id": "teaching2",
+      "name": "第二教学楼",
+      "mapOnly": true,
+      "pending": "具体课程与院系，未采用昭潭书院同名楼资料",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "teaching1",
+      "name": "第一教学楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校领导深入考场巡查期末考试工作 - “教学礼拜”主题活动 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/ztxw/jxlb/9165a8f77ddc43f5b544062769be1514.htm"
+        },
+        {
+          "title": "学校开展食品安全专题培训 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/2a6b8ea12d3c484888230908d67e5b01.htm"
+        }
+      ]
+    },
+    {
+      "id": "south-field",
+      "name": "第三田径场",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "【赛事直击】跳远：谁与争锋？雄鹰展翅沙盘 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/d75c05960ce147cd8adf087d18d2325e.htm"
+        }
+      ]
+    },
+    {
+      "id": "gym3",
+      "name": "第三体育馆",
+      "mapOnly": false,
+      "pending": "旧图与现行馆号及场地分配",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "gym2",
+      "name": "第二体育馆",
+      "mapOnly": false,
+      "pending": "旧图与现行馆号的对应",
+      "sources": [
+        {
+          "title": "2026年秋季毕业生供需见面会（第2场）举行 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/ded4de4e761a448abd049d5b806c6b4e.htm"
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "黎锦晖音乐厅",
+      "mapOnly": false,
+      "pending": "得名经过及具体演出安排",
+      "sources": [
+        {
+          "title": "第十次学生代表大会暨第二十七次研究生代表大会召开 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/1b8d6bca3308418b92e8fb6c9e3c86c8.htm"
+        },
+        {
+          "title": "黎锦晖音乐学院",
+          "url": "https://yyxy.hnust.edu.cn/"
+        },
+        {
+          "title": "项目全景索引 · 黎锦晖音乐厅",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=7039774"
+        },
+        {
+          "title": "项目全景索引 · 黎锦晖音乐厅内景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=7039776"
+        }
+      ]
+    },
+    {
+      "id": "information",
+      "name": "信息楼",
+      "mapOnly": false,
+      "pending": "现入驻院系",
+      "sources": [
+        {
+          "title": "蒋丽忠带队开展暑假前校园安全专项检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/d17ce4270484432dbfb6854d94d1e124.htm"
+        },
+        {
+          "title": "致敬！@全体科大人，携手防疫，守护校园安全！ - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/8321d3476e8b49e998afa0a272dba2f0.htm"
+        },
+        {
+          "title": "项目全景索引 · 信息楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15025505"
+        }
+      ]
+    },
+    {
+      "id": "dorm4",
+      "name": "四区生活区",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "校园建筑图册（二）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index1.htm"
+        },
+        {
+          "title": "慰问新生！商学院老师们走进四区宿舍 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/b886729f37ba4a74b7b6a6057b2a6f9b.htm"
+        }
+      ]
+    },
+    {
+      "id": "dorm3",
+      "name": "三区生活区",
+      "mapOnly": false,
+      "pending": "分区楼号及现行住宿安排",
+      "sources": [
+        {
+          "title": "我校开展“远离危房”安全教育主题宣传活动 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/37f43a0441d94aa299f22e1201bda52e.htm"
+        }
+      ]
+    },
+    {
+      "id": "dorm2",
+      "name": "二区生活区",
+      "mapOnly": false,
+      "pending": "分区楼号及现行住宿安排",
+      "sources": [
+        {
+          "title": "学校开展后勤服务人员消防安全专题培训 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/dd0622da90d44dd2b69cdf752c3b4204.htm"
+        }
+      ]
+    },
+    {
+      "id": "dorm1",
+      "name": "一区生活区",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "“五个一”迎接新学期 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/0a0fcda640c64327b8fe69446c0f3d27.htm"
+        },
+        {
+          "title": "校党委书记蒋丽忠带队深入学生宿舍走访调研 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/a7119a9f210e43f184d8c6809789c92e.htm"
+        }
+      ]
+    },
+    {
+      "id": "south",
+      "name": "南门",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "攸县三中师生走进科大校园研学 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/9aaf42a5c42c4e6ebfcdc1192cadb9da.htm"
+        },
+        {
+          "title": "我校精彩亮相2026年湖南省高校铸牢中华民族共同体意识现场展示体验活动 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/2e3a52e8ed6f4081afc07763e43ce4bb.htm"
+        },
+        {
+          "title": "学校简介 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/xxgk/xxjj/index.htm"
+        },
+        {
+          "title": "项目全景索引 · 南门广场",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153593"
+        },
+        {
+          "title": "项目全景索引 · 南门",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153762"
+        },
+        {
+          "title": "项目全景索引 · 文化墙",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153763"
+        }
+      ]
+    },
+    {
+      "id": "faculty",
+      "name": "教工住宅区",
+      "mapOnly": true,
+      "pending": "泛称，住宅组团边界",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "foreign",
+      "name": "外语楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "创新创业大讲堂第一百二十九讲：创业达人郭晶分享心得 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/243a6b8089d346af8e19d423d74bb644.htm"
+        },
+        {
+          "title": "外国语学院",
+          "url": "https://wyxy.hnust.edu.cn"
+        },
+        {
+          "title": "项目全景索引 · 外国语学院外景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=7039773"
+        },
+        {
+          "title": "项目全景索引 · 10外国语学院外语楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15023623"
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "name": "物理楼",
+      "mapOnly": false,
+      "pending": "老楼现用功能",
+      "sources": [
+        {
+          "title": "【我为师生办实事】网络信息中心：用心服务、用新赋能、用行迎新 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/1414f00c131d4ffea07ac4ad9cb77c65.htm"
+        },
+        {
+          "title": "湖南科技大学物理与电子科学学院",
+          "url": "https://wlxy.hnust.edu.cn"
+        },
+        {
+          "title": "项目全景索引 · 物理与电子科学学院",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153610"
+        }
+      ]
+    },
+    {
+      "id": "lizhi",
+      "name": "立志楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "湖南科技大学数学与统计学院",
+          "url": "https://math.hnust.edu.cn"
+        },
+        {
+          "title": "副校长赵前程与数学与统计学院2026届毕业生座谈 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/584611c0670b40d887bd0c7d7f75ffde.htm"
+        },
+        {
+          "title": "项目全景索引 · 立志楼1",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153874"
+        },
+        {
+          "title": "项目全景索引 · 立志楼2",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153873"
+        }
+      ]
+    },
+    {
+      "id": "hainiu",
+      "name": "海牛楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "【红网】频频被表白，这所大学有着怎样的“伟岸”与“温柔” - 媒体报道 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/mtkd/6ca9e6c6943d4679a349d54545f66168.htm"
+        },
+        {
+          "title": "邓学源带队开展校园建筑安全巡查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/a42c3b6d6cef4cc49aafad33ecf084fe.htm"
+        },
+        {
+          "title": "项目全景索引 · 机电工程学院－海牛楼",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153755"
+        }
+      ]
+    },
+    {
+      "id": "mechanical",
+      "name": "雕塑楼（旧图）",
+      "mapOnly": true,
+      "pending": "仅有旧图，当前楼名和用途",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "civil",
+      "name": "土木楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "课程思政示范课第106讲： 结构力学——三铰拱的受力特性 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/076828915fb74a31821b9902a479fe47.htm"
+        },
+        {
+          "title": "土木工程学院召开教学礼拜分享会 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/344bab23f2434936ad92c1b201eb7ba6.htm"
+        },
+        {
+          "title": "湖南科技大学土木工程学院",
+          "url": "https://tmxy.hnust.edu.cn"
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "name": "工程训练中心",
+      "mapOnly": true,
+      "pending": "场地现名及具体实训项目",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "wind",
+      "name": "风工程实验中心",
+      "mapOnly": false,
+      "pending": "实验场所正式名称及设备，未与风力发电机构混同",
+      "sources": [
+        {
+          "title": "湖南科技大学土木工程学院",
+          "url": "https://tmxy.hnust.edu.cn"
+        }
+      ]
+    },
+    {
+      "id": "collaborative",
+      "name": "协同创新中心",
+      "mapOnly": true,
+      "pending": "具体中心名称、入驻团队和现址",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "math",
+      "name": "数学楼",
+      "mapOnly": false,
+      "pending": "旧楼现用功能与院系迁移时间",
+      "sources": [
+        {
+          "title": "湖南科技大学数学与统计学院",
+          "url": "https://math.hnust.edu.cn"
+        },
+        {
+          "title": "副校长赵前程与数学与统计学院2026届毕业生座谈 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/584611c0670b40d887bd0c7d7f75ffde.htm"
+        },
+        {
+          "title": "项目全景索引 · 数学与计算科学学院",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153631"
+        }
+      ]
+    },
+    {
+      "id": "biology-building",
+      "name": "生物楼",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "生命科学与健康学院",
+          "url": "https://life-science.hnust.edu.cn"
+        }
+      ]
+    },
+    {
+      "id": "materials",
+      "name": "材料学院教学区",
+      "mapOnly": false,
+      "pending": "单体边界及室内全景对应关系",
+      "sources": [
+        {
+          "title": "湖南科技大学材料科学与工程学院",
+          "url": "https://mse.hnust.edu.cn"
+        },
+        {
+          "title": "项目全景索引 · 材料科学与工程学院西大门",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15074299"
+        },
+        {
+          "title": "项目全景索引 · 材料科学与工程学院1",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153609"
+        },
+        {
+          "title": "项目全景索引 · 材料科学与工程学院2",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153608"
+        },
+        {
+          "title": "项目全景索引 · 材料科学与工程学院3",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153607"
+        },
+        {
+          "title": "项目全景索引 · 材料科学与工程学院4",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153606"
+        }
+      ]
+    },
+    {
+      "id": "dining7",
+      "name": "七星阁 · 七区食堂",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "绮食 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/8cd0f048a3244efe816d10693b4303e8.htm"
+        },
+        {
+          "title": "项目全景索引 · 七星阁",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153620"
+        }
+      ]
+    },
+    {
+      "id": "dining6",
+      "name": "六和堂 · 六区食堂",
+      "mapOnly": false,
+      "pending": "现有窗口和菜品",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        },
+        {
+          "title": "项目全景索引 · 六和堂",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153683"
+        }
+      ]
+    },
+    {
+      "id": "dining5",
+      "name": "五味苑 · 五区食堂",
+      "mapOnly": true,
+      "pending": "现有窗口和菜品",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "项目全景索引 · 五味苑",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153835"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "dining8",
+      "name": "八珍楼 · 八区食堂",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "绮食 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/8cd0f048a3244efe816d10693b4303e8.htm"
+        },
+        {
+          "title": "蒋丽忠带队检查校园基础设施建设改造情况 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/8853332a40f34c1a83c23b218b27a8d7.htm"
+        },
+        {
+          "title": "项目全景索引 · 八珍楼食堂外景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153630"
+        },
+        {
+          "title": "项目全景索引 · 八珍楼内景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153809"
+        }
+      ]
+    },
+    {
+      "id": "dining2",
+      "name": "二至坊 · 二区食堂",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "今天，你文明出行了吗？ 我校开展“平安校园，文明出行”宣传活动 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/9864523651c84b33b7c70baa11e25c01.htm"
+        },
+        {
+          "title": "学校开展后勤服务人员消防安全专题培训 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/dd0622da90d44dd2b69cdf752c3b4204.htm"
+        },
+        {
+          "title": "项目全景索引 · 二至坊大门",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153771"
+        },
+        {
+          "title": "项目全景索引 · 二至坊内景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153772"
+        }
+      ]
+    },
+    {
+      "id": "dining3",
+      "name": "三白馆 · 三区食堂",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "绮食 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/8cd0f048a3244efe816d10693b4303e8.htm"
+        },
+        {
+          "title": "我校开展“远离危房”安全教育主题宣传活动 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/37f43a0441d94aa299f22e1201bda52e.htm"
+        },
+        {
+          "title": "项目全景索引 · 三白馆大门",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153863"
+        },
+        {
+          "title": "项目全景索引 · 三白馆 内景",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153864"
+        }
+      ]
+    },
+    {
+      "id": "dining1",
+      "name": "一粟轩 · 一区食堂",
+      "mapOnly": true,
+      "pending": "当前营业及窗口情况",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "项目全景索引 · 一粟轩",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153761"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "pool",
+      "name": "游泳池",
+      "mapOnly": false,
+      "pending": "开放季节与使用安排",
+      "sources": [
+        {
+          "title": "校领导率队赴湖南省各地市州开展招生宣传工作 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/299e4346a417473d874b18b1d442684f.htm"
+        },
+        {
+          "title": "项目全景索引 · 游泳池",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15023506"
+        }
+      ]
+    },
+    {
+      "id": "sunlake",
+      "name": "太阳湖",
+      "mapOnly": true,
+      "pending": "湖名来源",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "项目全景索引 · 太阳湖",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6179039"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "crown",
+      "name": "冠亭",
+      "mapOnly": false,
+      "pending": "亭名来历",
+      "sources": [
+        {
+          "title": "凝霜 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/a3a26aa6d84f411eb8e1cb95b99b9890.htm"
+        },
+        {
+          "title": "项目全景索引 · 冠亭",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153603"
+        }
+      ]
+    },
+    {
+      "id": "moon-bridge",
+      "name": "月湖桥",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "凝霜 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/a3a26aa6d84f411eb8e1cb95b99b9890.htm"
+        },
+        {
+          "title": "春风慢递 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/59b9003a5d7746448dbfb3407701134e.htm"
+        },
+        {
+          "title": "项目全景索引 · 月湖桥上",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153871"
+        },
+        {
+          "title": "项目全景索引 · 月湖桥下",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153872"
+        }
+      ]
+    },
+    {
+      "id": "plum",
+      "name": "梅花园",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "后勤校园风光 · 梅花园",
+          "url": "https://hq.hnust.edu.cn/xyfg/4a0b0f30c2844680960a75ff67ebd775.htm"
+        },
+        {
+          "title": "“银发志愿服务团”开展校园环境巡查活动 - 校园新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xyxw/4e92985a0c1a4671a783395d1024f58e.htm"
+        },
+        {
+          "title": "50万元 600株红豆杉 植树节里的科大校友情 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/a604dbcc86e348b8a5816dbfd2d06b14.htm"
+        },
+        {
+          "title": "项目全景索引 · 梅花园",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6504233"
+        },
+        {
+          "title": "项目全景索引 · 梅花园3",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=15023693"
+        }
+      ]
+    },
+    {
+      "id": "azalea",
+      "name": "杜鹃园",
+      "mapOnly": false,
+      "pending": "园界及捐建年份",
+      "sources": [
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        },
+        {
+          "title": "50万元 600株红豆杉 植树节里的科大校友情 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/a604dbcc86e348b8a5816dbfd2d06b14.htm"
+        }
+      ]
+    },
+    {
+      "id": "pomegranate",
+      "name": "石榴园",
+      "mapOnly": false,
+      "pending": "园区范围与栽植品种",
+      "sources": [
+        {
+          "title": "我校精彩亮相2026年湖南省高校铸牢中华民族共同体意识现场展示体验活动 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/2e3a52e8ed6f4081afc07763e43ce4bb.htm"
+        },
+        {
+          "title": "项目全景索引 · 石榴园",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153754"
+        },
+        {
+          "title": "项目全景索引 · 石榴园民族团结",
+          "url": "https://x3r6hmbayv.720yun.com/vr/9c5jOptury9?s=6153753"
+        }
+      ]
+    },
+    {
+      "id": "faculty-south",
+      "name": "南苑教工住宅区",
+      "mapOnly": true,
+      "pending": "住宅正式分区及边界",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "hospital-north",
+      "name": "北医院",
+      "mapOnly": false,
+      "pending": "当前接诊地点与科室，不能据此导航就医",
+      "sources": [
+        {
+          "title": "邓学源带队开展寒假校园安全生产检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/72ea8bd80cb74c4292098254cde43121.htm"
+        }
+      ]
+    },
+    {
+      "id": "hospital-south",
+      "name": "南医院",
+      "mapOnly": false,
+      "pending": "当前用途与接诊安排",
+      "sources": [
+        {
+          "title": "邓学源带队开展寒假校园安全生产检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/72ea8bd80cb74c4292098254cde43121.htm"
+        }
+      ]
+    },
+    {
+      "id": "training",
+      "name": "培训楼",
+      "mapOnly": true,
+      "pending": "现名、培训单位和用途",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "guesthouse",
+      "name": "招待所",
+      "mapOnly": false,
+      "pending": "报道中的旧址与图中点位是否一致",
+      "sources": [
+        {
+          "title": "副校长廖湘岳带队对学生宿舍等重要场所开展消防安全检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/6b573cc68a84447ab810b5ddb1517b1a.htm"
+        },
+        {
+          "title": "【我为师生办实事】网络信息中心：用心服务、用新赋能、用行迎新 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/1414f00c131d4ffea07ac4ad9cb77c65.htm"
+        }
+      ]
+    },
+    {
+      "id": "campus-restaurant",
+      "name": "北校区教工餐厅",
+      "mapOnly": true,
+      "pending": "现名、营业状态及就餐对象",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "staff-activity",
+      "name": "教工活动中心",
+      "mapOnly": false,
+      "pending": "现用单位及与老年活动中心的关系",
+      "sources": [
+        {
+          "title": "校园建筑图册（一）",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/wzsc/xyjz/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "kindergarten-north",
+      "name": "北幼儿园",
+      "mapOnly": false,
+      "pending": "园所正式名称与现址",
+      "sources": [
+        {
+          "title": "邓学源带队开展寒假校园安全生产检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/72ea8bd80cb74c4292098254cde43121.htm"
+        }
+      ]
+    },
+    {
+      "id": "dance",
+      "name": "舞蹈馆",
+      "mapOnly": true,
+      "pending": "现用场馆及开放安排",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "exchange",
+      "name": "学术交流中心",
+      "mapOnly": false,
+      "pending": "楼址、会场与接待入口",
+      "sources": [
+        {
+          "title": "交流中心客房",
+          "url": "https://hq.hnust.edu.cn/bszn/ea0711f563064ef1b099937b9505b031.htm"
+        },
+        {
+          "title": "交流中心餐饮",
+          "url": "https://hq.hnust.edu.cn/bszn/888b1ed6325740a0b2d32467b372f12b.htm"
+        },
+        {
+          "title": "邓学源带队开展寒假校园安全生产检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/72ea8bd80cb74c4292098254cde43121.htm"
+        }
+      ]
+    },
+    {
+      "id": "club",
+      "name": "俱乐部",
+      "mapOnly": true,
+      "pending": "当前单位、建筑用途及活动项目",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "student-activity",
+      "name": "学生活动中心",
+      "mapOnly": false,
+      "pending": "现用名称及活动场地归属",
+      "sources": [
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "kindergarten-south",
+      "name": "南幼儿园",
+      "mapOnly": false,
+      "pending": "园所正式名称与现址",
+      "sources": [
+        {
+          "title": "邓学源带队开展寒假校园安全生产检查 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/72ea8bd80cb74c4292098254cde43121.htm"
+        }
+      ]
+    },
+    {
+      "id": "sports-culture",
+      "name": "体育文化休闲广场",
+      "mapOnly": false,
+      "pending": "",
+      "sources": [
+        {
+          "title": "“植”此青绿不负春光 我校开展第四届志愿“嘉年华”之义务植树活动 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/548c4f305b904be08349b8fab93be73c.htm"
+        }
+      ]
+    },
+    {
+      "id": "innovation",
+      "name": "创新创业中心",
+      "mapOnly": false,
+      "pending": "当前办公地点与服务项目",
+      "sources": [
+        {
+          "title": "校园生活 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xysh/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "keda-restaurant",
+      "name": "科大食府",
+      "mapOnly": true,
+      "pending": "现名和营业情况",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "law",
+      "name": "法学楼",
+      "mapOnly": false,
+      "pending": "旧楼用途及院系变迁",
+      "sources": [
+        {
+          "title": "法学与公共管理学院",
+          "url": "https://law.hnust.edu.cn"
+        },
+        {
+          "title": "湘潭市中级人民法院与我校签署战略合作协议 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/985e8f1e168e4ad58c142d2dac5ab73e.htm"
+        }
+      ]
+    },
+    {
+      "id": "surveying",
+      "name": "测绘楼",
+      "mapOnly": false,
+      "pending": "现用楼名与院系归属",
+      "sources": [
+        {
+          "title": "地球科学与空间信息工程学院",
+          "url": "https://dxy.hnust.edu.cn/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "faculty-west",
+      "name": "西侧教工住宅区",
+      "mapOnly": true,
+      "pending": "地图方位名称，住宅边界",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "faculty-southwest",
+      "name": "西南教工住宅组群",
+      "mapOnly": true,
+      "pending": "地图方位名称，与南苑分界",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "faculty-south-edge",
+      "name": "南侧教工住宅",
+      "mapOnly": true,
+      "pending": "地图方位名称，是否单独分区",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "lake-crossing",
+      "name": "月湖北侧步桥",
+      "mapOnly": false,
+      "pending": "桥外轮廓、桥基与正式名称",
+      "sources": [
+        {
+          "title": "凝霜 - 校园随笔 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/xysb/a3a26aa6d84f411eb8e1cb95b99b9890.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ],
+      "photos": [
+        "屏幕截图 2026-12-19 164433.png"
+      ]
+    },
+    {
+      "id": "office2",
+      "name": "第二办公楼",
+      "mapOnly": true,
+      "pending": "现用楼名和办公单位",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "office1",
+      "name": "第一办公楼",
+      "mapOnly": true,
+      "pending": "现用楼名和办公单位",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "west",
+      "name": "西门",
+      "mapOnly": false,
+      "pending": "当前通行范围及开放时段",
+      "sources": [
+        {
+          "title": "副校长赵前程带队督查校园疫情防控工作 - 综合新闻 - 湖南科技大学新闻网",
+          "url": "https://news.hnust.edu.cn/kdyw/9ba6d4cc68d442a293551fb517eda429.htm"
+        }
+      ]
+    },
+    {
+      "id": "small-north",
+      "name": "小北门",
+      "mapOnly": true,
+      "pending": "俗称、准确入口及当前通行状态",
+      "sources": [
+        {
+          "title": "校园地图 - 湖南科技大学",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        },
+        {
+          "title": "校方旧版索引图",
+          "url": "https://nic.hnust.edu.cn/ztlj/wzqfw/images/2021-06/1e7975c97e5d4b1abe924f7e60511e65.jpg"
+        },
+        {
+          "title": "校园鸟瞰图",
+          "url": "https://www.hnust.edu.cn/images/2026-01/829fe6375a9b4050965305a50d504930.jpg"
+        }
+      ]
+    },
+    {
+      "id": "satellite",
+      "name": "遥感卫星地面站",
+      "mapOnly": false,
+      "pending": "精确尺寸与方位",
+      "photos": [
+        "IMG_2100",
+        "IMG_2101"
+      ],
+      "sources": [
+        {
+          "title": "校新闻网 · 遥感卫星地面站",
+          "url": "https://news.hnust.edu.cn/kdyw/4cf26b65819344878ce5106741a0d24e.htm"
+        }
+      ]
+    },
+    {
+      "id": "chem-shops",
+      "name": "锦熙楼",
+      "mapOnly": false,
+      "pending": "精确尺寸与方位",
+      "photos": [
+        "IMG_2121",
+        "IMG_2122"
+      ],
+      "sources": [
+        {
+          "title": "校方地图 · 区域参考",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        }
+      ]
+    },
+    {
+      "id": "peach-garden",
+      "name": "桃花园",
+      "mapOnly": false,
+      "photos": [
+        "IMG_2100",
+        "IMG_2101"
+      ],
+      "sources": [
+        {
+          "title": "校方地图辅助定位，园名据用户现场更正",
+          "url": "https://www.hnust.edu.cn/zjkd/xydt/index.htm"
+        }
+      ],
+      "pending": "林缘、树位和花色"
+    }
+  ]
+}

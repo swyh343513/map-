@@ -1,3 +1,4 @@
+import { hanxu } from './hanxu.mjs'
 import { pack } from './pack.mjs'
 import { academicLandmarks } from './academic-landmarks.mjs'
 import { mkdir,writeFile } from 'node:fs/promises'
@@ -110,6 +111,7 @@ const local=([x,z])=>[(x-566)/5,(z-659)/5]
 const edge=island.map(local)
 const land=new Shape()
 edge.forEach(([x,z],i)=>i?land.lineTo(x,-z):land.moveTo(x,-z))
+for(const far of [false,true]){
 const base=new ExtrudeGeometry(land,{depth:.34,bevelEnabled:false}).rotateX(-Math.PI/2)
 base.setIndex(Array.from({length:base.attributes.position.count},(_,i)=>i))
 add('#89a861',base)
@@ -124,63 +126,8 @@ bridge.map(local).forEach(([x,z],i,points)=>{
     }
   })
 })
-// Sample the concave roof profile and lift only the four corners.
-function eaves(r,y){
-  const verts=[]
-  for(let face=0;face<4;face++){
-    const a=face*Math.PI/2
-    function pt(i,j){
-      const t=i/6,u=j/4-1,x=r*t*u,z=r*t
-      return [x*Math.cos(a)+z*Math.sin(a),y+r*(.57*(1-t)**2+.21*t**4*u**4),z*Math.cos(a)-x*Math.sin(a)]
-    }
-    for(let i=0;i<6;i++)for(let j=0;j<8;j++){
-      verts.push(pt(i,j),pt(i+1,j),pt(i+1,j+1))
-      if(i)verts.push(pt(i,j),pt(i+1,j+1),pt(i,j+1))
-    }
-  }
-  const roof=new BufferGeometry()
-  roof.setAttribute('position',new Float32BufferAttribute(verts.flat(),3))
-  roof.setIndex(verts.map((_,i)=>i));roof.computeVertexNormals();add(jade,roof)
-  box(jade,0,y+.55*r,0,.07,.18,.07)
+hanxu({add,box,frame,white,wood,jade,stone},far)
+await save(far?'hanxuFar':'hanxu')
 }
-function tower(levels){
-  box(stone,0,.405,0,1.17,.15,1.17)
-  for(let i=0;i<levels;i++){
-    const y=.48+i*.76
-    for(const f of [-1,1]){
-      for(const s of [-1,1])box(white,s*.434,y+.37,f*.434,.067,.78,.067)
-      box(wood,0,y+.68,f*.434,.99,.08,.08)
-      box(white,0,y+.14,f*.45,.86,.04,.04)
-      for(let j=-3;j<=3;j++)box(white,j*.115,y+.07,f*.45,.023,.14,.026)
-      if(i)frame(0,0,f*Math.PI/2,()=>{
-        box(wood,0,y+.34,.34,.71,.62,.035)
-        for(let k=-3;k<=3;k++)box(white,k*.098,y+.4,.367,.029,.43,.03)
-      })
-    }
-    box(wood,0,y+.715,0,1.04,.067,1.04)
-    eaves(i?.66:.73,y+.75)
-  }
-}
-frame(-1.38,.48,0,()=>tower(1))
-frame(1.54,-.26,0,()=>tower(2))
-function gallery(length){
-  box(stone,0,.41,0,length,.14,.68)
-  hip(0,1.14,0,length+.13,.89,.2,jade)
-  for(const f of [-1,1]){
-    box(wood,0,1.02,f*.27,length,.087,.06)
-    box(white,0,.65,f*.27,length,.038,.035)
-    const count=Math.ceil(length/.49)
-    for(let i=0;i<=count;i++)box(white,length*(i/count-.5),.78,f*.27,.05,.61,.05)
-  }
-}
-frame(-.43,.48,0,()=>gallery(1.23))
-frame(.63,.11,.68,()=>gallery(1.38))
-for(let i=0;i<28;i++){
-  const [x,z]=edge[Math.floor(i/4)], [u,v]=edge[(Math.floor(i/4)+1)%edge.length]
-  if(i<2||i>24)continue
-  const t=(i%4)/4
-  add(i%3?'#658947':'#99b654',new IcosahedronGeometry(.19+.046*Math.sin(i*5),0).translate(.92*(x+t*(u-x)),.394,.92*(z+t*(v-z))))
-}
-await save('hanxu')
 
 await academicLandmarks({box,hip,save,glass,stone})

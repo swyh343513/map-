@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 // Use the same HTML entry as the web build. Embed only assets used by the app.
 const destination=process.argv[2] ?? 'standalone/CampusVerse.html'
 const resources=new Map()
-for(const path of ['models/library.glb','models/northLibrary.glb','models/teaching8.glb','models/teaching9.glb','models/lide.glb','models/hanxu.glb','fonts/helvetiker_regular.typeface.json','music/二次元空间 - 太空漫步.mp3','music/Christina Kuong-Forest Mixtape(1).mp3']){
+for(const path of ['models/library.glb','models/northLibrary.glb','models/teaching8.glb','models/teaching9.glb','models/lide.glb','models/hanxu.glb','models/hanxuFar.glb','fonts/helvetiker_regular.typeface.json','music/二次元空间 - 太空漫步.mp3','music/Christina Kuong-Forest Mixtape(1).mp3']){
   const mime=path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.mp3')?'audio/mpeg':'application/json'
   const data=await readFile('public/'+path)
   resources.set('`${import.meta.env.BASE_URL}'+path+'`',JSON.stringify(`data:${mime};base64,${data.toString('base64')}`))

@@ -87,7 +87,7 @@ function ResidenceBuilding({ block, index, editMode, layout, onChange, onPick, o
     <instancedMesh ref={mesh} args={[undefined,undefined,pieces.length]} castShadow receiveShadow onClick={event=>{event.stopPropagation();onSelect(block.placeId)}}>
       <boxGeometry args={[1,1,1]}/><meshStandardMaterial roughness={0.85}/>
     </instancedMesh>
-    {editMode && editSelectionId===id && <Html position={[0,block.floors*0.82+1.2,0]} center zIndexRange={[30,0]}><div style={{width:220,maxWidth:'34vw',padding:'8px 10px',borderRadius:8,background:'rgba(15,24,25,.9)',color:'#f4f6ef',fontSize:12,lineHeight:1.5,boxShadow:'0 4px 16px #0005'}}><strong>宿舍楼 {index+1} · {places.find(place=>place.id===block.placeId)?.name ?? '宿舍区'}</strong><div>{places.find(place=>place.id===block.placeId)?.description ?? '校园宿舍楼组团'}</div></div></Html>}
+    {editMode && editSelectionId===id && <Html position={[0,block.floors*0.82+1.2,0]} center zIndexRange={[30,0]}><div style={{width:220,maxWidth:'34vw',padding:'8px 10px',borderRadius:8,background:'rgba(15,24,25,.9)',color:'#f4f6ef',fontSize:12,lineHeight:1.5,boxShadow:'0 4px 16px #0005'}}><strong>宿舍楼 {index+1} · {places.find(place=>place.id===block.placeId)?.name ?? '宿舍区'}</strong><div style={{maxHeight:"20dvh",overflowY:"auto",overscrollBehavior:"contain"}}>{places.find(place=>place.id===block.placeId)?.description ?? '校园宿舍楼组团'}</div></div></Html>}
   </EditableGroup>
 }
 

@@ -1,3 +1,9 @@
+import { Detailed } from '@react-three/drei'
+import { LakeLife } from './LakeLife'
+import { shopFocus } from './jinxi'
+import { Grove } from './GroveModels'
+import { reserved } from './groves'
+import { LocalLandmarks, conflictsWithSite } from './LocalLandmarks'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { DistrictLights } from './DistrictLights'
 import { Suspense } from 'react'
@@ -141,6 +147,12 @@ function Trees({ low,editMode, layout, onChange, onPick, onDragStart }: { low:bo
     const p=treePositions[index]; if(!p)return
     const x=value?.x??p.x, z=value?.z??p.z, sx=value?.scaleX??1, sz=value?.scaleZ??1
     const transform=new Object3D()
+    if(reserved(x,z)||conflictsWithSite(x,z,layout)){
+      transform.scale.setScalar(0)
+      transform.updateMatrix()
+      for(const batch of [trunks,crowns,branches])batch.current?.setMatrixAt(index,transform.matrix)
+      return
+    }
     const angle=index*2.4+(value?.rotation??0)
     const willow=p.form==='willow',spire=p.form==='spire',bloom=p.form==='bloom'
     const r=p.scale*(spire?.8:bloom?1.32:1.17),h=p.scale*(spire?2.3:willow?1.07:bloom?.88:1.46)
@@ -173,6 +185,9 @@ function Trees({ low,editMode, layout, onChange, onPick, onDragStart }: { low:bo
   const previous=useRef<MapLayout>({})
   useEffect(()=>{
     const changed=new Set([...Object.keys(previous.current),...Object.keys(layout)].filter(key=>key.startsWith('tree-')&&JSON.stringify(previous.current[key])!==JSON.stringify(layout[key])))
+    if(['satellite','chem-shops','jinxi-a','jinxi-b','lake-crossing'].some(id=>layout[id]!==previous.current[id])){
+      treePositions.forEach((_,i)=>changed.add(`tree-${i}`))
+    }
     changed.forEach(key=>applyTree(Number(key.slice(5)),layout[key]))
     if(changed.size)for(const mesh of [trunks.current,crowns.current,branches.current]){
       if(mesh){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere()}
@@ -250,11 +265,7 @@ function Bridge() {
 }
 
 function Pavilion() {
-  return <Landmark name="hanxu"/>
-}
-
-function Garden() {
-  return <group>{[-3,0,3].map(x => <group key={x}><Box position={[x,0.18,0]} size={[2,0.3,5]} color="#d1c5a5"/><Box position={[x,0.38,0]} size={[1.8,0.2,4.8]} color="#87aa72"/>{Array.from({length:9},(_,i) => <mesh key={i} position={[x+(i%3-1)*0.5,0.68,Math.floor(i/3)*1.3-1.3]}><icosahedronGeometry args={[0.36,1]}/><meshStandardMaterial color={['#e6b8a7','#e7cf8e','#cf99a1'][i%3]}/></mesh>)}</group>)}{[-7,7].map(x => <group key={x}><Box position={[x,0.65,0]} size={[0.8,0.18,2.2]} color="#aa8360"/>{[-0.8,0.8].map(z => <Box key={z} position={[x,0.35,z]} size={[0.5,0.6,0.15]} color="#687b67"/>)}</group>)}</group>
+  return <Detailed distances={[0,65]} hysteresis={.08}><group><Landmark name="hanxu"/></group><group><Landmark name="hanxuFar"/></group></Detailed>
 }
 
 // Decorative undulations limited to open woodland. No surveyed heights available.
@@ -384,6 +395,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
   const invalidate = useThree(state => state.invalidate)
   const {width,height} = useThree(state=>state.size)
   const isMobile=width<=760
+  const focusShop=selected==="chem-shops"?shopFocus(layout??{}):null
   const point=selected ? layout?.[selected]:undefined
   const target = useRef(new Vector3(-22,0,5))
   const desiredPosition = useRef(new Vector3(123,246,274))
@@ -393,7 +405,8 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     const place = places.find(p=>p.id===selected)
     const preset = regions.find(item=>item.id===region)!
     target.current.set(...(place?.position ?? preset.target))
-    if (point) {target.current.x=point.x;target.current.z=point.z}
+    if(focusShop){target.current.x=focusShop.x;target.current.z=focusShop.z}
+    else if (point) {target.current.x=point.x;target.current.z=point.z}
     if(place)target.current.y=place.id==='south'?1.6:2.5
     target.current.multiplyScalar(modelScale)
     const overview = !place && region==='all'
@@ -401,6 +414,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
       place?.id==='lide'?new Vector3(-.35,.32,1):place?.id==='pavilion'?new Vector3(.23,.63,1): new Vector3(.27,.72,.94)
     axis.normalize()
     let distance=place? Math.max(34,Math.max(...place.footprint)*2.25):preset.distance
+    if(focusShop)distance=Math.max(26,focusShop.range*(isMobile?3.4:2.05))
     if(place?.id==='south')distance=33
     if(place?.id==='lide'){distance=31;target.current.y=3.6*modelScale}
     if(place?.id==='pavilion')distance=15
@@ -440,7 +454,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     desiredPosition.current.copy(target.current).addScaledVector(axis,distance*modelScale)
     moving.current=true
     invalidate()
-  },[selected,region,reset,width,height,overhead,modelScale,point?.x,point?.z,point?.rotation,point?.scaleX,point?.scaleZ,invalidate])
+  },[focusShop?.x,focusShop?.z,focusShop?.range,selected,region,reset,width,height,overhead,modelScale,point?.x,point?.z,point?.rotation,point?.scaleX,point?.scaleZ,invalidate])
   useEffect(() => {
     const direction = zoom - previousZoom.current
     previousZoom.current = zoom
@@ -504,7 +518,7 @@ function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMod
   const previous = useRef('')
   const projected = useMemo(() => new Vector3(), [])
   const anchor = (place:typeof places[number]):[number,number,number] => {
-    const t=layout?.[place.id]
+    const t=place.id==='chem-shops'?shopFocus(layout??{}):layout?.[place.id]
     return [t?.x??place.position[0],place.labelHeight??5.8,t?.z??place.position[2]]
   }
   const candidates = useMemo(() => places
@@ -593,19 +607,18 @@ export default function CampusScene(props: SceneProps) {
     <StaticShadows live={stage<5||editor.editMode} layout={editor.layout} scale={props.modelScale} quality={props.quality}/>
     <group scale={props.modelScale ?? 1}>
     <CampusGround/>
+    {stage>=5&&!editor.editMode&&<LakeLife low={low} layout={editor.layout}/>}
     <DistrictLights layout={editor.layout}/>
     <StreetLightSystem low={low} layout={editor.layout} high={props.quality==='high'}/>
     {stage>=1&&<Water high={props.quality==='high'} dusk={props.dusk} editing={low||!!props.editMode} onSelect={props.onSelect} editMode={editor.editMode} layout={editor.layout} onLayoutChange={editor.onChange} onEditPick={editor.onPick} onEditStart={editor.onDragStart}/>}
     <CampusBuildings stage={stage} onSelect={props.onSelect} {...editor}/>
     {stage>=2&&<CampusDistricts onSelect={props.onSelect} {...editor} editSelectionId={props.editSelectionId}/>}
     {stage>=4&&<CampusLandscapes onSelect={props.onSelect} {...editor}/>}
-    <group position={places.find(p=>p.id==='lake-crossing')!.position} rotation={[0,-.90,0]}
-      onClick={e=>{e.stopPropagation();props.onSelect('lake-crossing')}}>
-      <Box position={[0,.36,0]} size={[1.55,.25,9.4]} color="#dfd4b8"/>
-    </group>
+    {stage>=2&&<LocalLandmarks selection={props.editSelectionId} {...editor} onSelect={props.onSelect}/>}
     <EditableGroup id="moon-bridge" title="月湖长桥" position={places.find(p=>p.id==='moon-bridge')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('moon-bridge')}}><Bridge/></group></EditableGroup>
     <EditableGroup id="pavilion" title="涵虚阁" position={places.find(p=>p.id==='pavilion')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('pavilion')}}><Suspense fallback={null}><Pavilion/></Suspense></group></EditableGroup>
-    <EditableGroup id="garden" title="花园与座椅" position={places.find(p=>p.id==='garden')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('garden')}}><Garden/></group></EditableGroup>
+    {stage>=3&&<group onClick={e=>{e.stopPropagation();props.onSelect('peach-garden')}}><Grove/></group>}
+    <EditableGroup id="garden"  title="月湖松树林" position={places.find(p=>p.id==='garden')!.position} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}><group onClick={e=>{e.stopPropagation();props.onSelect('garden')}}><Grove pine/></group></EditableGroup>
     {stage>=2&&<Trees low={low} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>}
     {stage>=5&&<StreetFurniture dusk={false} {...editor}/>}
     {stage>=2 && props.labels && <PlaceLabels modelScale={props.modelScale} selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
