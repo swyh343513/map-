@@ -478,10 +478,11 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
       if(!isMobile)target.current.addScaledVector(new Vector3(axis.z,0,-axis.x).normalize(),.041*distance*modelScale)
     }
     if(place?.id==='lake'&&!overhead){
-      // Look north across the inner shore with the arch bridge on the right.
-      axis.set(-.12,.285,1).normalize()
-      target.current.add(new Vector3(-6.2,-1.28,5.5).multiplyScalar(modelScale))
-      distance=isMobile?28:33
+      // Stay over the water on both desktop and mobile. Pulling back onto
+      // the south bank puts the civil engineering building in front of the lake.
+      axis.set(.9,.23,-.68).normalize()
+      target.current.add(new Vector3(-16,-1.1,7).multiplyScalar(modelScale))
+      distance=22.5
     }
     if(overview&&!overhead){
       target.current.copy(home.center)
@@ -497,7 +498,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
         distance=Math.max(distance,delta.dot(axis)+Math.max(v,h))
       }
       if(!isMobile)target.current.addScaledVector(right,-distance*tx*width/height*.082*modelScale)
-    }else if(isMobile)distance*=Math.max(1.38,.91*height/width)
+    }else if(isMobile&&(place?.id!=='lake'||overhead))distance*=Math.max(1.38,.91*height/width)
     // Keep a selected landmark above the mobile detail sheet.
     if(isMobile && place){
       const right=new Vector3(axis.z,0,-axis.x).normalize()

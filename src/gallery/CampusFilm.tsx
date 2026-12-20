@@ -14,7 +14,7 @@ const frames = import.meta.glob<string>('./stills/*.webp', {
 })
 const spots: [string, Season, string, ('day' | 'night')?][] = [
   ['peach-garden', 'spring', '桃花园的第一抹粉'],
-  ['lake', 'summer', '穿过松林去看月湖'],
+  ['lake', 'summer', '月湖桥畔的夏夜流萤', 'night'],
   ['minghu', 'autumn', '沿着明湖收集秋色'],
   ['pavilion', 'winter', '飞檐下的初雪'],
   ['lide', 'spring', '记录下课时分'],

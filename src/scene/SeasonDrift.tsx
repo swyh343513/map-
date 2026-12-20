@@ -69,7 +69,7 @@ export function SeasonDrift({ dusk }: { dusk: boolean }) {
           alpha=smoothstep(.6,2.,-mv.z)*(1.-smoothstep(.32,.51,length(p.xz-cameraPosition.xz)/spread));
           alpha*=glow ? .62+.38*sin(spin) : smoothstep(.0,.55,p.y);
           gl_Position=projectionMatrix*mv;
-          gl_PointSize=scale*clamp((glow?88.:snow?28.:57.)/max(1.,-mv.z),2.,12.);
+          gl_PointSize=scale*clamp((glow?145.:snow?28.:57.)/max(1.,-mv.z),2.,glow?18.:12.);
         }`}
         fragmentShader={`
         uniform vec3 tint;
@@ -81,7 +81,7 @@ export function SeasonDrift({ dusk }: { dusk: boolean }) {
             p=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*p;
             p.y*=1.65+.45*sin(spin);
           }
-          float a=glow?exp(-5.*dot(p,p)):1.-smoothstep(.48,1.,length(p));
+          float a=glow?exp(-4.*dot(p,p))+.65*exp(-24.*dot(p,p)):1.-smoothstep(.48,1.,length(p));
           gl_FragColor=vec4(tint,alpha*a*.88);
           #include <colorspace_fragment>
         }`}
