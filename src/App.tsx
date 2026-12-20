@@ -1,3 +1,4 @@
+import {previewOnly} from './gallery/mode'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { ArrowRight, Camera, Cat, Compass, Heart, Map, Menu, Mountain, Sparkles, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2 } from 'lucide-react'
@@ -5,7 +6,7 @@ import {db} from './db'
 import {lazy,Suspense} from 'react'
 import MapPage from './scene/MapPage'
 
-const Gallery=lazy(()=>import('./gallery/Gallery'))
+const Gallery=lazy(()=>previewOnly ? import('./gallery/Preview') : import('./gallery/Gallery'))
 const navigation = [
   { to: '/map', label: '校园地图', icon: Map },
   { to: '/photos', label: '校园相册', icon: Camera },
@@ -25,7 +26,7 @@ function Home() {
 type RecordItem = { id: string; title: string; description: string | null; created_at: string; image_path?: string | null }
 function Collection({ title, table, description }: { title: string; table: string; description: string }) {
   const [items, setItems] = useState<RecordItem[]>([])
-  const [status, setStatus] = useState(db ? '正在加载…' : '请先配置 Supabase，连接后即可查看真实数据。')
+  const [status, setStatus] = useState(db ? '正在加载…' : '校园猫咪档案正在整理中，欢迎先去地图逛逛。')
   useEffect(() => {
     let active = true
     if (db) db.from(table).select('*').order('created_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!active) return; if (error) setStatus(`加载失败：${error.message}`); else { const records = (data ?? []) as unknown as RecordItem[]; setItems(records); setStatus(records.length ? '' : '这里还没有内容。') } })

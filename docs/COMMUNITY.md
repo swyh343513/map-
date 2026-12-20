@@ -30,3 +30,7 @@ GALLERY_DIR 指向持久、非公开且仅服务账户可写的目录，默认 .
 ## 验证
 
 执行 `node tests/community.mjs`。测试创建临时 SQLite 与图片目录，使用独立会话测试权限、审核、上传、点赞、评论、排名及全部地标，退出后清理。加 --preview 可在显示的临时端口检查 4 分钟，绿色图片仅用于检验布局与压缩。另行执行 `npm test` 和 `node tests/guide.mjs`。
+
+## 静态预览
+
+在 *.github.io 自动启用静态预览，其他域名可在构建时设置 VITE_GALLERY_PREVIEW=1。预览不初始化 Supabase，不调用社区 API。部署同源服务后，使用独立域名并移除该变量，重新构建后启用互动。
