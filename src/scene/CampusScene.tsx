@@ -1,6 +1,8 @@
 import PhotoLayer from '../gallery/PhotoLayer'
-import {DEFAULT_CAMERA_CONFIG as config,homeView,useMapTouch} from './mapCamera'
+import {DEFAULT_CAMERA_CONFIG as config,homeView,shouldRefit,useMapTouch} from './mapCamera'
 import {Spherical} from 'three'
+import {WalkScene} from './WalkScene'
+import type {WalkSession} from './walkSession'
 import { Detailed } from '@react-three/drei'
 import { LakeLife } from './LakeLife'
 import { shopFocus } from './jinxi'
@@ -16,7 +18,7 @@ import { LakeWater } from './LakeWater'
 import { LakesideFlowers } from './LakesideFlowers'
 import { Landmark } from './Landmark'
 import { treePositions, lamps } from './planting'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import { BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Object3D, Plane, Shape, Vector3,  } from 'three'
@@ -32,16 +34,26 @@ import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPa
 export type PhotoCapture = () => Promise<Blob>
 type SceneProps = { photos?:boolean;onAlbum?:(id:string,cover?:string)=>void; photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'low' | 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
 
-function CaptureView({photoRef}:Pick<SceneProps,'photoRef'>){
-  const {gl,scene,camera}=useThree()
+function CaptureView({photoRef,walk}:Pick<SceneProps,'photoRef'>&{walk:WalkSession|null}){
+  const {gl,scene,camera,size,invalidate}=useThree()
   useEffect(()=>{
     photoRef.current=()=>new Promise((resolve,reject)=>{
-      // Capture immediately after drawing without retaining a permanent back buffer.
-      gl.render(scene,camera)
-      gl.domElement.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG 编码失败')),'image/png')
+      // Supersample portraits only at export. Leave the interactive map at its selected quality.
+      const original=gl.getPixelRatio()
+      const scale=walk?.portrait ? Math.min(2,2560/Math.max(size.width,size.height)) : original
+      try {
+        if(scale>original) gl.setDrawingBufferSize(size.width,size.height,scale)
+        gl.render(scene,camera)
+        gl.domElement.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG 编码失败')),'image/png')
+      } finally {
+        if(scale>original){
+          gl.setDrawingBufferSize(size.width,size.height,original)
+          invalidate()
+        }
+      }
     })
     return ()=>{photoRef.current=null}
-  },[photoRef,gl,scene,camera])
+  },[photoRef,gl,scene,camera,size,invalidate,walk])
   return null
 }
 
@@ -404,19 +416,30 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
   const target = useRef(new Vector3(-22,0,5))
   const desiredPosition = useRef(new Vector3(123,246,274))
   const moving = useRef(true)
-  const cancel=useMapTouch(controls,moving,!!editMode)
+  const manualView=useRef(false)
+  const takeControl=useCallback(()=>{
+    moving.current=false
+    manualView.current=true
+  },[])
+  const cancel=useMapTouch(controls,takeControl,!!editMode)
   const flight=useRef({start:0,ms:0,origin:new Vector3(),from:new Spherical(),to:new Spherical(),now:new Spherical()})
   const lastCommand=useRef('')
+  const lastFrame=useRef({aspect:0,isMobile:false})
   const previousZoom = useRef(zoom)
   useEffect(() => {
     const control=controls.current
     if(!control||!height||!width)return
-    const home=homeView(width/height,modelScale)
+    const aspect=width/height
+    const home=homeView(aspect,modelScale)
     control.position0.copy(home.eye)
     control.target0.copy(home.center)
     const command=[selected,region,reset,overhead,modelScale,point?.x,point?.z,point?.scaleX,point?.scaleZ,point?.rotation,focusShop?.x,focusShop?.z,focusShop?.range].join('/')
-    if(lastCommand.current===command)return
+    // Refit presets after rotation, but keep a user's own framing across resizes.
+    const frame={aspect,isMobile}
+    if(lastCommand.current===command && !shouldRefit(lastFrame.current,frame,manualView.current))return
     const first=!lastCommand.current
+    manualView.current=false
+    lastFrame.current=frame
     lastCommand.current=command
     cancel.current()
     const place = places.find(p=>p.id===selected)
@@ -498,21 +521,21 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     previousZoom.current = zoom
     if (!direction || !controls.current) return
     cancel.current()
-    moving.current = false
+    takeControl()
     const offset = controls.current.object.position.clone().sub(controls.current.target)
     const distance = Math.min(2200, Math.max(12, offset.length() * (direction > 0 ? 0.82 : 1.22)))
     offset.setLength(distance)
     controls.current.object.position.copy(controls.current.target).add(offset)
     controls.current.update()
     invalidate()
-  },[zoom,invalidate])
+  },[zoom,invalidate,takeControl])
   useEffect(() => {onReady();return ()=>{introPlayed=true}},[onReady])
   useEffect(() => {
     const keys = new Set<string>()
     const handleDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase()
-      if (!['w','a','s','d'].includes(key) || (event.target instanceof HTMLElement && ['INPUT','TEXTAREA','BUTTON'].includes(event.target.tagName))) return
-      moving.current=false
+      if (event.ctrlKey || event.metaKey || event.altKey || !['w','a','s','d'].includes(key) || (event.target instanceof HTMLElement && ['INPUT','TEXTAREA','BUTTON','SELECT'].includes(event.target.tagName))) return
+      takeControl()
       keys.add(key)
       event.preventDefault()
     }
@@ -536,11 +559,13 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
       control.update()
       invalidate()
     }
+    const clearKeys = () => keys.clear()
     const timer = window.setInterval(move, 16)
+    window.addEventListener('blur', clearKeys)
     window.addEventListener('keydown', handleDown)
     window.addEventListener('keyup', handleUp)
-    return () => { window.clearInterval(timer); window.removeEventListener('keydown', handleDown); window.removeEventListener('keyup', handleUp) }
-  }, [invalidate])
+    return () => { window.clearInterval(timer); window.removeEventListener('blur', clearKeys); window.removeEventListener('keydown', handleDown); window.removeEventListener('keyup', handleUp) }
+  }, [invalidate,takeControl])
   useFrame(({camera})=>{
     if(!moving.current || !controls.current)return
     const f=flight.current
@@ -554,7 +579,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     if(t===1)moving.current=false
     else invalidate()
   },-.5)
-  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={2200} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={.001} onStart={()=>{moving.current=false}}/>
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={2200} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={.001} onStart={takeControl}/>
 }
 
 function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMode, editSelectionId }: Pick<SceneProps,'modelScale'|'selected'|'region'|'onSelect'|'layout'|'editMode'|'editSelectionId'>) {
@@ -640,7 +665,7 @@ function BuildQueue({stage,advance}:{stage:number;advance:(n:number)=>void}){
   },[stage,advance])
   return null
 }
-export default function CampusScene(props: SceneProps) {
+export default function CampusScene(props: SceneProps & {walk:WalkSession|null}) {
   const editor = { editMode: !!props.editMode && !props.addModelKind, layout: props.layout ?? {}, onChange: props.onLayoutChange ?? (() => {}), onPick: props.onEditPick ?? (() => {}), onDragStart: props.onEditStart ?? (() => {}) }
   const [stage,setStage]=useState(0)
   const low=props.quality==='low'
@@ -670,8 +695,9 @@ export default function CampusScene(props: SceneProps) {
     <AddableModels editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     {props.editMode && props.addModelKind && <mesh position={[0,0,0]} rotation={[-Math.PI/2,0,0]} onPointerDown={event=>{event.stopPropagation(); if(event.button!==0)return; const scale=props.modelScale??1; props.onAddModel?.(event.point.x/scale,event.point.z/scale,props.addModelKind!)}}> <planeGeometry args={[1000,1000]}/><meshBasicMaterial transparent opacity={0} depthWrite={false} side={DoubleSide}/></mesh>}
     </group>
-    <CaptureView photoRef={props.photoRef}/>
-    <CameraRig layout={editor.layout} overhead={props.overhead} modelScale={props.modelScale} selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={props.editMode}/>
+    <CaptureView photoRef={props.photoRef} walk={props.walk}/>
+    {props.walk?<WalkScene session={props.walk} ground={terrainHeight}/>:
+      <CameraRig layout={editor.layout} overhead={props.overhead} modelScale={props.modelScale} selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={props.editMode}/>}
     </DayNightController>
   </Canvas>
 }

@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.mjs",
-    "test:community":"node tests/community.mjs",
+    "test:community": "node tests/community.mjs",
     "models": "node scripts/landmarks.mjs",
-    "test": "node tests/layout.mjs && node tests/landmarks.mjs && node tests/lighting.mjs",
+    "test": "node tests/layout.mjs && node tests/landmarks.mjs && node tests/lighting.mjs && node tests/mapCamera.mjs && node tests/live.mjs",
     "standalone": "node scripts/standalone.mjs",
     "dev": "vite --configLoader native",
     "build": "tsc -b && vite build --configLoader native",
-    "preview": "vite preview --configLoader native"
+    "preview": "vite preview --configLoader native",
+    "walk": "node server/start.mjs",
+    "lan": "node server/start.mjs --lan"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
@@ -25,7 +27,9 @@
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.10.1",
     "sharp": "^0.34.5",
-    "three": "^0.182.0"
+    "three": "^0.182.0",
+    "@vladmandic/face-api": "^1.7.15",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/react": "^19.2.7",

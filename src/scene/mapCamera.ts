@@ -10,16 +10,27 @@ export const DEFAULT_CAMERA_CONFIG={
 }
 export const gestures={tap:8, slide:5, twist:.045, pinch:.027, pan:1, yaw:3.1, tilt:1.65, zoom:.92, dragDecay:14}
 const rad=MathUtils.degToRad
+const portraitAspect=.91
+type MapFrame={aspect:number;isMobile:boolean}
+
+export function shouldRefit(previous:MapFrame,next:MapFrame,manual:boolean){
+ if(manual)return false
+ return previous.isMobile!==next.isMobile ||
+   (previous.aspect<portraitAspect)!==(next.aspect<portraitAspect) ||
+   Math.abs(next.aspect-previous.aspect)>.15*previous.aspect
+}
+
 export function homeView(aspect:number,scale:number){
  const cfg=DEFAULT_CAMERA_CONFIG
- const v=aspect<.91?cfg.portrait:cfg.landscape
- const range=v.distance*scale*MathUtils.clamp((aspect<.91?.51:1.25)/aspect,.95,1.24)
+ const portrait=aspect<portraitAspect
+ const v=portrait?cfg.portrait:cfg.landscape
+ const range=v.distance*scale*MathUtils.clamp((portrait ? .51 : 1.25)/aspect,.95,1.24)
  const center=new Vector3().fromArray(v.target).multiplyScalar(scale)
  const eye=new Vector3().setFromSphericalCoords(range,rad(90-cfg.elevation),rad(v.azimuth)).add(center)
  return {center,eye}
 }
 
-export function useMapTouch(ref:RefObject<OrbitControls|null>,moving:RefObject<boolean>,editing:boolean){
+export function useMapTouch(ref:RefObject<OrbitControls|null>,takeControl:()=>void,editing:boolean){
  const {gl,invalidate}=useThree()
  const step=useRef<((dt:number)=>void)|null>(null)
  const cancel=useRef(()=>{})
@@ -27,18 +38,26 @@ export function useMapTouch(ref:RefObject<OrbitControls|null>,moving:RefObject<b
  useEffect(()=>{
    const c=ref.current
    if(!c||editing)return
-   const camera=c.object as PerspectiveCamera,el=gl.domElement
+   const touch=bindMapTouch(c,gl.domElement,invalidate,takeControl)
+   step.current=touch.step
+   cancel.current=touch.reset
+   return ()=>{touch.dispose();step.current=null;cancel.current=()=>{}}
+ },[gl,editing,invalidate,ref,takeControl])
+ return cancel
+}
+
+export function bindMapTouch(c:OrbitControls,el:HTMLCanvasElement,invalidate:()=>void,takeControl:()=>void){
+   const camera=c.object as PerspectiveCamera
    const fingers=new Map<number,{x:number;y:number}>()
    const offset=new Vector3(),dir=new Vector3(),velocity=new Vector3(),before=new Vector3(),after=new Vector3()
    const polar=new Spherical()
-   let rect=el.getBoundingClientRect(),x=0,y=0,length=0,angle=0,dx=0,dy=0,twist=0,log=0
-   let dragged=false,blocked=false,active=false,last=0,lastUp=0
+   let rect=el.getBoundingClientRect(),x=0,y=0,length=0,angle=0
+   let sliding=false,pinching=false,twisting=false,blocked=false,pending=false,last=0,lastUp=0
    const reduce=matchMedia('(prefers-reduced-motion: reduce)')
    const reset=()=>{
      c.enabled=true
-     fingers.clear();velocity.setScalar(0);active=false;dx=dy=twist=log=0
+     fingers.clear();velocity.setScalar(0);pending=false
    }
-   cancel.current=reset
    function ground(px:number,py:number,out:Vector3){
      dir.set(2*(px-rect.left)/rect.width-1,1-2*(py-rect.top)/rect.height,.5)
        .unproject(camera).sub(camera.position).normalize()
@@ -47,76 +66,80 @@ export function useMapTouch(ref:RefObject<OrbitControls|null>,moving:RefObject<b
      return true
    }
    function update(){
-     camera.lookAt(c!.target)
+     camera.lookAt(c.target)
      camera.updateMatrixWorld()
-     c!.update()
+     c.update()
      invalidate()
    }
-   function flush(){
-     if(!active)return
-     active=false
-     offset.subVectors(camera.position,c!.target)
+   // Read both pointers together. Their move events arrive separately even during a symmetric pinch.
+   function sample(base=false){
+     if(!base&&!pending)return
+     pending=false
+     if(!fingers.size||fingers.size>2)return
+     const it=fingers.values(),a=it.next().value!,b=it.next().value??a
+     const xx=(a.x+b.x)/2,yy=(a.y+b.y)/2
+     const len=Math.max(10,Math.hypot(b.x-a.x,b.y-a.y)),ang=Math.atan2(b.y-a.y,b.x-a.x)
+     if(base){
+       x=xx;y=yy;length=len;angle=ang;last=performance.now()
+       sliding=pinching=twisting=false
+       velocity.setScalar(0)
+       return
+     }
+     offset.subVectors(camera.position,c.target)
      if(fingers.size===1){
+       if(Math.hypot(xx-x,yy-y)<(sliding?1:gestures.tap))return
+       blocked=sliding=true
        const t=performance.now()
-       if(ground(x-dx,y-dy,before)&&ground(x,y,after)){
+       velocity.setScalar(0)
+       if(ground(x,y,before)&&ground(xx,yy,after)){
          before.sub(after).multiplyScalar(gestures.pan).clampLength(0,offset.length()*.35)
          before.y=0
-         camera.position.add(before);c!.target.add(before)
+         camera.position.add(before);c.target.add(before)
          velocity.copy(before).multiplyScalar(1000/Math.max(16,t-last)).clampLength(0,.34*offset.length())
        }
-       last=t
-     }else if(fingers.size===2){
+       x=xx;y=yy;last=t
+     }else{
+       // Activating zoom must not lower the thresholds for rotation or tilt.
+       const gate=sliding?1:gestures.slide
+       const dx=Math.abs(xx-x)>=gate?xx-x:0,dy=Math.abs(yy-y)>=gate?yy-y:0
+       const dl=Math.log(len/length),da=Math.atan2(Math.sin(ang-angle),Math.cos(ang-angle))
+       const log=Math.abs(dl)>(pinching ? .009 : gestures.pinch)?dl:0
+       const twist=Math.abs(da)>(twisting ? .014 : gestures.twist)?da:0
+       if(!dx&&!dy&&!log&&!twist)return
+       if(dx){x=xx;sliding=true}
+       if(dy){y=yy;sliding=true}
+       if(log){length=len;pinching=true}
+       if(twist){angle=ang;twisting=true}
        polar.setFromVector3(offset)
        polar.theta-=dx/rect.width*gestures.yaw+twist
-       polar.phi=MathUtils.clamp(polar.phi-dy/rect.height*gestures.tilt,c!.minPolarAngle,c!.maxPolarAngle)
-       camera.position.setFromSpherical(polar).add(c!.target)
-       camera.lookAt(c!.target);camera.updateMatrixWorld()
-       const anchored=log!==0&&ground(x,y,before)
-       polar.radius=MathUtils.clamp(polar.radius*Math.exp(-log*gestures.zoom),c!.minDistance,c!.maxDistance)
-       camera.position.setFromSpherical(polar).add(c!.target);camera.updateMatrixWorld()
-       if(anchored&&ground(x,y,after)){
+       polar.phi=MathUtils.clamp(polar.phi-dy/rect.height*gestures.tilt,c.minPolarAngle,c.maxPolarAngle)
+       camera.position.setFromSpherical(polar).add(c.target)
+       camera.lookAt(c.target);camera.updateMatrixWorld()
+       const anchored=log!==0&&ground(xx,yy,before)
+       polar.radius=MathUtils.clamp(polar.radius*Math.exp(-log*gestures.zoom),c.minDistance,c.maxDistance)
+       camera.position.setFromSpherical(polar).add(c.target);camera.updateMatrixWorld()
+       if(anchored&&ground(xx,yy,after)){
          before.sub(after).clampLength(0,polar.radius*.18);before.y=0
-         camera.position.add(before);c!.target.add(before)
+         camera.position.add(before);c.target.add(before)
        }
      }
-     dx=dy=twist=log=0
      update()
    }
-   step.current=dt=>{
-     flush()
-     if(!fingers.size&&velocity.lengthSq()>.0004&&!moving.current){
+   function step(dt:number){
+     sample()
+     if(!fingers.size&&velocity.lengthSq()>.0004){
        const decay=Math.exp(-gestures.dragDecay*dt)
        before.copy(velocity).multiplyScalar((1-decay)/gestures.dragDecay)
        camera.position.add(before);c.target.add(before);velocity.multiplyScalar(decay)
        update()
      }
    }
-   function sample(base=false){
-     if(!fingers.size||fingers.size>2)return
-     const it=fingers.values(),a=it.next().value!,b=it.next().value??a
-     const xx=(a.x+b.x)/2,yy=(a.y+b.y)/2
-     const len=Math.max(10,Math.hypot(b.x-a.x,b.y-a.y)),ang=Math.atan2(b.y-a.y,b.x-a.x)
-     if(base){
-       x=xx;y=yy;length=len;angle=ang;last=performance.now();dragged=false;velocity.setScalar(0);return
-     }
-     const two=fingers.size===2
-     const dl=Math.log(len/length),da=Math.atan2(Math.sin(ang-angle),Math.cos(ang-angle))
-     const gate=dragged?1:two?gestures.slide:gestures.tap
-     if(Math.hypot(xx-x,yy-y)>=gate){
-       if(!two||Math.abs(xx-x)>gate*.66){dx+=xx-x;x=xx}
-       if(!two||Math.abs(yy-y)>gate*.66){dy+=yy-y;y=yy}
-       active=true
-     }
-     if(two&&Math.abs(dl)>(dragged?.009:gestures.pinch)){log+=dl;length=len;active=true}
-     if(two&&Math.abs(da)>(dragged?.014:gestures.twist)){twist+=da;angle=ang;active=true}
-     if(active){blocked=dragged=true;invalidate()}
-   }
    const down=(e:PointerEvent)=>{
-     moving.current=false
+     takeControl()
      if(e.pointerType!=='touch'){reset();blocked=false;return}
      // Block the native control at the canvas, leave R3F tap tracking active.
      c.enabled=false
-     flush()
+     sample()
      if(!fingers.size){blocked=false;rect=el.getBoundingClientRect()}else blocked=true
      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
      el.setPointerCapture(e.pointerId)
@@ -125,11 +148,13 @@ export function useMapTouch(ref:RefObject<OrbitControls|null>,moving:RefObject<b
    const move=(e:PointerEvent)=>{
      const p=fingers.get(e.pointerId)
      if(!p)return
-     p.x=e.clientX;p.y=e.clientY;sample()
+     p.x=e.clientX;p.y=e.clientY
+     if(!pending){pending=true;invalidate()}
    }
    const up=(e:PointerEvent)=>{
      if(!fingers.has(e.pointerId))return
-     flush();lastUp=performance.now()
+     if(e.type==='pointerup')sample()
+     lastUp=performance.now()
      if(e.type!=='pointerup'||lastUp-last>95||reduce.matches){velocity.setScalar(0);if(e.type!=='pointerup')blocked=true}
      fingers.delete(e.pointerId);if(!fingers.size)c.enabled=true;sample(true);invalidate()
    }
@@ -148,7 +173,5 @@ export function useMapTouch(ref:RefObject<OrbitControls|null>,moving:RefObject<b
    window.addEventListener('blur',reset,options)
    window.addEventListener('resize',reset,options)
    document.addEventListener('visibilitychange',reset,options)
-   return ()=>{reset();abort.abort();step.current=null;cancel.current=()=>{}}
- },[gl,editing,invalidate,ref,moving])
- return cancel
+   return {step,reset,dispose:()=>{reset();abort.abort()}}
 }

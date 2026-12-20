@@ -130,6 +130,15 @@
 
 .scene-canvas,.scene-canvas canvas {touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
 
+.map-heading .touch-hint{display:none}
+@media (pointer:coarse) and (max-width:760px){
+  .map-heading .touch-hint{display:block;line-height:14px;font-size:11px;color:#385e51}
+}
+@media (pointer:coarse) and (min-width:761px){
+  .map-instructions{font-size:0}
+  .map-instructions span{display:block;font-size:11px}
+}
+
 @media (orientation:landscape) and (max-height:540px) and (pointer:coarse) {
   .campus-map {min-height:0;height:calc(100dvh - 82px)}
   .campus-map .map-tools {top:8px;bottom:auto;transform:none;right:6px}

@@ -7,6 +7,8 @@ import { places, regions, type Region } from './campus'
 import { officialScenes, officialSceneUrl, officialMapUrl, officialTourUrl, type OfficialScene } from './officialTour'
 import './map.css'
 import './night.css'
+import { WalkEntry, WalkPanel } from './WalkPanel'
+import { WalkSession } from './walkSession'
 import type { MapLayout, MapTransform } from './EditableGroup'
 
 declare const __PUBLISHED_CAMPUS_LAYOUT__: unknown
@@ -41,6 +43,8 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 export default function MapPage() {
+  const [walk,setWalk]=useState<WalkSession|null>(null)
+  const exitWalk=useCallback(()=>setWalk(null),[])
   const [selected, setSelected] = useState<string | null>(null)
   const [region, setRegion] = useState<Region>('all')
   const [search, setSearch] = useState('')
@@ -168,9 +172,15 @@ export default function MapPage() {
     } catch { setFullscreenError('当前浏览器无法进入全屏，请使用页面视图。') }
   }
 
-  return <main data-night={dusk} className={scenic?'campus-map scenic':'campus-map'}>
-    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载地图引擎…</div>}><CampusScene photos={layer&&!editMode&&!scenic} onAlbum={(id,cover)=>{selectPlace(id);setAlbum(id);setPreview(cover||'')}} photoRef={capture} overhead={overhead} selected={editMode?null:selected} region={region} onSelect={editMode||scenic ? ()=>{} : selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels && !editMode && !scenic} quality={quality} onReady={onReady} editMode={editMode} layout={layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id} addModelKind={addModelKind} modelScale={modelScale} onAddModel={(x,z,kind)=>{beginEdit();const id='added-'+Date.now()+'-'+addedCount;setAddedCount(n=>n+1);setLayout(current=>({...current,[id]:{x,z,scaleX:1,scaleZ:1,rotation:0,kind}}));setEditTarget({id,title:'新建模型'});setAddModelKind(null)}}/></Suspense></SceneBoundary></div>
-    <div className="map-heading"><Link to="/" className="map-back" aria-label="返回首页"><ArrowLeft size={18}/></Link><div><span>HUNAN UNIVERSITY OF SCIENCE AND TECHNOLOGY</span><h1>湖南科技大学</h1><p>湘潭 · 主校区漫游</p></div></div>
+  return <main data-night={dusk} className={walk?'campus-map walking':scenic?'campus-map scenic':'campus-map'}>
+    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载地图引擎…</div>}><CampusScene walk={walk} photos={layer&&!editMode&&!scenic&&!walk} onAlbum={(id,cover)=>{selectPlace(id);setAlbum(id);setPreview(cover||'')}} photoRef={capture} overhead={overhead} selected={editMode?null:selected} region={region} onSelect={editMode||scenic||walk ? ()=>{} : selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels && !editMode && !scenic && !walk} quality={quality} onReady={onReady} editMode={editMode} layout={walk?defaults:layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id} addModelKind={addModelKind} modelScale={walk?1:modelScale} onAddModel={(x,z,kind)=>{beginEdit();const id='added-'+Date.now()+'-'+addedCount;setAddedCount(n=>n+1);setLayout(current=>({...current,[id]:{x,z,scaleX:1,scaleZ:1,rotation:0,kind}}));setEditTarget({id,title:'新建模型'});setAddModelKind(null)}}/></Suspense></SceneBoundary></div>
+    {walk?<WalkPanel session={walk} exit={exitWalk} capture={capture}/>:<>
+    {!scenic&&!editMode&&<WalkEntry ready={ready} join={async(name,look,avatar)=>{
+      const {lamps}=await import('./planting')
+      resetView()
+      setWalk(new WalkSession(name,defaults,look,lamps,avatar))
+    }}/>}
+    <div className="map-heading"><Link to="/" className="map-back" aria-label="返回首页"><ArrowLeft size={18}/></Link><div><span>HUNAN UNIVERSITY OF SCIENCE AND TECHNOLOGY</span><h1>湖南科技大学</h1><p>湘潭 · 主校区漫游</p>{!editMode&&<p className="touch-hint">单指平移 · 双指缩放、旋转和调俯仰</p>}</div></div>
     <nav className="map-regions" aria-label="校园分区">{regions.map(item => <button key={item.id} aria-pressed={region===item.id} onClick={() => changeRegion(item.id)}>{item.name}</button>)}</nav>
     <label className="map-search"><span className="sr-only">搜索校园地点</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索教学楼、生活区…" aria-label="搜索校园地点"/></label>
     {!editMode&&!scenic&&<button className="map-tour-button scenic-open" disabled={!ready} onClick={()=>{setTourOpen(false);setScenic(true);setPhotoError(false)}}><Camera size={15}/>观景</button>}
@@ -220,7 +230,8 @@ export default function MapPage() {
     <div className="map-environment"><button className="time-toggle" aria-keyshortcuts="N" title="切换昼夜 (N)" onClick={() => setDusk(value => !value)} aria-pressed={dusk}>{dusk ? <Moon size={16}/> : <Sun size={16}/>} {dusk ? '夜晚' : '白天'}</button><select aria-label="画质" value={quality} onChange={event => setQuality(event.target.value as 'low'|'standard'|'high')}><option value="low">节能画质</option><option value="standard">均衡画质</option><option value="high">精细画质</option></select></div>
     <button className="map-editor-toggle" aria-pressed={editMode} onClick={() => {setEditMode(value=>!value);setTourOpen(false);setSelected(null);setAddModelKind(null)}}><Pencil size={15}/>{editMode?'退出编辑':'编辑地图'}</button>
     {editMode && <aside className="map-editor-panel"><strong>{editTarget?.title ?? '编辑模式'}</strong><p>选模型后在地图上点击放置；拖动物件可移动。</p><label>添加模型<select value={addModelKind??''} onChange={e=>setAddModelKind(e.target.value||null)}><option value="">选择后点击地图</option><option value="tree">树木</option>{places.filter((place,index,list)=>place.model && list.findIndex(item=>item.model===place.model)===index).map(place=><option key={place.model} value={`building:${place.model}`}>{place.name}</option>)}<option value="lamp">路灯</option><option value="pavilion">涵虚阁</option><option value="crown-pavilion">六角亭</option><option value="bridge">桥梁</option></select></label><label>预览比例 <input type="range" min="0.6" max="1.8" step="0.05" value={modelScale} onChange={e=>setModelScale(Number(e.target.value))}/>{Math.round(modelScale*100)}%</label>{editTarget && <><label>横向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleX??1} onChange={e=>adjustLayout({scaleX:Number(e.target.value)})}/></label><label>纵向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleZ??1} onChange={e=>adjustLayout({scaleZ:Number(e.target.value)})}/></label><label>方向 <input type="range" min={-3.14} max={3.14} step="0.05" value={layout[editTarget.id]?.rotation??0} onChange={e=>adjustLayout({rotation:Number(e.target.value)})}/></label></>}<div className="editor-actions"><button onClick={()=>{undoEdit();setEditTarget(null)}} disabled={!history.current.length}><Undo2 size={14}/>撤销</button><button onClick={redoEdit} disabled={!redoStack.current.length}>重做</button><button onClick={exportLayout}><Download size={14}/>导出布局</button><label className="editor-import">导入布局<input type="file" accept="application/json,.json" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value=''}}/></label></div><small>{storageError?'本机存储不可用，请导出备份。':'物件修改自动保存在本机。预览比例仅本次有效。'}导出后提交 campus-layout.json 才能让访客看到。</small></aside>}
-    <div className="map-bottom"><span className="map-ready"><i/>{ready ? '3D实时场景' : '场景加载中'}</span><span className="map-instructions">拖动旋转 · 滚轮缩放 · 右键平移<span>触屏可单指旋转、双指缩放和平移</span></span><span className="model-note">校方索引图与鸟瞰图 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap 贡献者</a></span></div>
+    <div className="map-bottom"><span className="map-ready"><i/>{ready ? '3D实时场景' : '场景加载中'}</span><span className="map-instructions">拖动旋转 · 滚轮缩放 · 右键平移<span>单指平移 · 双指捏合缩放 · 双指横滑旋转、竖滑调俯仰</span></span><span className="model-note">校方索引图与鸟瞰图 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap 贡献者</a></span></div>
     {fullscreenError && <p className="fullscreen-error" role="status">{fullscreenError}</p>}
+    </>}
   </main>
 }
