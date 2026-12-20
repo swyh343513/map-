@@ -4,9 +4,11 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { catalog } from '../src/cats/catalog.ts'
 
 const target = process.env.CV_CATS_PREVIEW
-const shots = ['nap', 'paws'].map(name => resolve(`src/cats/photos/${name}.webp`))
+const shots = ['po-ji-pao-01', 'po-ji-pao-02'].map(name => resolve(`src/cats/photos/${name}.webp`))
+const photoCount = catalog.reduce((n, cat) => n + cat.titles.length, 0)
 let server, browser
 try {
   if (!target) {
@@ -23,6 +25,8 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const cards = page.locator('.cat-card')
+  const roster = page.locator('.cat-roster')
+  const catButton = name => roster.getByRole('button', { name: new RegExp(`^${name}`) })
   const button = name => page.getByRole('button', {name,exact:true})
   const upload = page.locator('.cat-upload')
   const picker = upload.locator('input[multiple]')
@@ -36,17 +40,35 @@ try {
   }
   await page.goto(base + '#/photos')
   await page.locator('.cat-album-link').click()
-  await button('示范照片').click()
-  assert.equal(await cards.count(), 7)
+  await button('校园收录').click()
+  assert.equal(await cards.count(), photoCount)
   await cards.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+  await roster.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+  assert.equal(await roster.locator('img').count(), catalog.length)
+  for (const cat of catalog) {
+    await catButton(cat.name).click()
+    await roster.locator('[aria-pressed=true]').filter({hasText:cat.name}).waitFor()
+    assert.equal(await cards.count(), cat.titles.length)
+    assert.deepEqual(await cards.locator('strong').allTextContents(), cat.titles.map(() => cat.name))
+    assert.deepEqual(await cards.evaluateAll(rows => rows.map(row => row.dataset.frame)),
+      cat.titles.map((_, i) => `${cat.id}-${String(i+1).padStart(2,'0')}`))
+    if (cat.titles.length === 1) {
+      await cards.first().getByRole('button').click()
+      assert.ok(await button('下一张').isDisabled())
+      await button('关闭大图').click()
+    }
+  }
+  await catButton('迫击炮').click()
   await cards.first().getByRole('button').click()
   await button('下一张').click()
-  assert.match(await page.locator('.cat-view').innerText(), /碰个爪吧/)
+  assert.match(await page.locator('.cat-view').innerText(), /迫击炮 · 墙边坐一会儿/)
   await page.keyboard.press('ArrowLeft')
-  assert.match(await page.locator('.cat-view').innerText(), /躺平/)
+  assert.match(await page.locator('.cat-view').innerText(), /迫击炮 · 趴在瓷砖边/)
   await page.keyboard.press('Escape')
   await page.locator('.cat-view').waitFor({ state:'detached' })
   await button('上传猫咪照片').click()
+  const nameField = upload.locator('[name=catName]')
+  assert.equal(await nameField.inputValue(), '迫击炮')
   if (target) await upload.getByText(/仅保存在当前浏览器/).waitFor()
   await picker.setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('invalid')})
   await upload.getByText(/请选择 JPG/).waitFor()
@@ -55,13 +77,17 @@ try {
   await upload.getByText('移除').last().click()
   await upload.locator('[name=location]').fill('明湖')
   await upload.locator('[name=title]').fill('猫咪相册测试')
-  await upload.locator('[name=description]').fill('一只三花正在午睡')
+  await upload.locator('[name=description]').fill('路边偶遇')
   for (const width of [320,360,390,760,761,1024,1280]) {
     await page.setViewportSize({width,height:840})
     await fit()
   }
+  if (server) await upload.getByLabel(/我拥有发布权/).check()
+  await nameField.fill('　 ')
+  await upload.locator('button.cv-primary').click()
+  await upload.getByText(/请填写猫咪名字/).waitFor()
+  await nameField.fill(' 迫击炮　')
   if (server) {
-    await upload.getByLabel(/我拥有发布权/).check()
     await button('提交 1 张照片').click()
     await cards.getByText(/待审核/).waitFor()
     const auth = { 'X-Campus':'gallery' }
@@ -69,8 +95,15 @@ try {
     await guest.goto(base + '#/cats')
     await guest.getByRole('button',{name:'同学投稿'}).click()
     await guest.getByText(/还没有公开投稿/).waitFor()
+    assert.deepEqual((await (await guest.request.get(base+'api/photos?cats=1')).json()).groups,[])
+    const unnamed = await page.request.post(base + 'api/upload', {headers:auth,
+      multipart:{title:'无名照片',tags:'校园猫咪',rights:'yes',place:'minghu',catName:'　',
+        image:{name:'test.webp',mimeType:'image/webp',buffer:Buffer.from('invalid')}}})
+    assert.equal(unnamed.status(),400)
+    assert.match((await unnamed.json()).error,/猫咪名字/)
     const mine = await (await page.request.get(base+'api/photos?mode=mine')).json()
     assert.equal(mine.items[0].tags,'校园猫咪')
+    assert.equal(mine.items[0].catName,'迫击炮')
     assert.equal(mine.items[0].place,'minghu')
     const photo = mine.items[0].id
     assert.equal((await guest.request.get(base+'api/image/'+photo)).status(),404)
@@ -82,23 +115,45 @@ try {
     assert.ok(approve.ok())
     await guest.reload()
     await guest.locator('.cat-card').getByText('猫咪相册测试').waitFor()
+    await guest.locator('.cat-roster').getByRole('button',{name:/迫击炮.*3 张/}).click()
+    await guest.locator('.cat-card').getByText('猫咪相册测试').waitFor()
+    assert.equal(await guest.locator('.cat-card').count(),3)
     await guest.locator('.cat-card').first().locator('img').evaluate(img => img.decode())
     await guest.goto(base+'#/photos')
     await guest.locator('.cv-card').getByText('猫咪相册测试').waitFor()
+    // Seed only the isolated database. Include a similar name and a legacy unnamed photo.
+    const { DatabaseSync } = await import('node:sqlite')
+    const db = new DatabaseSync(join(process.env.GALLERY_DIR,'gallery.sqlite'))
+    try {
+      const seed = db.prepare(`insert into photos(id,uid,status,tags,title,catName,time)
+        select ?,uid,'approved','校园猫咪','小花',?,? from photos where id=?`)
+      for (let i=0; i<19; i++)
+        seed.run(`test-${i}`,i === 18 ? null : i === 17 ? '小花猫' : '小花',i,photo)
+      const group = await (await guest.request.get(base+'api/photos?cats=1&catName=小花&offset=16')).json()
+      assert.equal(group.total,17)
+      assert.equal(group.items.length,1)
+      assert.equal(group.items[0].catName,'小花')
+      assert.equal(group.groups.reduce((n, item) => n + item.count, 0),19)
+    } finally {
+      db.prepare('delete from photos where id like ?').run('test-%')
+      db.close()
+    }
     console.log('PASS community login, cat tag, pending isolation, approval and both public galleries')
   } else {
     await button('保存到本机 1 张照片').click()
     await cards.getByText('仅本机可见').waitFor()
     await page.reload()
+    await catButton('迫击炮').getByText('3 张').waitFor()
+    assert.equal(await cards.count(),3)
     await button('我的照片').click()
-    await button('查看猫咪相册测试').click()
+    await button('查看迫击炮 · 猫咪相册测试').click()
     await page.locator('.cat-view img').evaluate(img => img.decode())
     await button('关闭大图').click()
     page.once('dialog', dialog => dialog.accept())
     await button('删除猫咪相册测试').click()
     await page.getByText(/已从本机相册删除/).waitFor()
     await button('全部').click()
-    assert.equal(await cards.count(),7)
+    assert.equal(await cards.count(),photoCount)
     console.log('PASS private photo persistence, detail and deletion')
   }
   const trial = await browser.newPage({viewport:{width:320,height:880}})
@@ -111,6 +166,7 @@ try {
   })
   await trial.getByText('上传猫咪照片').click()
   await trial.locator('.cat-upload input[multiple]').setInputFiles(shots[1])
+  await trial.locator('.cat-upload [name=catName]').fill('小花')
   await trial.locator('.cat-upload [name=title]').fill('游客的猫咪')
   await trial.locator('.cat-upload [name=location]').fill('明湖')
   await trial.getByText('加入游客相册 1 张照片').click()
@@ -118,15 +174,26 @@ try {
   assert.ok(await trial.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await trial.locator('.cat-actions a').click()
   await trial.locator('.guest-card').getByText('游客的猫咪').waitFor()
+  await trial.getByText('上传我的照片').first().click()
+  await trial.locator('form.cv-case input[type=file]').setInputFiles(shots[0])
+  await trial.locator('form.cv-case [name=title]').fill('另一张游客照片')
+  await trial.getByLabel(/同步到校园猫咪体验相册/).check()
+  await trial.locator('form.cv-case [name=catName]').fill('小花')
+  await trial.getByRole('button',{name:'发布照片'}).click()
+  await trial.locator('.guest-card').getByText('另一张游客照片').waitFor()
   assert.deepEqual(requests,[])
   await trial.locator('.cat-album-link').click()
   await trial.locator('.cat-card').getByText('游客的猫咪').waitFor()
+  await trial.locator('.cat-roster').getByRole('button',{name:/小花.*2 张/}).click()
+  assert.equal(await trial.locator('.cat-card').count(),2)
+  assert.ok(!decodeURIComponent(trial.url()).includes('小花'))
   await trial.reload()
   await trial.locator('.cat-card').first().waitFor()
   assert.equal(await trial.getByText('游客的猫咪').count(),0)
+  assert.equal(await trial.locator('.cat-roster').getByText('小花').count(),0)
   console.log('PASS guest album sync, session isolation and reload')
   assert.deepEqual(errors,[])
-  console.log('PASS 7 sample images, gallery entry, viewer, multi-selection, 320–1280px')
+  console.log(`PASS ${catalog.length} named albums, ${photoCount} photos, name validation, viewer and 320–1280px`)
 } finally {
   await browser?.close()
   server?.close()

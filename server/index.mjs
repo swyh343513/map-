@@ -12,6 +12,7 @@ import {
 import { promisify } from 'node:util'
 import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { places } from '../src/scene/campus.ts'
+import { catNameOf, catTag, nameHint } from '../src/cats/names.ts'
 import sharp from 'sharp'
 
 const env = process.env
@@ -31,6 +32,8 @@ db.exec(readFileSync(new URL('./001.sql', import.meta.url), 'utf8'))
 const run = (sql, ...args) => db.prepare(sql).run(...args)
 const one = (sql, ...args) => db.prepare(sql).get(...args)
 const all = (sql, ...args) => db.prepare(sql).all(...args)
+if (!all('PRAGMA table_info(photos)').some(column => column.name === 'catName'))
+  db.exec('ALTER TABLE photos ADD COLUMN catName TEXT')
 const check = (ok, message = '没有权限', status = 403) => {
   if (!ok) throw Object.assign(new Error(message), { codeHTTP: status })
 }
@@ -194,7 +197,9 @@ api.post(
       '日期无效',
       400,
     )
-    field(tags, 120)
+    const tagged = field(tags, 120).split(/\s+/).includes(catTag)
+    const catName = tagged ? catNameOf(q.body.catName) : null
+    check(catName !== '', nameHint, 400)
     const season = taken
       ? '冬冬春春春夏夏夏秋秋秋冬'[+taken.slice(5, 7) - 1]
       : tags.match(/[春夏秋冬]日/)?.[0][0] || ''
@@ -229,7 +234,7 @@ api.post(
     db.exec('BEGIN')
     try {
       run(
-        'INSERT INTO photos VALUES(?,?,?,?,?,?,?,?,?,0,?,?)',
+        'INSERT INTO photos(id,uid,place,title,description,taken,tags,season,status,time,published,catName) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
         id,
         q.uid,
         place,
@@ -241,6 +246,7 @@ api.post(
         state,
         time,
         state === 'approved' ? time : null,
+        catName,
       )
       writeFileSync(dir + '/' + id + '-sm.webp', thumb)
       writeFileSync(dir + '/' + id + '-lg.webp', large)
@@ -325,6 +331,21 @@ api.get('/photos', (q, r) => {
     where += ' AND likes>=?'
     args.push(+min || 0)
   }
+  const from =
+    ' FROM (SELECT *,EXISTS(SELECT 1 FROM hearts WHERE photo=c.id AND uid=?) liked,(SELECT count(*) FROM hearts WHERE photo=c.id AND time>=?) weekly FROM cards c) WHERE '
+  args = [q.uid, since('周'), ...args]
+  let groups
+  if (q.query.cats === '1') {
+    where += " AND catName IS NOT NULL AND catName<>''"
+    groups = all(
+      'SELECT catName,count(*) count' + from + where + ' GROUP BY catName ORDER BY catName',
+      ...args,
+    )
+    if (q.query.catName) {
+      where += ' AND catName=?'
+      args.push(catNameOf(q.query.catName))
+    }
+  }
   const order =
     new Map([
       ['推荐', 'featured DESC,likes DESC,'],
@@ -332,10 +353,7 @@ api.get('/photos', (q, r) => {
       ['评论', 'comments DESC,'],
       ['本周', 'weekly DESC,'],
     ]).get(sort) || ''
-  const sql =
-    ' FROM (SELECT *,EXISTS(SELECT 1 FROM hearts WHERE photo=c.id AND uid=?) liked,(SELECT count(*) FROM hearts WHERE photo=c.id AND time>=?) weekly FROM cards c) WHERE ' +
-    where
-  args = [q.uid, since('周'), ...args]
+  const sql = from + where
   const summary = one(
     'SELECT count(*) total,coalesce(sum(likes),0) totalLikes' + sql,
     ...args,
@@ -346,6 +364,7 @@ api.get('/photos', (q, r) => {
   ).n
   r.json({
     ...summary,
+    groups,
     reviews,
     items: all(
       'SELECT *' +

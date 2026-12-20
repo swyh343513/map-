@@ -48,6 +48,7 @@ if (isolated) {
       '02-profiles',
       '03-review',
       '04-community',
+      '05-cat-names',
     ])
       await engine.exec(
         await readFile(

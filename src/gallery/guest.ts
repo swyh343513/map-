@@ -4,7 +4,7 @@ export type Note = { id: number; text: string; mine: boolean; reply?: number }
 export type Item = {
   id: number
   kind: 'photo' | 'post' | 'review'
-  cat?: boolean
+  catName?: string
   taken?: string
   place: string
   title: string
@@ -128,7 +128,7 @@ function published(award = '') {
   update({ published: true })
 }
 export function publish(
-  data: Pick<Item, 'kind' | 'place' | 'title' | 'text' | 'url' | 'cat' | 'taken'>,
+  data: Pick<Item, 'kind' | 'place' | 'title' | 'text' | 'url' | 'catName' | 'taken'>,
   edit?: number,
 ) {
   if (!state) return

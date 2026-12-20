@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { places } from '../scene/campus'
-import { catTag, tags, send } from './api'
+import CatNameField from '../cats/CatNameField'
+import { catNameOf, catTag, nameHint } from '../cats/names'
+import { tags, send } from './api'
 function Preview({ file }: { file: File }) {
   const [src, set] = useState('')
   useEffect(() => {
@@ -17,15 +19,20 @@ export default function Upload({
   done,
   submit = send,
   cats,
+  selectedCat,
+  catNames,
   onBusy,
 }: {
   place: string
   submit?: typeof send
   cats?: 'local' | 'community' | 'trial'
+  selectedCat?: string
+  catNames?: string[]
   onBusy?: (busy: boolean) => void
-  done: (s: string) => void
+  done: (s: string, catName: string) => void
 }) {
   const local = cats === 'local'
+  const [tagged, setTagged] = useState(false)
   const [files, set] = useState<File[]>([]),
     [msg, say] = useState(''),
     [busy, lock] = useState(false),
@@ -59,7 +66,15 @@ export default function Upload({
           place || places.find((p) => p.name === data.get('location'))?.id
         if (!files.length) return say('请先添加照片')
         if (!id && (!local || data.get('location'))) return say('请从列表选择地标')
-        if (!String(data.get('title') ?? '').trim()) return say('请填写照片标题')
+        const catName = catNameOf(data.get('catName'))
+        if (cats || tagged) {
+          if (!catName) return say(nameHint)
+          data.set('catName', catName)
+        }
+        if (!String(data.get('title') ?? '').trim()) {
+          if (!cats) return say('请填写照片标题')
+          data.set('title', catName)
+        }
         data.set('place', id ?? '')
         data.set('tags', cats ? catTag : data.getAll('tags').join(' '))
         lock(true)
@@ -77,6 +92,7 @@ export default function Upload({
             local ? `已保存 ${files.length} 张照片，仅当前浏览器可见。` :
             '照片上传成功，感谢你记录科大的美好瞬间！' +
               (state === 'pending' ? ' 正在等待审核。' : ''),
+            catName,
           )
         } catch (err) {
           say((err instanceof Error ? err.message : String(err)) + '，已成功的照片无需重传')
@@ -150,7 +166,8 @@ export default function Upload({
             </button>
           </div>
         ))}
-        <input name="title" placeholder={cats ? '猫咪昵称或照片标题' : '作品标题'} maxLength={60} required />
+        {cats && <CatNameField names={catNames} selected={selectedCat}/>}
+        <input name="title" placeholder={cats ? '照片标题（选填）' : '作品标题'} maxLength={60} required={!cats} />
         <textarea
           name="description"
           placeholder="说说这张照片的故事"
@@ -163,11 +180,13 @@ export default function Upload({
         {!cats && <div className="cv-row">
           {tags.map((t) => (
             <label key={t}>
-              <input type="checkbox" value={t} name="tags" />
+              <input type="checkbox" value={t} name="tags"
+                onChange={t === catTag ? e => setTagged(e.target.checked) : undefined}/>
               {t}
             </label>
           ))}
         </div>}
+        {tagged && <CatNameField/>}
         {!local && cats !== 'trial' && <label>
           <input required type="checkbox" name="rights" value="yes" />
           我拥有发布权，已确认人物肖像和隐私授权

@@ -430,6 +430,7 @@ function Viewer({
       {p.taken}
       <p>{p.description}</p>
       <small>{p.tags}</small>
+      {p.catName && <Link to={`/cats?cat=${encodeURIComponent(p.catName)}`}>查看「{p.catName}」的相册 ↗</Link>}
       {p.reason && <p>处理原因 · {p.reason}</p>}
       <Actions p={p} />
       {p.status === 'approved' && <Notes key={p.id} photo={p.id} />}

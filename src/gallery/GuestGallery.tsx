@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { places } from '../scene/campus'
 import CatAlbumLink from '../cats/CatAlbumLink'
+import CatNameField from '../cats/CatNameField'
+import { catNameOf, nameHint } from '../cats/names'
 import {
   useGuest,
   profile,
@@ -37,6 +39,7 @@ function Composer({
   close: () => void
 }) {
   const [url, set] = useState(edit?.url || ''),
+    [tagged, setTagged] = useState(false),
     [valid, ready] = useState(!!edit?.url),
     [error, say] = useState('')
   const draft = useRef('')
@@ -52,10 +55,12 @@ function Composer({
         if (!field('title') || (post && !field('text')))
           return say('请补全内容')
         if ((!post || url) && !valid) return say('请选择可以预览的图片')
+        const catName = tagged ? catNameOf(field('catName')) : undefined
+        if (tagged && !catName) return say(nameHint)
         publish(
           {
             kind: post ? 'post' : 'photo',
-            cat: !post && data.has('cat'),
+            catName,
             place: place || field('place'),
             title: field('title'),
             text: field('text'),
@@ -126,7 +131,9 @@ function Composer({
         maxLength={60}
         defaultValue={edit?.title}
       />
-      {!post && <label><input type="checkbox" name="cat"/> 同步到校园猫咪体验相册</label>}
+      {!post && <label><input type="checkbox" name="cat" checked={tagged}
+        onChange={e => setTagged(e.target.checked)}/> 同步到校园猫咪体验相册</label>}
+      {tagged && <CatNameField/>}
       <textarea
         autoComplete="off"
         required={post}
@@ -207,6 +214,7 @@ function Card({
         </>
       )}
       <h3>{i.title}</h3>
+      {i.catName && <Link to="/cats">校园猫咪 · {i.catName}</Link>}
       <small>
         {author(i.mine, user)} ·{' '}
         {i.kind === 'post' ? (

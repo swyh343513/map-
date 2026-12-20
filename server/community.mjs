@@ -2,6 +2,7 @@ import express from 'express'
 import multer from 'multer'
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
+import { catNameOf, catTag, nameHint } from '../src/cats/names.ts'
 import {
   tx,
   digest,
@@ -286,6 +287,9 @@ api.post(
     )
     const title = field(q.body.title, 60, 1),
       description = field(q.body.description, 500)
+    const labels = field(tags, 120).split(/\s+/).filter(Boolean)
+    const catName = labels.includes(catTag) ? catNameOf(q.body.catName) : null
+    check(catName !== '', nameHint, 400)
     check(
       !taken ||
         (/^\d{4}-\d\d-\d\d$/.test(taken) &&
@@ -341,16 +345,17 @@ api.post(
       await file(small, 'put', thumb)
       await tx((d) =>
         d.all(
-          'insert into cv_photos(id,user_id,landmark_id,title,description,taken_on,tags,image_path,thumb_path) values($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+          'insert into cv_photos(id,user_id,landmark_id,title,description,taken_on,tags,image_path,thumb_path,cat_name) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
           q.job,
           q.uid,
           place,
           title,
           description,
           taken || null,
-          field(tags, 120).split(' ').filter(Boolean),
+          labels,
           large,
           small,
+          catName,
         ),
       )
     } catch (e) {
@@ -417,10 +422,19 @@ get('/photos', async (d, q, b, id) => {
       ['评论', 'comments desc,'],
       ['本周', 'weekly desc,'],
     ]).get(b.sort) || ''
-  const sql =
+  const from =
     ` from (select c.*,exists(select from cv_photo_likes where user_id=$1 and photo_id=c.id) liked,
- (select count(*) from cv_photo_likes where photo_id=c.id and created_at>=date_trunc('week',now(),'Asia/Shanghai')) weekly from cards c) x where ` +
-    where.join(' and ')
+ (select count(*) from cv_photo_likes where photo_id=c.id and created_at>=date_trunc('week',now(),'Asia/Shanghai')) weekly from cards c) x where `
+  let groups
+  if (b.cats === '1') {
+    where.push(`"catName" is not null and "catName" <> ''`)
+    groups = await d.all(
+      'select "catName",count(*)::int count' + from + where.join(' and ') + ' group by "catName" order by "catName"',
+      ...args,
+    )
+    if (b.catName) add('"catName"=', catNameOf(b.catName))
+  }
+  const sql = from + where.join(' and ')
   const items = await d.all(
     'select *' +
       sql +
@@ -432,6 +446,7 @@ get('/photos', async (d, q, b, id) => {
   )
   return {
     items,
+    groups,
     author: b.author
       ? await d.one(
           'select nickname,avatar,bio from cv_profiles where id=$1',

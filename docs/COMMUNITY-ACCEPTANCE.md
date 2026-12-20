@@ -16,6 +16,7 @@
 
 1. 保留并备份原数据库、私有存储与 Auth。新项目依次执行 docs/supabase 下 01、02，创建私有 cv-photos 桶并执行 03。已经执行 01–03 的项目不要重跑。桶上限 15 MB，允许 image/jpeg、image/png、image/webp。新增地标需同步 cv_landmarks。
 2. 先在独立测试项目验证 04-community.sql。它新增 cv_private 架构和帖子版本、审核原因、角色状态等字段，保留原表及文件，撤销旧浏览器直写、直读和旧审核 RPC，关闭存储直传策略。旧客户端会停止工作，必须配套升级前后端。cv_private 不向 Data API 暴露。数据库连接使用能在服务端读写 cv_private 和 cv_ 表并有必要 RLS 权限的受控数据库角色。文件由服务端访问私有桶，经过路由鉴权后传回。不能把数据库连接串、存储服务密钥放到 VITE_ 变量。
+   执行完 04 后，运行 `docs/supabase/05-cat-names.sql` 再部署相册服务。已完成 04 的项目只需补做 05。新增的猫名字段为空时，旧作品仍保留在普通相册。
 3. 在 Supabase Auth 启用邮箱密码、邮箱确认和 TOTP，配置可向校外团队成员以外邮箱投递的 SMTP。注册确认和找回模板需显示 {{ .Token }} 数字验证码。默认发信只适合团队内测试。开启真实邮件服务后测试重复注册、验证码过期、重置和 MFA。登录后在账户设置扫描验证器二维码、输入动态码完成绑定。正式审核账号强制验证 TOTP。
 4. 参考 docs/supabase/community.env.example 管理环境变量。CV_DATABASE_URL 使用支持证书验证的 PostgreSQL URL，必要时配置受信任的 CA。CV_STORAGE_KEY 仅在服务进程配置。构建环境只需 VITE_GALLERY_BACKEND=community、VITE_GALLERY_PREVIEW=0。使用 Node 22.18+，npm ci，npm run build，npm run start:community。服务默认 127.0.0.1:8787，通过 HTTPS 反向代理同源提供页面与 /api，代理需允许超过 15 MB 的 multipart 请求并重写来源 IP。不要部署 CV_TEST。GitHub Pages 继续纯预览，无法独立运行 Node 服务。旧 npm start 仍启动 SQLite 服务。
 5. 在受信任的数据库控制台核对已完成个人资料创建的账号 UID。首个管理员由项目所有者执行下列第一条，首个审核员可由管理员在后台授权或由项目所有者执行第二条。仅替换对应占位值，不要给普通用户管理员权限。已有 cv_reviewers 授权保留。本次未授予任何线上管理员权限。

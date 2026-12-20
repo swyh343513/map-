@@ -91,6 +91,11 @@
   gap: 10px;
   min-width: 0;
 }
+.cv .cv-cat-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
 .cv fieldset {
   padding: 10px;
   border-color: var(--line);

@@ -1,6 +1,9 @@
+import { catNameOf, nameHint } from './names'
+
 // Private to this browser. Never queue these files for a later public upload.
 export type LocalCat = {
   id: number
+  catName: string
   title: string
   description: string
   taken: string
@@ -30,7 +33,11 @@ function records<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) =>
   })
 }
 
-export const localCats = () => records<LocalCat[]>('readonly', store => store.getAll())
+export async function localCats() {
+  const saved = await records<LocalCat[]>('readonly', store => store.getAll())
+  // Preserve older unnamed files in storage without putting them in a named album.
+  return saved.filter(p => catNameOf(p.catName))
+}
 export const removeCat = (id: number) => records('readwrite', store => store.delete(id))
 
 async function compress(file: File) {
@@ -57,11 +64,13 @@ async function compress(file: File) {
 }
 
 export async function saveCat(data: FormData, progress: (value: number) => void) {
+  const catName = catNameOf(data.get('catName'))
+  if (!catName) throw Error(nameHint)
   const blob = await compress(data.get('image') as File)
   const text = (key: string) => String(data.get(key) ?? '').trim()
   try {
     await records('readwrite', store => store.add({
-      blob, title: text('title'), description: text('description'),
+      blob, catName, title: text('title'), description: text('description'),
       place: text('place'), taken: text('taken'),
     }))
   } catch {

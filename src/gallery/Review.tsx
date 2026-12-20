@@ -235,6 +235,7 @@ export default function Review() {
                   <h3>
                     {p.title} · {states[p.status]}
                   </h3>
+                  {p.catName && <p>校园猫咪 · {p.catName}</p>}
                   <p>
                     {p.name} · {places.find((x) => x.id === p.place)?.name} ·{' '}
                     {new Date(p.time).toLocaleString()}
