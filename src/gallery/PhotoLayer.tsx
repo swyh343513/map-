@@ -7,6 +7,7 @@ import { places } from '../scene/campus'
 import type { MapLayout } from '../scene/EditableGroup'
 import { api, image } from './api'
 import './gallery.css'
+
 type Stat = { place: string; total: number; cover: string }
 type Pin = Stat & {
   pos: [number, number, number]

@@ -1,0 +1,81 @@
+.cv.cv-auth {
+  width: min(420px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  background: var(--card);
+  border: 0;
+  border-radius: 24px;
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+.cv-auth::backdrop {
+  background: #0e292555;
+  backdrop-filter: blur(4px);
+}
+.cv .cv-access {
+  max-width: 420px;
+  margin: 12px auto;
+}
+.cv-access label {
+  display: block;
+}
+.cv .cv-access input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}
+.cv-badge,
+.cv-case {
+  display: block;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--wash);
+  margin: 10px 0;
+}
+.cv-case img {
+  max-width: 100%;
+  max-height: 66vh;
+  object-fit: contain;
+}
+.cv-desk .cv-case button,
+.cv-desk .cv-case input {
+  background: var(--card);
+}
+.cv-desk .cv-case button.cv-primary {
+  background: var(--accent);
+}
+.cv-desk .cv-row {
+  margin: 16px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-badge {
+    animation: cv-in 0.3s ease-out;
+  }
+  @keyframes cv-in {
+    from {
+      transform: translateY(6px);
+      opacity: 0.4;
+    }
+  }
+}
+@media (max-width: 620px) {
+  .cv.cv-auth {
+    margin: auto 0 0;
+    width: 100vw;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .cv button {
+    min-height: 44px;
+  }
+  .cv.photo-page {
+    margin: 0;
+  }
+  .cv-desk h1 {
+    font-size: 24px;
+  }
+  .cv input,
+  .cv textarea {
+    font-size: 16px !important;
+  }
+}

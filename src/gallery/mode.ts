@@ -2,3 +2,6 @@
 export const previewOnly =
   location.hostname.endsWith('.github.io') ||
   import.meta.env.VITE_GALLERY_PREVIEW === '1'
+export const managed =
+  !previewOnly &&
+  ['supabase', 'community'].includes(import.meta.env.VITE_GALLERY_BACKEND)

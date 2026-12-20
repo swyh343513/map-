@@ -15,8 +15,10 @@ function Preview({ file }: { file: File }) {
 export default function Upload({
   place,
   done,
+  submit = send,
 }: {
   place: string
+  submit?: typeof send
   done: (s: string) => void
 }) {
   const [files, set] = useState<File[]>([]),
@@ -56,7 +58,7 @@ export default function Upload({
         try {
           for (const [i, f] of files.entries()) {
             data.set('image', f)
-            state = await send(data, (n) => show((i + n) / files.length))
+            state = await submit(data, (n) => show((i + n) / files.length))
             set(files.slice(i + 1))
           }
           done(

@@ -10,6 +10,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { places } from '../scene/campus'
 import { api, image, tags } from './api'
 import Upload from './Upload'
+import { managed } from './mode'
+import { Access, Entry, Enroll } from './Access'
 import { db } from '../db'
 import './gallery.css'
 
@@ -89,57 +91,30 @@ function Actions({ p, note = false }: { p: Row; note?: boolean }) {
           举报
         </button>
       )}
-      {own && !note && (
+      {own && !note && p.status !== 'hidden' && (
         <button
           onClick={() => {
             const description = prompt(
               '编辑描述，修改后按当前规则重新审核',
               p.description,
             )
-            if (description !== null) post('edit', { ...key, description })
+            if (description !== null)
+              post('edit', {
+                ...key,
+                description,
+                title: prompt('作品标题', p.title) || p.title,
+              })
           }}
         >
           编辑
         </button>
       )}
-      {(own || me.admin) && (
+      {own && (
         <button
           onClick={() => confirm('确定永久删除？') && post('remove', key)}
         >
           删除
         </button>
-      )}
-      {me.admin && (
-        <>
-          {!note && (
-            <>
-              <button
-                onClick={() => post('moderate', { ...key, action: 'approved' })}
-              >
-                通过
-              </button>
-              <button
-                onClick={() =>
-                  post('moderate', {
-                    ...key,
-                    action: p.status === 'pending' ? 'rejected' : 'featured',
-                  })
-                }
-              >
-                {p.status === 'pending'
-                  ? '退回'
-                  : p.featured
-                    ? '取消精选'
-                    : '精选'}
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => post('moderate', { ...key, action: 'hidden' })}
-          >
-            隐藏
-          </button>
-        </>
       )}
     </div>
   )
@@ -221,7 +196,20 @@ function Notes({
             {p.avatar} {p.name}
           </strong>{' '}
           <small>{new Date(p.time).toLocaleString()}</small>
-          <p>{p.body}</p>
+          <p>
+            {p.recipient && '回复 ' + p.recipient + ' · '}
+            {p.body}
+          </p>
+          {parent && (
+            <button
+              onClick={() => {
+                const body = prompt('回复 ' + p.name)
+                if (body) post('note', { parent: p.id, photo, place, body })
+              }}
+            >
+              回复
+            </button>
+          )}
           <Actions p={p} note />
           {mine ? (
             <button
@@ -431,6 +419,7 @@ function Viewer({
       {p.taken}
       <p>{p.description}</p>
       <small>{p.tags}</small>
+      {p.reason && <p>处理原因 · {p.reason}</p>}
       <Actions p={p} />
       {p.status === 'approved' && <Notes key={p.id} photo={p.id} />}
     </dialog>
@@ -465,11 +454,11 @@ function Rank() {
               ? ['月', '总']
               : kind === '照片'
                 ? ['日', '周', '月', '总']
-                : ['周', '月', '总']
+                : ['日', '周', '月', '总']
         }
       />
       <p>
-        北京时间，周一开始计周。按期内仍有效的获赞数排序，四季按拍摄季节统计。地标另加期内发布数和点评人数。同分按编号升序。
+        北京时间，周一开始计周。按期内仍有效的获赞数排序，四季按拍摄季节统计。地标热度按期内发布数、获赞数和去重互动人数加权。同分按编号升序。
       </p>
       {error}
       {data?.length === 0 && '本期暂无作品'}
@@ -516,15 +505,6 @@ function Rank() {
 function Profile() {
   const { me, post, locate } = useContext(Context)
   const n = me.places.length
-  const achievements = [
-    me.photos > 0,
-    n >= 5,
-    n >= 15,
-    me.night >= 10,
-    me.seasons === 4,
-    me.likes >= 100,
-    n === places.length,
-  ]
   return (
     <section>
       <h2>
@@ -572,63 +552,85 @@ function Profile() {
           退出登录
         </button>
       </form>
-      <div className="cv-row">
-        {[
-          '初识科大',
-          '校园记录者',
-          '校园探索家',
-          '夜景收藏家',
-          '四季见证者',
-          '科大摄影师',
-          '科大旅行家',
-        ].map((s, i) => (
-          <span key={s}>
-            {achievements[i] ? '🌟' : '○'} {s}
-          </span>
-        ))}
-      </div>
-      <div className="cv-row">
-        {me.places.map((id: string) => (
-          <button key={id} onClick={() => locate(id)}>
-            ✦ {nameOf(id)}
-          </button>
-        ))}
-      </div>
+      {managed && !me.isolated && <Enroll />}
     </section>
   )
 }
-function Reports() {
-  const { version, post } = useContext(Context)
-  const { data, error } = useData('reports', version)
-  return (
-    <>
-      {error}
-      {data?.map((e: Row) => (
-        <section key={e.id}>
-          {e.photo && <img width="160" src={image(e.photo)} alt={e.title} />}
-          <p>
-            {e.body || e.title} · 举报原因 {e.reason}
-          </p>
-          {['hidden', 'approved', 'dismiss', 'remove'].map((action, i) => (
-            <button
-              key={action}
-              onClick={() => {
-                if (i !== 3 || confirm('永久删除？'))
-                  post(i === 3 ? 'remove' : 'moderate', {
-                    photo: e.photo,
-                    note: e.note,
-                    report: e.id,
-                    action,
-                  })
-              }}
-            >
-              {['隐藏', '恢复', '结案', '删除'][i]}
-            </button>
-          ))}
-        </section>
-      ))}
-    </>
+function Personal({ tab }: { tab: string }) {
+  const { me, version, post, locate, open } = useContext(Context)
+  const [page, turn] = useState(0)
+  const { data } = useData(
+    tab === '消息通知' ? 'messages?offset=' + page * 50 : '',
+    version,
   )
+  if (!me.id) return null
+  if (tab === '消息通知')
+    return (
+      <section>
+        <button onClick={() => post('read', {})}>全部已读 · {me.unread}</button>
+        {data?.map((m: Row) => (
+          <p key={m.id}>
+            {m.seen ? '' : '🔔 '}
+            {m.body} · {new Date(m.created).toLocaleString()}{' '}
+            {m.photo && (
+              <button
+                onClick={() =>
+                  api('photos?id=' + m.photo).then(
+                    (d) => d.items[0] && open(d.items[0]),
+                  )
+                }
+              >
+                作品
+              </button>
+            )}
+          </p>
+        ))}
+        <Pages page={page} turn={turn} more={data?.length === 50} />
+      </section>
+    )
+  if (tab === '我的成就')
+    return (
+      <div className="cv-row">
+        {me.badges.map((b: Row) => (
+          <article key={b.name} className="cv-badge">
+            <b>
+              {b.date ? '🏅' : '○'} {b.name}
+            </b>
+            <p>
+              当前 {b.value} / {b.need}
+            </p>
+            <progress value={b.value} max={b.need} />
+            <small>
+              {b.date
+                ? '首次获得 ' + new Date(b.date).toLocaleDateString()
+                : '还未获得'}
+            </small>
+          </article>
+        ))}
+      </div>
+    )
+  if (tab === '我的足迹')
+    return (
+      <section>
+        <h3>探索进度 {Math.round((100 * me.places.length) / me.total)}%</h3>
+        <div className="cv-row">
+          {places.map((p) => {
+            const f = me.footprints.find((a: Row) => a.place === p.id)
+            return (
+              <button
+                key={p.id}
+                aria-pressed={!!f}
+                onClick={() => locate(p.id)}
+              >
+                {f ? '✦ ' : '○ '}
+                {p.name} {f && new Date(f.first).toLocaleDateString()}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+    )
+  return null
 }
 
 export default function Gallery({
@@ -648,7 +650,14 @@ export default function Gallery({
 }) {
   const navigate = useNavigate()
   const [tab, choose] = useState(
-    initial || (place ? '地标介绍' : account ? '我的作品' : '推荐'),
+    initial ||
+      (managed && account
+        ? '推荐'
+        : place
+          ? '地标介绍'
+          : account
+            ? '我的作品'
+            : '推荐'),
   )
   const [page, turn] = useState(0),
     [sort, order] = useState('推荐'),
@@ -665,9 +674,11 @@ export default function Gallery({
     const update = () => {
       if (!document.hidden) renew()
     }
+    window.addEventListener('cv-session', update)
     window.addEventListener('focus', update)
     const timer = setInterval(update, 30000)
     return () => {
+      window.removeEventListener('cv-session', update)
       clearInterval(timer)
       window.removeEventListener('focus', update)
     }
@@ -692,12 +703,20 @@ export default function Gallery({
       {
         我的作品: 'mine',
         我的点赞: 'liked',
-        审核: 'review',
+
         精选: 'featured',
       } as Row
     )[tab] || ''
   const intro = tab === '地标介绍'
-  const list = !['校园点评', '我的评论', '排行榜', '举报处理'].includes(tab)
+  const list = ![
+    '校园点评',
+    '我的评论',
+    '排行榜',
+    '我的足迹',
+    '我的成就',
+    '消息通知',
+    '账户设置',
+  ].includes(tab)
   const { data, error: problem } = useData(
     list
       ? 'photos?' +
@@ -730,6 +749,7 @@ export default function Gallery({
   async function post(path: string, body: Row) {
     if (pending.current) return false
     if (!me.id && path !== 'auth') {
+      if (managed) window.dispatchEvent(new Event('cv-login'))
       say('请先登录')
       return false
     }
@@ -737,7 +757,10 @@ export default function Gallery({
     try {
       const result = await api(path, body)
       if (['remove', 'moderate', 'edit', 'logout'].includes(path)) open(null)
-      if (path === 'logout') select('推荐')
+      if (path === 'logout') {
+        select('推荐')
+        window.dispatchEvent(new Event('cv-session'))
+      }
       if (path === 'auth' && account && !upload) select('我的作品')
       say(
         path === 'report'
@@ -751,6 +774,8 @@ export default function Gallery({
       renew()
       return true
     } catch (e) {
+      if (managed && String(e).includes('登录'))
+        window.dispatchEvent(new Event('cv-login'))
       say(String(e))
       renew()
       return false
@@ -791,7 +816,18 @@ export default function Gallery({
           <>
             <div className="eyebrow">CAMPUSVERSE · 校园相册</div>
             <h1>{account ? '个人中心' : '科大光影'}</h1>
-            {account && me.id && <Profile />}
+            {managed && <Entry />}
+            {me.id && managed && (
+              <p>
+                {me.avatar} {me.name} · 发布 {me.photos} 张 · {me.likes} 赞 ·{' '}
+                {me.places.length} 处足迹 · {me.unread} 条未读消息 ·{' '}
+                {me.badges.filter((x: Row) => x.date).length} 枚徽章 · 注册于{' '}
+                {new Date(me.created_at).toLocaleDateString()}
+              </p>
+            )}
+            {me.id && ((account && !managed) || tab === '账户设置') && (
+              <Profile />
+            )}
           </>
         )}
         <Tabs
@@ -808,20 +844,43 @@ export default function Gallery({
                   '精选',
                   '排行榜',
                   ...(me.id ? ['我的作品', '我的点赞', '我的评论'] : []),
-                  ...(me.admin ? ['审核', '举报处理'] : []),
+                  ...(me.id && managed
+                    ? ['我的足迹', '我的成就', '消息通知', '账户设置']
+                    : []),
                 ]
           }
           value={tab}
           set={select}
         />
         {intro && children}
+        {author && data?.author && (
+          <article className="cv-case">
+            <h2>
+              {data.author.avatar} {data.author.nickname}
+            </h2>
+            <p>{data.author.bio}</p>
+            <small>
+              {data.total} 张公开作品 · {data.totalLikes} 赞
+            </small>
+          </article>
+        )}
         <div role="status">{error || problem || msg}</div>
         {active && (
           <Viewer initial={active} items={items} close={() => open(null)} />
         )}
         {!intro && !me.id && !error && (
           <>
-            {me.email ? (
+            {managed ? (
+              account ? (
+                <Access done={renew} />
+              ) : (
+                <button
+                  onClick={() => window.dispatchEvent(new Event('cv-login'))}
+                >
+                  登录或注册
+                </button>
+              )
+            ) : me.email ? (
               <Link to="/account">邮箱登录</Link>
             ) : (
               <details open={account || upload}>
@@ -871,6 +930,8 @@ export default function Gallery({
                 className="cv-primary"
                 onClick={() => {
                   if (intro) choose('光影相册')
+                  if (managed && !me.id)
+                    window.dispatchEvent(new Event('cv-login'))
                   toggle(!upload)
                 }}
               >
@@ -1009,7 +1070,7 @@ export default function Gallery({
         {tab === '排行榜' && <Rank />}
         {tab === '校园点评' && <Notes place={place} />}
         {tab === '我的评论' && <Notes mine />}
-        {tab === '举报处理' && <Reports />}
+        {managed && me.id && <Personal tab={tab} />}
       </div>
     </Context.Provider>
   )

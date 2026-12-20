@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.mjs",
+    "start:community": "node --env-file-if-exists=.env server/community.mjs",
+    "test:flow": "node tests/flow.mjs",
+    "test:browser": "node tests/community-browser.mjs",
     "test:community": "node tests/community.mjs",
     "models": "node scripts/landmarks.mjs",
     "test": "node tests/layout.mjs && node tests/landmarks.mjs && node tests/lighting.mjs && node tests/mapCamera.mjs && node tests/live.mjs",
@@ -16,6 +19,7 @@
     "lan": "node server/start.mjs --lan"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.4.0",
     "@supabase/supabase-js": "^2.89.0",
@@ -23,6 +27,7 @@
     "express-rate-limit": "^8.7.6",
     "lucide-react": "^0.562.0",
     "multer": "^2.5.0",
+    "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.10.1",
@@ -37,6 +42,8 @@
     "@types/three": "^0.182.0",
     "@vitejs/plugin-react": "^5.1.2",
     "meshoptimizer": "0.22.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "typescript": "~5.9.3",
     "vite": "^7.2.7"
   }
