@@ -2,6 +2,8 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, MapPin, ArrowUpRight, Trophy, UserRound } from 'lucide-react'
 import { places } from '../scene/campus'
+import CatAlbumLink from '../cats/CatAlbumLink'
+import { gallerySite } from './mode'
 import './gallery.css'
 import './preview.css'
 
@@ -55,7 +57,13 @@ export default function Preview({
       ))}
     </div>
   )
-  const invite = (title: string, copy: string, action: string) => (
+  const invite = (title: string, copy: string, action: string) => gallerySite ? (
+    <div className="cv-invite">
+      <a href={`${gallerySite}/#/${account ? 'account' : place ? `map?place=${place}` : 'photos'}`}>
+        前往校园相册 · {action} ↗
+      </a>
+    </div>
+  ) : (
     <div className="cv-invite">
       {account ? <UserRound /> : place && tab === 2 ? <MapPin /> : <Camera />}
       <h3>{title}</h3>
@@ -115,6 +123,7 @@ export default function Preview({
         </>
       ) : (
         <>
+          <CatAlbumLink/>
           <p>四季取景 · 来自 3D 校园的六张风景照。选一张，到地图里找同款机位。</p>
           <button
             className="cv-primary"

@@ -10,6 +10,7 @@
     "test:browser": "node tests/community-browser.mjs",
     "test:seasons": "node tests/seasons-browser.mjs",
     "test:food": "node tests/food-browser.mjs",
+    "test:cats": "node tests/cats-browser.mjs",
     "test:community": "node tests/community.mjs",
     "models": "node scripts/landmarks.mjs",
     "test": "node tests/layout.mjs && node tests/seasons.mjs && node tests/food.mjs && node tests/landmarks.mjs && node tests/lighting.mjs && node tests/mapCamera.mjs && node tests/live.mjs",

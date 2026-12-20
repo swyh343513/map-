@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { places } from '../scene/campus'
-import { tags, send } from './api'
+import { catTag, tags, send } from './api'
 function Preview({ file }: { file: File }) {
   const [src, set] = useState('')
   useEffect(() => {
@@ -16,11 +16,16 @@ export default function Upload({
   place,
   done,
   submit = send,
+  cats,
+  onBusy,
 }: {
   place: string
   submit?: typeof send
+  cats?: 'local' | 'community'
+  onBusy?: (busy: boolean) => void
   done: (s: string) => void
 }) {
+  const local = cats === 'local'
   const [files, set] = useState<File[]>([]),
     [msg, say] = useState(''),
     [busy, lock] = useState(false),
@@ -28,6 +33,8 @@ export default function Upload({
   function add(list: FileList | null) {
     if (!list || busy) return
     const batch = Array.from(list)
+    if (cats && batch.some(f => !['image/jpeg','image/png','image/webp'].includes(f.type)))
+      return say('请选择 JPG、PNG 或 WebP 照片')
     if (
       batch.length + files.length > 9 ||
       batch.some((f) => f.size > 15 * 1024 ** 2)
@@ -46,14 +53,18 @@ export default function Upload({
       }}
       onSubmit={async (e) => {
         e.preventDefault()
+        if (busy) return
         const data = new FormData(e.currentTarget)
         const id =
           place || places.find((p) => p.name === data.get('location'))?.id
-        if (!id || !files.length) return say('请从列表选择地标并添加照片')
-        data.set('place', id)
-        data.set('tags', data.getAll('tags').join(' '))
+        if (!files.length) return say('请先添加照片')
+        if (!id && (!local || data.get('location'))) return say('请从列表选择地标')
+        if (!String(data.get('title') ?? '').trim()) return say('请填写照片标题')
+        data.set('place', id ?? '')
+        data.set('tags', cats ? catTag : data.getAll('tags').join(' '))
         lock(true)
-        say('上传并处理图片中…')
+        onBusy?.(true)
+        say(local ? '正在保存到本机…' : '上传并处理图片中…')
         let state = ''
         try {
           for (const [i, f] of files.entries()) {
@@ -62,13 +73,15 @@ export default function Upload({
             set(files.slice(i + 1))
           }
           done(
+            local ? `已保存 ${files.length} 张照片，仅当前浏览器可见。` :
             '照片上传成功，感谢你记录科大的美好瞬间！' +
               (state === 'pending' ? ' 正在等待审核。' : ''),
           )
         } catch (err) {
-          say(String(err) + '，已成功的照片无需重传')
+          say((err instanceof Error ? err.message : String(err)) + '，已成功的照片无需重传')
         } finally {
           lock(false)
+          onBusy?.(false)
           show(0)
         }
       }}
@@ -79,8 +92,8 @@ export default function Upload({
             <input
               name="location"
               list="cv-places"
-              required
-              placeholder="搜索并选择地标"
+              required={!local}
+              placeholder={local ? '拍摄地标（选填）' : '搜索并选择地标'}
             />
             <datalist id="cv-places">
               {places.map((p) => (
@@ -90,11 +103,11 @@ export default function Upload({
           </>
         )}
         <label>
-          选择或拖入照片 · 最多9张
+          选择或拖入照片 · 最多9张{cats && '，每张限 15 MB'}
           <input
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,.heic,.heif"
+            accept={cats ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,.heic,.heif'}
             onChange={(e) => {
               add(e.target.files)
               e.target.value = ''
@@ -136,7 +149,7 @@ export default function Upload({
             </button>
           </div>
         ))}
-        <input name="title" placeholder="作品标题" maxLength={60} required />
+        <input name="title" placeholder={cats ? '猫咪昵称或照片标题' : '作品标题'} maxLength={60} required />
         <textarea
           name="description"
           placeholder="说说这张照片的故事"
@@ -146,19 +159,19 @@ export default function Upload({
           拍摄日期（选填）
           <input type="date" name="taken" />
         </label>
-        <div className="cv-row">
+        {!cats && <div className="cv-row">
           {tags.map((t) => (
             <label key={t}>
               <input type="checkbox" value={t} name="tags" />
               {t}
             </label>
           ))}
-        </div>
-        <label>
+        </div>}
+        {!local && <label>
           <input required type="checkbox" name="rights" value="yes" />
           我拥有发布权，已确认人物肖像和隐私授权
-        </label>
-        <button className="cv-primary">提交 {files.length} 张照片</button>
+        </label>}
+        <button className="cv-primary" disabled={busy}>{local ? '保存到本机' : '提交'} {files.length} 张照片</button>
       </fieldset>
       {busy && <progress value={progress} max={1} />}
       <div role="status">{msg}</div>

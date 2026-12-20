@@ -22,10 +22,8 @@ export async function api(path: string, body?: unknown) {
 }
 export const image = (id: string, large = false) =>
   '/api/image/' + id + (large ? '?large=1' : '')
-export const tags =
-  '校园风光 日出 日落 夜景 春日 夏日 秋日 冬日 雨天 樱花 桃花 毕业季 校园生活 青春记忆'.split(
-    ' ',
-  )
+export const catTag = '校园猫咪'
+export const tags = `校园风光 日出 日落 夜景 春日 夏日 秋日 冬日 雨天 樱花 桃花 毕业季 校园生活 青春记忆 ${catTag}`.split(' ')
 export function send(data: FormData, progress: (fraction: number) => void) {
   if (currentGuest()) return Promise.reject(Error('游客照片仅限本页'))
   return new Promise<string>((resolve, reject) => {
@@ -37,7 +35,7 @@ export function send(data: FormData, progress: (fraction: number) => void) {
       if (e.lengthComputable) progress(e.loaded / e.total)
     }
     xhr.onload = () =>
-      xhr.status === 200
+      xhr.status === 200 && xhr.response?.status
         ? resolve(xhr.response.status)
         : reject(Error(xhr.response?.error || '上传失败'))
     xhr.onerror = xhr.ontimeout = () => reject(Error('网络中断，请重试'))

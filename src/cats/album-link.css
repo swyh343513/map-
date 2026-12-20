@@ -1,0 +1,10 @@
+.cv .cat-album-link{display:flex;align-items:center;gap:14px;margin:16px 0;padding:15px 20px;background:#ffe8ce;color:#744335;border-radius:15px;font-size:13px;line-height:1.5}
+.cat-album-link img{width:65px;aspect-ratio:1;object-fit:cover;border:3px solid white;box-shadow:0 3px 6px #64391820;transform:rotate(-7deg)}
+.cat-album-link img+img{transform:rotate(7deg);margin:0 6px 0 -29px}
+.cat-album-link b{font:22px var(--play);display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.cat-album-link>svg{margin-left:auto;flex:none}
+.cv .cat-album-link:hover{background:#ffddb9}
+@media(max-width:550px){
+  .cv .cat-album-link{padding:12px;gap:9px;font-size:12px}
+  .cat-album-link img{width:46px}.cat-album-link img+img{display:none}
+}

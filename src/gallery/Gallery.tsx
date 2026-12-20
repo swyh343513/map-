@@ -15,6 +15,7 @@ import Upload from './Upload'
 import { managed } from './mode'
 import { Access, Enroll } from './Access'
 import { db } from '../db'
+import CatAlbumLink from '../cats/CatAlbumLink'
 import './gallery.css'
 
 const CampusFilm=lazy(()=>import('./CampusFilm'))
@@ -826,7 +827,7 @@ export default function Gallery({
           <>
             <div className="eyebrow">CAMPUSVERSE · 校园相册</div>
             <h1>{account ? '个人中心' : '科大光影'}</h1>
-            {!account && <FilmPreview/>}
+            {!account && <><FilmPreview/><CatAlbumLink/></>}
             {me.id && managed && (
               <p>
                 {me.avatar} {me.name} · 发布 {me.photos} 张 · {me.likes} 赞 ·{' '}

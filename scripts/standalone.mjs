@@ -23,7 +23,7 @@ const {output}=await build({
       return code
     },
   }],
-  build:{write:false,cssCodeSplit:false,modulePreload:false,rollupOptions:{output:{inlineDynamicImports:true}}},
+  build:{write:false,assetsInlineLimit:file=>file.endsWith('.webp')?true:undefined,cssCodeSplit:false,modulePreload:false,rollupOptions:{output:{inlineDynamicImports:true}}},
 })
 if(resources.size)throw new Error('Missing embedded asset references: '+[...resources.keys()])
 const entry=output.find(f=>f.type==='chunk'&&f.isEntry)

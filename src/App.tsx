@@ -12,6 +12,7 @@ import MapPage from './scene/MapPage'
 
 const FoodPage=lazy(()=>import('./food/FoodPage'))
 import Gallery from './gallery/Album'
+const CatPage=lazy(()=>import('./cats/CatPage'))
 const navigation = [
   { to: '/map', label: '校园地图', icon: Map, description: '漫游校园，发现每一处风景' },
   { to: '/photos', label: '校园相册', icon: Camera, description: '收藏校园里的闪光瞬间' },
@@ -24,18 +25,6 @@ function Header() {
   const guest=useGuest()
   const [open, setOpen] = useState(false)
   return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Mountain size={22}/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Entry/>{guest?<Link className="profile" aria-label="游客个人中心" to="/account">{guest.avatar} 个人中心</Link>:<><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></>}</header>
-}
-
-type RecordItem = { id: string; title: string; description: string | null; created_at: string; image_path?: string | null }
-function Collection({ title, table, description }: { title: string; table: string; description: string }) {
-  const [items, setItems] = useState<RecordItem[]>([])
-  const [status, setStatus] = useState(db ? '正在加载…' : '校园猫咪档案正在整理中，欢迎先去地图逛逛。')
-  useEffect(() => {
-    let active = true
-    if (db) db.from(table).select('*').order('created_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!active) return; if (error) setStatus(`加载失败：${error.message}`); else { const records = (data ?? []) as unknown as RecordItem[]; setItems(records); setStatus(records.length ? '' : '这里还没有内容。') } })
-    return () => { active = false }
-  }, [table])
-  return <main className="inner cat-book"><div className="cat-head"><img alt="" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`}/><div className="eyebrow">PAW PRINTS / 科大猫咪档案</div><h1>{title}</h1><p className="intro">{description}</p></div>{status && <div className="empty">{status}</div>}<div className="list">{items.map(item => <article key={item.id}>{table === 'photos' && item.image_path && db && <img className="photo-image" src={db.storage.from('campus-photos').getPublicUrl(item.image_path).data.publicUrl} alt={item.title}/>}<h2>{item.title}</h2><p>{item.description}</p><small>{new Date(item.created_at).toLocaleDateString('zh-CN')}</small></article>)}</div></main>
 }
 
 function Photos(){return <Suspense><Gallery/></Suspense>}
@@ -146,7 +135,7 @@ function GlobalMusicPlayer(){
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
  </div>
 }
-function Site() { return <SeasonProvider><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home navigation={navigation}/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></SeasonProvider> }
+function Site() { return <SeasonProvider><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home navigation={navigation}/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Suspense fallback={<main className="inner">正在打开猫咪相册…</main>}><CatPage/></Suspense>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></SeasonProvider> }
 const Review=lazy(()=>import('./gallery/Review'))
 export default function App(){
  const guest=useGuestMode()
