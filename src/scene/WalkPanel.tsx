@@ -6,7 +6,7 @@ import {outfitStyles,outfits,palette,outfitColor,actions,stamps,stampRadius,dist
 import type {PhotoCapture} from './CampusScene'
 import './walk.css'
 import { defaults } from './mapSettings'
-import { nearbyFood } from '../food/food'
+import { filterFood, matchedDish, nearbyFood } from '../food/food'
 import { SeasonPicker } from '../Season'
 
 const StudentPreview=lazy(()=>import('./StudentPreview'))
@@ -216,6 +216,8 @@ function Activities({room,close}:{room:WalkSession;close:()=>void}){
   const me=usePosition(room)
   const [tab,select]=useState<'play'|'stamps'|'friends'|'food'>('play')
   const [removing,setRemoving]=useState('')
+  const [foodQuery,setFoodQuery]=useState('')
+  const food = tab==='food' ? filterFood(nearbyFood(me,defaults),'全部',foodQuery) : []
   const seated=me.seat!=null
   return <section className="walk-chat walk-life">
     <header>校园生活<button aria-label="关闭校园生活" onClick={close}><X size={16}/></button></header>
@@ -226,17 +228,21 @@ function Activities({room,close}:{room:WalkSession;close:()=>void}){
       <button aria-pressed={tab==='food'} onClick={()=>select('food')}>美食</button>
     </div>
     {tab==='food'&&<>
-      <p>按人物与地标的地图距离排序。小吃街和南园食府只指引到附近集合点。</p>
-      {nearbyFood(me,defaults).map(spot=>
-        <div className="life-row walk-food" key={spot.id}>
-          <span>{spot.name} · {spot.dishes[0]}
-            <small>{spot.approximate?`集合点 · ${spot.place.name}`:spot.location}</small>
+      <input className="walk-food-search" type="search" aria-label="搜索附近美食" placeholder="搜菜名、店名或地点"
+        value={foodQuery} onChange={e=>setFoodQuery(e.target.value)}/>
+      <p>{food.length ? `${food.length} 处推荐，按距离排序。店铺和街区指引到集合点。` : '没有找到美食，换个关键词试试。'}</p>
+      {food.map(spot=>{
+        const dish = matchedDish(spot,foodQuery)
+        return <div className="life-row walk-food" key={spot.id}>
+          <span>{spot.name} · {dish ?? spot.dishes.slice(0,2).join('、')}
+            <small>{[spot.location,dish && spot.notes?.[dish],spot.brandMenu && '点单参考'].filter(Boolean).join(' · ')}</small>
+            {spot.approximate && <small>集合点 · {spot.place.name}</small>}
           </span>
           <button onClick={()=>{room.guide(spot.target);close()}}>
             指引 · {Math.ceil(distance(me,spot.target))} 格
           </button>
         </div>
-      )}
+      })}
     </>}
     {tab==='play'&&<>
       <div className="life-row"><span>校园季节</span><SeasonPicker/></div>

@@ -18,34 +18,39 @@
 .food-location button{background:var(--green);color:white}
 .food-location button:hover{background:#184d3c}
 .food-filters{justify-content:space-between;flex-wrap:wrap;margin:26px 0 22px;color:#52695c;font-size:14px}
-.food-filters button,.food-filters label{background:white;border:1px solid var(--line);border-radius:24px;height:42px;padding:0 18px}
+.food-filters>div{flex-wrap:wrap}
+.food-filters button,.food-filters label{background:white;border:1px solid var(--line);border-radius:24px;height:42px;padding:0 15px;white-space:nowrap}
 .food-filters label{width:min(295px,100%);justify-content:flex-start}
 .food-filters input{min-width:0;flex:1;outline:none}
 .food-filters button:hover,.food-save:hover{background:#ecf4ec}
 .food-filters button[aria-pressed=true]{border-color:var(--green);color:white;background:var(--green)}
 .food-choice{background:#e2f0e1;border-radius:13px;padding:14px 20px;flex-wrap:wrap;margin-bottom:16px;font-size:14px}
 .food-choice span{margin-right:auto}.food-choice :is(a,button){color:var(--green);font-weight:600;padding:5px}
+.food-choice small{display:block;margin-top:4px;color:#456555}
 .food-summary{justify-content:space-between;flex-wrap:wrap;margin-bottom:15px}
 .food-summary h2{font-size:18px;margin:0}.food-summary span,.food-source{color:#5c7266;font-size:12px;line-height:1.8}
-.food-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.food-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .food-card,.food-empty{background:#fff;border-radius:20px;padding:21px;border:1px solid #e4ece4;box-shadow:0 5px 18px #1d443509}
 .food-card h3{font-size:18px;margin:0 0 2px}
 .food-card small{font-size:12px;color:#627668}
-.food-symbol{display:grid;place-items:center;border-radius:15px;width:48px;height:48px;background:#e6f3e9;color:#398164}
-.food-card[data-street=true] .food-symbol{color:#b65924;background:#ffecd4}
-.food-save{margin-left:auto;width:38px;height:38px;color:#7a9181!important}
+.food-symbol{flex:none;align-items:center;justify-content:center;width:48px;height:48px}
+.food-save{margin-left:auto;flex:none;width:38px;height:38px;color:#7a9181!important}
 .food-save[aria-pressed=true]{color:#d55b44!important;background:#fff0eb}
 .food-card ul{padding:0;list-style:none;margin:18px 0;display:flex;gap:6px;flex-wrap:wrap}
-.food-card li{font-size:12px;padding:5px 8px;border-radius:7px;background:#f5f6ee;color:#4c6051}
-.food-actions{border-top:1px dashed var(--line);padding-top:13px;justify-content:space-between;flex-wrap:wrap;font-size:12px}
+.food-card li button{font-size:13px;padding:7px 9px;border-radius:8px;background:#f5f6ee;color:#4c6051;transition:none}
+.food-card li button:hover{background:#e8efe4}
+.food-card li button[aria-pressed=true]{background:var(--ink);color:white}
+.food-note{margin:-7px 0 14px}
+.food-actions{margin-top:auto;border-top:1px dashed var(--line);padding-top:13px;justify-content:space-between;flex-wrap:wrap;font-size:12px}
 .food-actions a,.food-actions button{font-weight:600;color:var(--green);min-height:35px;gap:4px}
 .food-actions button{background:#fff2c9;color:#744410;padding:0 10px;border-radius:10px}
 .food-actions a:hover,.food-source a{text-decoration:underline}.food-actions button:hover{background:#ffe38f}
 .food-keyword{margin-top:12px;line-height:1.8;font-size:13px}.food-keyword strong{display:block;user-select:all}
 .food-empty{font-size:14px;text-align:center;line-height:2}.food-empty button{color:var(--green);font-weight:600;padding:6px 10px}
-.food-source{margin:24px 0 0}.food-source a{color:var(--green)}
+.food-source{margin:24px 0 0}.food-source summary{cursor:pointer;color:var(--green)}.food-source a{color:var(--green);margin-right:16px}
 @media(max-width:1060px){.food-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:800px){.food-filters label{width:100%}.food-art{right:0}.food-hero{padding-inline:4%}}
+@media(max-width:1050px){.food-filters label{width:100%}}
+@media(max-width:800px){.food-art{right:0}.food-hero{padding-inline:4%}}
 @media(max-width:680px){
   .food-page{width:92%;margin-top:16px}
   .food-grid{grid-template-columns:1fr;gap:12px}
@@ -54,7 +59,8 @@
   .food-hero .eyebrow{font-size:10px;letter-spacing:1px}
   .food-art{width:min(41%,170px);top:31%;right:1%}
   .food-location{gap:7px;font-size:13px}.food-location label{flex:1;min-width:0}.food-location label,.food-location button{padding:0 10px;height:42px}
-  .food-filters{margin:16px 0;gap:12px}.food-filters>div{gap:5px;width:100%}
+  .food-filters{margin:16px 0;gap:12px}.food-filters>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+  .food-filters button:last-child{grid-column:span 2}
   .food-filters button{font-size:13px;flex:auto;padding:0 5px;height:38px;gap:4px}
   .food-filters input{font-size:16px}.food-filters input::placeholder{font-size:14px}
   .food-card{padding:16px}.food-card ul{margin:14px 0}.food-summary{gap:4px;margin-bottom:10px}
@@ -65,10 +71,12 @@
 .food-page .food-hero h1{font:clamp(40px,5.2vw,66px)/1.1 var(--play);color:#733615;letter-spacing:2px}
 .food-page .food-card h3{font:23px var(--song);letter-spacing:1px}
 .food-grid{counter-reset:menu}
-.food-page .food-card{counter-increment:menu;border-radius:5px 5px 16px 16px;border-top:4px solid #77a386}
-.food-page .food-card[data-street=true]{border-top-color:#dc8d4a}
-.food-page .food-symbol{background:none;color:#39785a;border:1px solid #8dbba5;border-radius:50%;display:flex;flex-direction:column;gap:2px}
+.food-page .food-card{--accent:#77a386;--ink:#31684d;display:flex;flex-direction:column;counter-increment:menu;border-radius:5px 5px 16px 16px;border-top:4px solid var(--accent)}
+.food-card[data-type="小吃街"]{--accent:#dc8d4a;--ink:#a14c24}
+.food-card[data-type="快餐"]{--accent:#cea149;--ink:#815608}
+.food-card[data-type="聚餐"]{--accent:#cd7761;--ink:#a53e31}
+.food-card[data-type="甜品茶饮"]{--accent:#c78da8;--ink:#90486d}
+.food-page .food-symbol{color:var(--ink);border:1px solid var(--accent);border-radius:50%;display:flex;flex-direction:column;gap:2px}
 .food-page .food-symbol svg{width:18px;height:18px}
 .food-page .food-symbol::after{content:counter(menu,decimal-leading-zero);font:11px/1 monospace;letter-spacing:.1em}
-.food-page .food-card[data-street=true] .food-symbol{color:#a14c24;border-color:#dda374}
 @media(max-width:680px){.food-page .food-hero h1{font-size:clamp(25px,7.7vw,38px);letter-spacing:0}.food-page .food-card h3{font-size:21px}}
