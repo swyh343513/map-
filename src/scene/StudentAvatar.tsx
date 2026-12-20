@@ -2,7 +2,7 @@ import {useEffect,useMemo,type RefObject} from 'react'
 import {defaultAvatar,hairTones,skinTones,validAvatar} from './avatarProfile'
 import {
   BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, Float32BufferAttribute,
-  Group, MeshStandardMaterial, SRGBColorSpace, Vector3,
+  Group, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Vector3,
 } from 'three'
 import { outfits,outfitColor } from './walk'
 
@@ -162,6 +162,16 @@ function hairstyle(cap:boolean,brown:string,cut:number) {
   const p=new Part()
   const dark='#'+new Color(brown).multiplyScalar(.45).getHexString()
   const light='#'+new Color(brown).multiplyScalar(1.6).getHexString()
+  if(cut===3){
+    const root=cap?1485:1535
+    p.oval(dark,[0,root,157],[64,55,55])
+    p.oval('#4171b7',[0,root+4,193],[58,52,29])
+    for(const s of sides){
+      p.strand(brown,[[0,root,207],[s*32,root+3,256],[s*40,1350,287],[s*16+22,1180,282]],46,2,16)
+      p.strand(light,[[s*11,root+19,218],[s*54,1446,283],[s*26+19,1258,304]],16,1,14)
+      p.strand(dark,[[s*117,1440,-69],[s*132,1383,-74],[s*118,1303,-93]],14,1)
+    }
+  }
   if(cut===2){
     p.profile(dark,[[1080,80,18,153],[1130,148,53,141],[1260,160,70,118],[1460,149,103,65]])
     for(const s of sides) {
@@ -229,71 +239,49 @@ function headwear(style:number, color:string) {
   return p.finish()
 }
 
-const silk='#fff0ce',thread='#f6d499',jade='#89dac3'
+const white='#f7fbff'
 
-function cloud(p:Part,x:number,y:number,z:number,s:number){
-  p.strand(thread,[[x-59*s,y,z],[x-26*s,y+5,z],[x-18*s,y+22,z],[x,y+26,z],
-    [x+10*s,y+43,z],[x+32*s,y+40,z],[x+39*s,y+23,z],[x+54*s,y+17,z],
-    [x+51*s,y,z],[x+17*s,y,z],[x+9*s,y+12,z],[x+23*s,y+15,z]],4,2,32)
-}
-
-function pendant(p:Part,x:number,y:number,z:number){
-  p.strand(thread,[[x,y+46,z],[x,y+15,z]],4)
-  p.oval(jade,[x,y,z],[22,22,10])
-  p.oval(ink,[x,y,z+Math.sign(z)*9],[8,8,3])
-  p.oval(gold,[x,y-23,z],[8,7,8])
-  for(const s of [-1,0,1])p.strand('#cd4331',[[x,y-28,z],[x+s*10,y-83,z]],5,3)
-}
-
-function silkJacket(color:string,style:number){
+function campusTop(color:string,style:number){
   const p=new Part()
-  const cross=style===4,clouds=style===5
-  const base=cross?silk:color
-  p.profile(base,[[618,1,1],[620,202,134],[697,195,126],[814,175,111],
-    [966,190,127],[1060,208,127],[1120,218,109],[1160,189,91],[1192,87,71],[1194,60,59]],32)
-  p.profile(cross?color:ink,[[620,204,136],[649,201,134]])
-  p.profile(thread,[[645,202,135],[651,201,134]])
-  if(cross){
-    p.profile(color,[[1150,92,89],[1210,88,78],[1214,60,57]])
-    const inner:Point[]=[[73,1197,-55],[43,1128,-108],[0,1055,-126]]
-    const outer:Point[]=[[-73,1197,-55],[-44,1128,-108],[0,1055,-132],[95,908,-104],[144,851,-70],[158,820,-32]]
-    for(const edge of [inner,outer]){
-      p.strand(color,edge,18,18,16)
-      p.strand(thread,edge.map(([x,y,z])=>[x,y,z-18]),3,3,16)
-    }
+  const dark='#'+new Color(color).multiplyScalar(.56).getHexString()
+  p.profile(color,[[687,148,96],[702,170,110],[753,187,122],[840,179,115],
+    [1000,195,125],[1080,211,121],[1127,212,97],[1160,182,84],[1193,88,73],[1195,65,60]],32)
+  p.profile(dark,[[685,151,104],[695,170,112],[730,179,119]])
+  if(style===3){
+    // A white yoke and a standing zip collar on the campus track jacket.
+    p.profile(white,[[971,198,130],[1000,201,130],[1080,217,127],[1127,218,102],[1160,187,90],[1196,89,76]],32)
+    p.profile(white,[[943,195,128],[955,196,128]],32)
+    p.profile(color,[[1162,111,96],[1219,94,80],[1223,66,62]])
+    p.profile(white,[[1204,102,88],[1212,100,86]])
+    p.strand(ink,[[0,692,-114],[0,750,-123],[0,854,-116],[0,1000,-131],[0,1080,-129],[0,1175,-97],[0,1220,-83]],5,5,24)
+    p.oval('#aebcd0',[0,1143,-115],[8,18,5])
+    for(const s of sides)p.strand(white,[[s*80,774,-109],[s*142,857,-74]],6)
+    p.oval(color,[84,1051,-119],[29,29,6])
+    p.oval(white,[84,1051,-124],[21,21,3])
+    p.strand(color,[[69,1057,-128],[84,1045,-129],[99,1057,-128]],4)
+  }else if(style===4){
+    // Layer the hood behind the neck, with a pouch and drawstrings in front.
+    p.oval(dark,[0,1160,73],[169,73,94],28)
+    p.oval(color,[0,1142,95],[158,87,93],28)
+    p.profile(color,[[782,107,13,-109],[799,130,22,-102],[857,90,28,-104],[913,74,20,-111],[918,1,1,-117]])
     for(const s of sides){
-      const z=132*s
-      p.strand(color,[[-89,864,z],[-70,932,z],[-79,1010,z]],3)
-      for(const y of [924,971]){
-        p.strand(color,[[-73,y,z],[-46,y+14,z],[-33,y+39,z]],7,0)
-        p.strand(color,[[-73,y,z],[-98,y+15,z],[-115,y+12,z]],6,0)
-      }
+      p.strand(color,[[s*128,1180,69],[s*102,1198,-27],[s*63,1165,-89],[0,1133,-111]],33,18,16)
+      p.strand(white,[[s*52,1151,-119],[s*50,1091,-132],[s*58,1015+s*13,-132]],5)
+      p.oval(ink,[s*58,1016+s*13,-132],[6,13,5])
+      p.strand(dark,[[s*117,807,-122],[s*82,867,-125]],5)
     }
   }else{
-    p.profile(ink,[[1157,106,87],[1229,90,80],[1232,60,57]])
-    p.profile(thread,[[1214,96,84],[1221,95,84]])
-    p.strand(ink,[[0,1220,-85],[0,1154,-95],[0,1060,-126],[0,961,-127],[0,813,-112]],7,7,18)
-    for(const [y,z] of [[1181,-99],[1095,-127],[1009,-134],[923,-128]]){
-      for(const s of sides){
-        p.strand(thread,[[s*6,y,z],[s*36,y+7,z+4],[s*48,y,z+6],[s*36,y-7,z+4],[s*6,y,z]],4)
-      }
-      p.oval(jade,[0,y,z-4],[12,11,9])
+    // Folded shirt collar and a double-knit V neck.
+    p.profile(white,[[1030,1,1,-127],[1110,67,19,-102],[1173,96,48,-54],[1215,73,62,-15],[1218,60,60]])
+    for(const s of sides){
+      p.strand(dark,[[s*96,1178,-67],[s*75,1129,-99],[0,1019,-128]],14)
+      p.strand(white,[[s*96,1178,-81],[s*75,1129,-114],[0,1019,-142]],5)
+      p.profile(white,[[1100,1,1,-126,s*59],[1150,33,12,-110,s*50],[1191,35,20,-75,s*51],[1211,16,13,-57,s*57]])
     }
-    if(clouds){
-      p.profile(silk,[[1050,213,132],[1060,215,132],[1120,224,114],[1160,195,96],[1194,92,76]],32)
-      p.profile(thread,[[1043,212,133],[1054,216,134]],32)
-      for(const s of sides)cloud(p,s*113,966,-117,s)
-    }
+    p.profile(white,[[664,152,104],[690,168,110]])
+    p.profile(white,[[706,175,116],[716,178,118]])
+    p.oval(dark,[0,1117,-123],[5,5,4])
   }
-  p.profile(cross?color:ink,[[777,186,121],[839,183,119]])
-  p.profile(thread,[[824,185,121],[830,185,121]])
-  pendant(p,97,769,-123)
-  // A gold moon over two embroidered clouds on the back.
-  p.oval(thread,[0,987,129],[70,70,5],32)
-  p.oval(base,[-17,1000,134],[55,55,4],32)
-  cloud(p,59,969,141,1)
-  cloud(p,-50,913,137,-1)
-  pendant(p,-89,773,130)
   return p.finish()
 }
 
@@ -313,10 +301,18 @@ function jacket(color:string) {
     p.strand(ink,[[s*36,687,-108],[s*39,762,-115],[s*38,845,-105],
       [s*53,997,-122],[s*65,1081,-115],[s*86,1187,-78]],9,9,18)
     p.strand(cream,[[s*83,805,-105],[s*140,868,-71]],6)
-    p.strand(ink,[[s*126,1035,135],[s*148,1166,44],[s*145,1165,-58],
-      [s*151,1066,-92],[s*155,902,-73],[s*138,820,82]],21,17,22)
   }
   p.strand(cream,[[77,1077,-114],[96,1034,-113],[114,1077,-103]],7)
+  return p.finish()
+}
+
+function backpack(){
+  const p=new Part()
+  for(const s of sides){
+    p.strand(ink,[[s*126,1035,135],[s*148,1166,44],[s*145,1165,-58],
+      [s*151,1066,-98],[s*155,902,-73],[s*138,820,82]],21,17,22)
+    p.strand('#566681',[[s*151,1088,-119],[s*152,1030,-115],[s*153,973,-108]],8)
+  }
   // Backpack with a reinforced base, front pocket and zipper pulls.
   p.strand(ink,[[-46,1101,141],[0,1164,141],[46,1101,141]],12)
   p.profile('#354563',[[726,1,1,157],[733,112,56,157],[756,149,81,157],
@@ -326,35 +322,73 @@ function jacket(color:string) {
     [921,93,31,219],[925,1,1,219]],24)
   p.strand(ink,[[-108,878,238],[0,884,266],[108,878,238]],7)
   p.strand(gold,[[73,884,258],[79,847,267]],7)
-  p.oval(gold,[0,1016,228],[35,34,8])
-  p.strand(ink,[[-17,1026,236],[0,997,236],[17,1026,236]],5)
+  // Water bottle in the side pocket.
+  p.profile('#b3ddda',[[797,31,31,151,151],[959,31,31,151,151],[976,20,20,151,151]])
+  p.profile(white,[[973,22,22,151,151],[997,23,23,151,151],[999,1,1,151,151]])
+  p.profile(ink,[[779,18,20,151,149],[813,40,45,151,149],[896,41,44,151,149]])
   return p.finish()
 }
 
-function upperArm(color:string,traditional:boolean) {
+// A generic campus pass with no names, numbers or user photos.
+function passStrap(){
   const p=new Part()
-  p.profile(traditional?color:cream,[[-282,1,1,8],[-268,44,48,8],[-244,61,67,8],
-    [-219,68,73,8],[-176,66,73,7],[-62,74,83],[0,71,76],[39,57,62],[58,27,36],[61,1,1]])
-  if(traditional)return p.finish()
-  p.profile(color,[[-155,71,78,6],[-134,72,80,4]])
-  p.profile(color,[[-125,73,81,4],[-114,74,81,3]])
-  return p.finish()
-}
-
-function forearm(color:string,skin:string,traditional:boolean) {
-  const p=new Part()
-  if(traditional){
-    p.profile(color,[[-391,54,58,-13],[-384,85,86,-8],[-323,83,85,-2],
-      [-223,68,74,8],[-186,56,61,8],[-161,1,1,8]])
-    p.profile(ink,[[-399,59,65,-13],[-390,88,89,-9],[-349,86,89,-5]])
-    p.profile(thread,[[-358,88,90,-6],[-349,88,90,-5]])
-    p.profile(silk,[[-425,47,51,-23],[-393,64,68,-12]])
-  }else{
-    p.profile(cream,[[-394,46,51,-15],[-362,65,68,-7],[-280,63,69,6],
-    [-221,68,73,8],[-186,56,61,8],[-161,1,1,8]])
-    p.profile(color,[[-428,42,43,-24],[-415,53,56,-21],[-378,58,60,-9]])
-    p.profile(ink,[[-412,55,58,-20],[-402,57,59,-17]])
+  for(const s of sides){
+    p.strand('#254e87',[[s*94,1184,-50],[s*87,1133,-111],[s*53,1030,-145],[0,888,-147]],7)
   }
+  p.oval('#b4c9da',[0,884,-147],[11,18,6])
+  return p.finish()
+}
+
+function studentPrint(card:boolean){
+  const canvas=document.createElement('canvas')
+  canvas.width=512
+  canvas.height=card?320:160
+  const ctx=canvas.getContext('2d')!
+  ctx.fillStyle=card?'#f4fcff':'#203450'
+  ctx.beginPath()
+  ctx.roundRect(0,0,512,canvas.height,28)
+  ctx.fill()
+  ctx.fillStyle=card?'#2562a2':'#fdf4df'
+  ctx.textAlign='center'
+  if(card){
+    ctx.fillRect(0,25,512,76)
+    ctx.fillRect(32,136,112,137)
+    for(const y of [148,198,248])ctx.fillRect(175,y,285,15)
+    ctx.fillStyle='white'
+    ctx.font='bold 54px sans-serif'
+    ctx.fillText('湖南科技大学',256,82)
+  }else{
+    ctx.font='bold 90px sans-serif'
+    ctx.fillText('湖南科大',256,111)
+  }
+  const map=new CanvasTexture(canvas)
+  map.colorSpace=SRGBColorSpace
+  return new MeshStandardMaterial({map,alphaTest:.5})
+}
+
+const passPlane=new PlaneGeometry(112,70), patchPlane=new PlaneGeometry(147,46)
+let passPrint:MeshStandardMaterial|undefined,bagPrint:MeshStandardMaterial|undefined
+
+function upperArm(color:string,style:number) {
+  const p=new Part()
+  const fabric=style===4?color:style>=3?white:cream
+  p.profile(fabric,[[-282,1,1,8],[-268,44,48,8],[-244,61,67,8],
+    [-219,68,73,8],[-176,66,73,7],[-62,74,83],[0,71,76],[39,57,62],[58,27,36],[61,1,1]])
+  if(style<4){
+    p.profile(color,[[-155,71,78,6],[-134,72,80,4]])
+    p.profile(color,[[-125,73,81,4],[-114,74,81,3]])
+  }
+  if(style===3)p.profile(color,[[-220,69,75,8],[-174,70,76,7],[-163,68,76,6]])
+  return p.finish()
+}
+
+function forearm(color:string,skin:string,style:number) {
+  const p=new Part()
+  const fabric=style===5?white:style>=3?color:cream
+  p.profile(fabric,[[-394,46,51,-15],[-362,65,68,-7],[-280,63,69,6],
+    [-221,68,73,8],[-186,56,61,8],[-161,1,1,8]])
+  p.profile(style===5?white:color,[[-428,42,43,-24],[-415,53,56,-21],[-378,58,60,-9]])
+  if(style!==5)p.profile(style===3?white:ink,[[-412,55,58,-20],[-402,57,59,-17]])
   p.oval(skin,[0,-458,-32],[42,62,46])
   p.oval(skin,[0,-449,-71],[21,34,21])
   return p.finish().translate(0,220,-8)
@@ -391,8 +425,8 @@ function piece(key:string,build:()=>BufferGeometry) {
 export function StudentAvatar({look,limbs,avatar}:{look:number;avatar:string;limbs:RefObject<(Group|null)[]>}) {
   const color=outfitColor(look)
   const style=Math.floor(look/outfits.length)
-  const traditional=style>=3
-  const sleeve=style===4?silk:color
+  const campus=style>=3
+  const sleeveKey=`${style<3?0:style}-${color}`
   const code=validAvatar(avatar)?avatar:defaultAvatar
   const [tone,hair,jaw,,,,,cut]=Array.from(code,Number)
   const skin=skinTones[tone]
@@ -409,12 +443,18 @@ export function StudentAvatar({look,limbs,avatar}:{look:number;avatar:string;lim
       p.profile(skin,[[1140,75,68],[1220,62,60],[1320,70,66]])
       return p.finish()
     })} material={cloth}/>
-    <mesh geometry={traditional?piece('silk'+look,()=>silkJacket(color,style)):piece('jacket'+color,()=>jacket(color))} material={cloth}/>
+    <mesh geometry={campus?piece('top'+look,()=>campusTop(color,style)):piece('jacket'+color,()=>jacket(color))} material={cloth}/>
+    <mesh geometry={piece('bag',backpack)} material={cloth}/>
+    <mesh geometry={patchPlane} material={bagPrint??=studentPrint(false)} position={[0,995,236]}/>
+    {campus&&style!==4&&<>
+      <mesh geometry={piece('lanyard',passStrap)} material={cloth}/>
+      <mesh geometry={passPlane} material={passPrint??=studentPrint(true)} position={[0,842,-147]} rotation-y={Math.PI}/>
+    </>}
     {sides.map((s,i)=><group key={s}>
       <group position={[s*210,1100,0]} ref={g=>{limbs.current[i]=g}}>
-        <mesh geometry={piece('arm'+sleeve,()=>upperArm(sleeve,traditional))} material={cloth}/>
+        <mesh geometry={piece('arm'+sleeveKey,()=>upperArm(color,style))} material={cloth}/>
         <group position={[0,-220,8]} ref={g=>{limbs.current[i+6]=g}}>
-          <mesh geometry={piece('forearm'+sleeve+tone,()=>forearm(sleeve,skin,traditional))} material={cloth}/>
+          <mesh geometry={piece('forearm'+sleeveKey+tone,()=>forearm(color,skin,style))} material={cloth}/>
         </group>
       </group>
       <group position={[s*86,665,0]} rotation={[0,-s*.1,s*.046]} ref={g=>{limbs.current[i+2]=g}}>

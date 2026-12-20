@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import {defaultAvatar,validAvatar} from './avatarProfile'
-import { buildWorld, chatRadius, distance, spawn, validLook, waveMs, firstSilk, type Motion, type Player } from './walk'
+import { buildWorld, chatRadius, distance, spawn, validLook, waveMs, defaultLook, type Motion, type Player } from './walk'
 import type { MapLayout } from './EditableGroup'
 import type { Point } from './campus'
 import { stamps, stampRadius, type Action, type Portrait, type Position } from './walk'
@@ -26,7 +26,7 @@ export function savedLook(){
     const look=JSON.parse(localStorage.getItem(lookKey)??'null')
     if(validLook(look))return look
   }catch{}
-  return firstSilk
+  return defaultLook
 }
 type Status='connecting'|'online'|'offline'|'retry'
 const staticSite=location.protocol==='file:'||location.hostname.endsWith('.github.io')

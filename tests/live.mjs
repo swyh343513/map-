@@ -5,7 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {WebSocket} from 'ws'
 import layout from '../public/campus-layout.json' with {type:'json'}
 import {attachLive} from '../server/live.mjs'
-import {buildWorld,chatRadius,distance,spawn,stamps} from '../src/scene/walk.ts'
+import {buildWorld,chatRadius,distance,spawn,stamps,outfitColor} from '../src/scene/walk.ts'
 import {lamps} from '../src/scene/planting.ts'
 
 const world=buildWorld(layout,lamps)
@@ -65,6 +65,7 @@ try{
   await wait(()=>b.players[0].look===2)
   assert.equal(b.players[0].avatar,'15020121')
   assert.notEqual(a.me.id,b.me.id)
+  assert.equal(outfitColor(18),'#2161bb')
   assert.ok(distance(a.me,b.me)>.6)
   a.send({type:'chat',text:'你好！',id:b.me.id})
   await wait(()=>b.messages.length===1)
@@ -106,6 +107,10 @@ try{
   b.ws.close()
   await wait(()=>a.players.length===1)
   const d=await join('小乔'),e=await join('小吴')
+  assert.equal(d.me.look,18)
+  d.send({type:'outfit',look:32,avatar:'10111113'})
+  await wait(()=>a.players[1]?.avatar==='10111113')
+  assert.equal(a.players[1].look,32)
   const received=(client,type)=>client.events.findLast(m=>m.type===type)
   a.send({type:'stamp',index:0})
   a.send({type:'stamp',index:5})

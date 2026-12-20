@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import layout from '../public/campus-layout.json' with { type: 'json' }
 import { lamps } from '../src/scene/planting.ts'
 import {defaultAvatar,validAvatar} from '../src/scene/avatarProfile.ts'
-import { buildWorld, chatRadius, distance, spawn, outfits, validLook, waveMs, actions, stamps, stampRadius } from '../src/scene/walk.ts'
+import { buildWorld, chatRadius, distance, spawn, defaultLook, validLook, waveMs, actions, stamps, stampRadius } from '../src/scene/walk.ts'
 
 const world=buildWorld(layout,lamps)
 const limit=24
@@ -77,7 +77,7 @@ export function attachLive(server){
         if(msg?.type!=='join')return
         clearTimeout(joined)
         const id=++sequence
-        const look=validLook(msg.look)?msg.look:id%outfits.length
+        const look=validLook(msg.look)?msg.look:defaultLook
         const avatar=validAvatar(msg.avatar)?msg.avatar:defaultAvatar
         const player={id,name:clean(msg.name,12)||'同学',look,avatar,bike:false,seat:null,...freeSpot()}
         const contacts=new Set(Array.isArray(msg.contacts)?msg.contacts.slice(0,32).filter(k=>typeof k==='string'&&/^[ab][0-9a-f-]{36}$/.test(k)):[])

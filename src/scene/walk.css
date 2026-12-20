@@ -33,10 +33,10 @@
 .walk-wardrobe{margin-top:16px;font-size:13px}
 .walk-preview{position:relative;height:clamp(108px,20dvh,158px);margin-bottom:12px;border-radius:16px;overflow:hidden;pointer-events:none;background-image:radial-gradient(circle at 50% 65%,#fffdf0 0 34%,transparent 34.6%);transition:background-color .2s}
 .avatar-hills{position:absolute;inset:0;width:100%;height:100%;fill:currentColor}
-.avatar-seal{position:absolute;top:12px;right:13px;writing-mode:vertical-rl;padding:3px 1px;letter-spacing:2px;font:600 12px SimSun,serif;color:#fff2da;background:#a7392e;border-radius:3px;outline:1px solid #a7392e;outline-offset:1px}
+.avatar-seal{position:absolute;top:12px;left:13px;letter-spacing:1px;font:600 12px SimSun,serif}
 .walk-wardrobe .walk-styles{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0}
 .walk-wardrobe .walk-styles button{padding:8px 3px}
-.walk-wardrobe .walk-styles button:nth-child(n+4){grid-row:1;background:#f5ebd8;color:#754322}
+.walk-wardrobe .walk-styles button:nth-child(n+4){grid-row:1;background:#e6effb;color:#254873}
 .campus-map .walk-wardrobe .walk-styles button[aria-pressed=true]{background:#146956;color:white}
 .walk-wardrobe .avatar-photo{width:100%;color:#175e4e;background:#e2f2ec;padding:10px;margin-bottom:10px}
 .walk-dialog form:has(.avatar-editor)>:not(.walk-wardrobe),.walk-chat:has(.avatar-editor)>:not(.walk-wardrobe),.avatar-editor input[hidden]{display:none}

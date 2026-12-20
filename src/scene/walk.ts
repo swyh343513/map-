@@ -7,16 +7,17 @@ export const outfits=[
   ['湖绿','#258f87'],['橘橙','#ec8841'],['晴蓝','#397ccd'],
   ['藤紫','#ab6ed2'],['莓红','#d9586b'],['松绿','#6a9751']
 ] as const
-export const silkColors=[
-  ['竹青','#267466'],['朱砂','#b54037'],['黛蓝','#385679'],
-  ['藕荷','#946388'],['绛红','#862d48'],['松烟','#364346']
+const schoolColors=[
+  ['科大蓝','#2161bb'],['松柏绿','#207565'],['藏青','#354564'],
+  ['雾霾蓝','#6791aa'],['枣红','#a13c51'],['燕麦','#b59a78']
 ] as const
-export const accessories=['棒球帽','耳机','轻装','玉扣立领','竹影交领','云纹短衫'] as const
-export const firstSilk=3*outfits.length
-export const palette=(look:number)=>look>=firstSilk?silkColors:outfits
+// Preserve the six style slots used by stored outfits and the live room.
+export const outfitStyles=['棒球帽','耳机','棒球服','运动外套','连帽卫衣','针织背心'] as const
+export const defaultLook=3*outfits.length
+export const palette=(look:number)=>look>=defaultLook?schoolColors:outfits
 export const outfitColor=(look:number)=>palette(look)[look%outfits.length][1]
 export function validLook(value:unknown):value is number{
-  return typeof value==='number' && Number.isInteger(value) && value>=0 && value<outfits.length*accessories.length
+  return typeof value==='number' && Number.isInteger(value) && value>=0 && value<outfits.length*outfitStyles.length
 }
 export const waveMs=2000
 export const actions={wave:'挥手',cheer:'欢呼',jump:'跳跃',bow:'鞠躬',dance:'跳舞'}

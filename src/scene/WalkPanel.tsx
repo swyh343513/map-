@@ -2,7 +2,7 @@ import {lazy,Suspense,useEffect,useRef,useState,type PointerEvent} from 'react'
 import {Footprints,MessageCircle,MapPin,Send,X,Eye,Hand,Shirt,Check,LockKeyhole,Bike,Camera,Compass,UserPlus,ArrowUp} from 'lucide-react'
 import {savedAvatar,savedLook,soloOnly,useWalk,type WalkSession} from './walkSession'
 import {defaultAvatar,features,hairTones,skinTones} from './avatarProfile'
-import {accessories,outfits,palette,outfitColor,actions,stamps,stampRadius,distance,type Action} from './walk'
+import {outfitStyles,outfits,palette,outfitColor,actions,stamps,stampRadius,distance,type Action} from './walk'
 import type {PhotoCapture} from './CampusScene'
 import './walk.css'
 
@@ -44,14 +44,14 @@ function Wardrobe({look,change,avatar,apply}:{look:number;change:(update:(previo
     }
   }
   return <div className="walk-wardrobe">
-    {draft&&<strong className="avatar-title">国漫造型室</strong>}
+    {draft&&<strong className="avatar-title">校园造型室</strong>}
     <div className="walk-preview" aria-hidden="true" style={{backgroundColor:colors[color][1]+'1c',color:colors[color][1]}}>
       <svg className="avatar-hills" viewBox="0 0 320 110" preserveAspectRatio="none">
         <path opacity=".09" d="M0 50Q16 57 36 39T66 42Q78 70 96 58T134 77L179 76Q202 67 233 45T269 43Q292 16 320 35V110H0Z"/>
         <path opacity=".14" d="M0 69Q20 79 40 66T75 73Q92 89 118 72L182 73Q214 82 240 60T272 58Q291 69 320 50V110H0Z"/>
         <path opacity=".18" d="M0 77Q30 62 69 86T143 92L200 91Q234 68 261 82T320 73V110H0Z"/>
       </svg>
-      <span className="avatar-seal">月湖</span>
+      <span className="avatar-seal">湖南科技大学</span>
       <Suspense fallback={null}><StudentPreview look={look} avatar={draft??avatar} angle={draft?angle:undefined}/></Suspense>
     </div>
     {draft?<div className="avatar-editor">
@@ -79,14 +79,14 @@ function Wardrobe({look,change,avatar,apply}:{look:number;change:(update:(previo
         <button type="button" disabled={busy} onClick={()=>{apply(draft);close()}}>应用造型</button>
       </div>
     </div>:<>
-    <button type="button" className="avatar-photo" onClick={()=>setDraft(avatar)}><Camera size={16}/>照片生成国漫角色</button>
-    <div>{accessory>=3?'新中式':'校园运动'} · {colors[color][0]} · {accessories[accessory]}</div>
+    <button type="button" className="avatar-photo" onClick={()=>setDraft(avatar)}><Camera size={16}/>照片生成学生形象</button>
+    <div>校园穿搭 · {colors[color][0]} · {outfitStyles[accessory]}</div>
     <div className="walk-colors">{colors.map(([name,hex],i)=>
       <button key={name} type="button" title={name} aria-label={name} aria-pressed={color===i}
         style={{background:hex}} onClick={()=>change(previous=>previous-previous%outfits.length+i)}>
         {color===i&&<Check size={18}/>}
       </button>)}</div>
-    <div className="walk-styles">{accessories.map((name,i)=>
+    <div className="walk-styles">{outfitStyles.map((name,i)=>
       <button key={name} type="button" aria-pressed={accessory===i}
         onClick={()=>change(previous=>i*outfits.length+previous%outfits.length)}>{name}</button>)}</div>
     </>}
