@@ -55,3 +55,12 @@
 .global-music-list button:hover,.global-music-list button.active{background:#fff0df;color:#bd7956}
 .global-music-hint{width:100%;padding:7px 10px;border-radius:13px;background:rgba(255,250,240,.86);color:#605b55;font-size:12px;line-height:1.5;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
 @media(max-width:760px){.global-music-player{width:min(178px,calc(100vw - 24px));right:12px;bottom:12px}.music-capsule{padding:19px 8px 6px}.global-music-controls{min-width:160px;gap:2px}.global-music-controls button{width:33px;height:33px}.global-music-controls .music-play-toggle{width:43px;height:43px}.global-music-controls .music-list-toggle{width:26px;height:26px}}
+
+/* Five campus sections share the header and discovery grid. */
+.card-4 .card-icon{background:#ffedcf;color:#c16c32}
+@media(min-width:761px){.discover .cards{grid-template-columns:repeat(5,minmax(0,1fr))}.header .nav{white-space:nowrap}}
+@media(min-width:761px) and (max-width:1050px){
+  .header{padding:0 3%;gap:12px}.header .nav{gap:16px}.header .profile{white-space:nowrap}
+  .discover{padding-inline:4%}.discover .cards{gap:10px}.discover .card{padding:15px}.discover .card-arrow{right:12px}
+}
+@media(max-width:760px){.discover .card:last-child{grid-column:1/-1;min-height:auto}.header .nav.open{z-index:1010}}

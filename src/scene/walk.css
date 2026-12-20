@@ -120,6 +120,8 @@
 .life-row{font-size:13px;padding:6px 0;border-top:1px solid #31534219}
 .life-row span{margin-right:auto;overflow-wrap:anywhere}
 .life-row button{white-space:nowrap;font-size:12px}
+.walk-food small{display:block;color:#557369;margin-top:3px}
+.walk-life .walk-styles{flex-wrap:wrap}
 .walk-ui .life-open,.walk-ui .walk-guide{background:#fff3d2;color:#744615}
 .walk-photo,.walk-request,.walk-guide,.walk-tip{
  position:absolute;left:50%;transform:translateX(-50%);top:92px;z-index:3;

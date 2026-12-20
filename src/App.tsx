@@ -1,17 +1,19 @@
 import {previewOnly,managed} from './gallery/mode'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { ArrowRight, Camera, Cat, Compass, Heart, Map, Menu, Mountain, Sparkles, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2 } from 'lucide-react'
+import { ArrowRight, Camera, Cat, Compass, Heart, Map, Menu, Mountain, Sparkles, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2, Utensils } from 'lucide-react'
 import {db} from './db'
 import {lazy,Suspense} from 'react'
 import MapPage from './scene/MapPage'
 
+const FoodPage=lazy(()=>import('./food/FoodPage'))
 const Gallery=lazy(()=>previewOnly ? import('./gallery/Preview') : import('./gallery/Gallery'))
 const navigation = [
-  { to: '/map', label: '校园地图', icon: Map },
-  { to: '/photos', label: '校园相册', icon: Camera },
-  { to: '/cats', label: '校园猫咪', icon: Cat },
-  { to: '/explore', label: '探索打卡', icon: Compass },
+  { to: '/map', label: '校园地图', icon: Map, description: '漫游校园，发现每一处风景' },
+  { to: '/photos', label: '校园相册', icon: Camera, description: '收藏校园里的闪光瞬间' },
+  { to: '/cats', label: '校园猫咪', icon: Cat, description: '认识校园里的毛茸茸朋友' },
+  { to: '/explore', label: '探索打卡', icon: Compass, description: '走过熟悉与未知的角落' },
+  { to: '/food', label: '校园美食', icon: Utensils, description: '选个地点，看看附近吃什么' },
 ]
 
 function Header() {
@@ -20,7 +22,7 @@ function Header() {
 }
 
 function Home() {
-  return <><section className="hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> 遇见校园里的每一份美好</div><h1>把校园时光<br/><em>留在这里。</em></h1><p>在熟悉的校园里，发现新的风景。一起记录故事、邂逅猫咪，让每一次漫游都值得珍藏。</p><div className="hero-actions"><Link to="/map" className="button primary">开始探索 <ArrowRight size={17}/></Link><Link to="/photos" className="button secondary">看看校园故事</Link></div><div className="hero-note"><span>✳</span> 湖南科技大学 · 校园数字社区</div></div><div className="hero-art"><div className="art-sun"/><div className="art-hill hill-one"/><div className="art-hill hill-two"/><div className="art-lake"/><div className="art-path"/><div className="art-label"><span>一座校园，无数个故事</span><strong>你好，校园 👋</strong></div><div className="art-caption">校园场景正在建设中</div></div></section><section className="discover"><div className="section-head"><div><div className="eyebrow">EXPLORE CAMPUSVERSE</div><h2>从这里，发现校园</h2><p>那些熟悉的角落，藏着意想不到的美好。</p></div><span className="section-flower">✳</span></div><div className="cards">{navigation.map((item, index) => <Link className={`card card-${index}`} to={item.to} key={item.to}><span className="card-icon"><item.icon size={25}/></span><span className="card-arrow"><ArrowRight size={18}/></span><h3>{item.label}</h3><p>{['漫游校园，发现每一处风景', '收藏校园里的闪光瞬间', '认识校园里的毛茸茸朋友', '走过熟悉与未知的角落'][index]}</p></Link>)}</div></section><section className="closing"><div><span>TAKE A LITTLE WALK</span><h2>下次见面，在校园里。</h2><p>记录属于你的校园故事，慢慢发现这里的美好。</p></div><Link to="/explore" className="button primary">去探索 <ArrowRight size={17}/></Link></section></>
+  return <><section className="hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> 遇见校园里的每一份美好</div><h1>把校园时光<br/><em>留在这里。</em></h1><p>在熟悉的校园里，发现新的风景。一起记录故事、邂逅猫咪，让每一次漫游都值得珍藏。</p><div className="hero-actions"><Link to="/map" className="button primary">开始探索 <ArrowRight size={17}/></Link><Link to="/photos" className="button secondary">看看校园故事</Link></div><div className="hero-note"><span>✳</span> 湖南科技大学 · 校园数字社区</div></div><div className="hero-art"><div className="art-sun"/><div className="art-hill hill-one"/><div className="art-hill hill-two"/><div className="art-lake"/><div className="art-path"/><div className="art-label"><span>一座校园，无数个故事</span><strong>你好，校园 👋</strong></div><div className="art-caption">校园场景正在建设中</div></div></section><section className="discover"><div className="section-head"><div><div className="eyebrow">EXPLORE CAMPUSVERSE</div><h2>从这里，发现校园</h2><p>那些熟悉的角落，藏着意想不到的美好。</p></div><span className="section-flower">✳</span></div><div className="cards">{navigation.map((item, index) => <Link className={`card card-${index}`} to={item.to} key={item.to}><span className="card-icon"><item.icon size={25}/></span><span className="card-arrow"><ArrowRight size={18}/></span><h3>{item.label}</h3><p>{item.description}</p></Link>)}</div></section><section className="closing"><div><span>TAKE A LITTLE WALK</span><h2>下次见面，在校园里。</h2><p>记录属于你的校园故事，慢慢发现这里的美好。</p></div><Link to="/explore" className="button primary">去探索 <ArrowRight size={17}/></Link></section></>
 }
 
 type RecordItem = { id: string; title: string; description: string | null; created_at: string; image_path?: string | null }
@@ -143,7 +145,7 @@ function GlobalMusicPlayer(){
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
  </div>
 }
-function Site() { return <><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home/>}/><Route path="/map" element={<MapPage/>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></> }
+function Site() { return <><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></> }
 const Review=lazy(()=>import('./gallery/Review'))
 export default function App(){
  return (managed||location.hostname.endsWith('.github.io'))?<Routes><Route path="/review/*" element={<Suspense><Review/></Suspense>}/><Route path="*" element={<Site/>}/></Routes>:<Site/>

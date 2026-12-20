@@ -11,25 +11,9 @@ import { WalkEntry, WalkPanel } from './WalkPanel'
 import { WalkSession } from './walkSession'
 import type { MapLayout, MapTransform } from './EditableGroup'
 
-declare const __PUBLISHED_CAMPUS_LAYOUT__: unknown
-// Resolve the published transforms before the first frame, including offline builds.
-const published=typeof __PUBLISHED_CAMPUS_LAYOUT__==='undefined'
-  ? (window as Window & {campusLayout?:unknown}).campusLayout
-  : __PUBLISHED_CAMPUS_LAYOUT__
-const defaults:MapLayout=validLayout(published)?published:{}
-const revision=Array.from(JSON.stringify(defaults)).reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261)
-const layoutKey='campusverse-map-layout-plan-v5-'+revision.toString(16)
-function validLayout(input:unknown):input is MapLayout{
-  if(!input || typeof input!=='object' || Array.isArray(input))return false
-  return Object.entries(input).every(([id,v])=>{
-    if(!/^[a-z0-9-]+$/.test(id)||!v||typeof v!=='object')return false
-    const kind=v.kind
-    if(id.startsWith('added-') !== (typeof kind==='string' && kind.length>0))return false
-    return [v.x,v.z,v.scaleX,v.scaleZ,v.rotation].every(Number.isFinite)
-      && Math.max(Math.abs(v.x),Math.abs(v.z))<=1000 && v.scaleX>0 && v.scaleX<=10 && v.scaleZ>0 && v.scaleZ<=10
-      && (!kind||['tree','pavilion','crown-pavilion','lamp','bridge'].includes(kind)||places.some(p=>p.model&&kind==='building:'+p.model))
-  })
-}
+import { defaults, layoutKey, readLayout, validLayout } from './mapSettings'
+import { NearbyFood } from '../food/NearbyFood'
+
 const Entry=lazy(()=>import("../gallery/Access").then(x=>({default:x.Entry})))
 const Gallery=lazy(()=>previewOnly ? import('../gallery/Preview') : import('../gallery/Gallery'))
 const CampusScene = lazy(() => import('./CampusScene'))
@@ -103,13 +87,7 @@ export default function MapPage() {
   const [addModelKind,setAddModelKind]=useState<string|null>(null)
   const [modelScale,setModelScale]=useState(1)
   const [addedCount,setAddedCount]=useState(0)
-  const [layout,setLayout]=useState<MapLayout>(()=>{
-    try {
-      const saved=JSON.parse(localStorage.getItem(layoutKey)??'null')
-      if(validLayout(saved))return saved
-    } catch { /* Storage may be disabled. */ }
-    return defaults
-  })
+  const [layout,setLayout]=useState<MapLayout>(readLayout)
   const [storageError,setStorageError]=useState(false)
   const [editTarget, setEditTarget] = useState<{id:string;title:string}|null>(null)
   const redoStack=useRef<MapLayout[]>([])
@@ -139,7 +117,10 @@ export default function MapPage() {
   const [preview,setPreview]=useState('')
   useEffect(()=>{
     const id=params.get('place')
-    if(id&&places.some(p=>p.id===id))selectPlace(id)
+    if(id&&places.some(p=>p.id===id)){
+      window.scrollTo(0,0)
+      selectPlace(id)
+    }
   },[params])
   function selectPlace(id: string) {
     setAlbum('');setPreview('')
@@ -195,7 +176,9 @@ export default function MapPage() {
     <aside className="map-places" aria-label="校园地点"><div className="map-places-title"><MapPin size={16}/><h2>校园地点 · {visiblePlaces.length}</h2></div>{visiblePlaces.map(item => <button key={item.id} className={selected === item.id ? 'place-button active' : 'place-button'} onClick={() => selectPlace(item.id)}><span><strong>{item.name}</strong><small>{item.category}</small></span><ChevronRight size={15}/></button>)}{visiblePlaces.length===0 && <p className="map-no-results" role="status">没有找到这个地点，试试其他名称。</p>}</aside>
     {place && <aside key={place.id} className="map-detail" aria-live="polite">
       <button className="detail-close" aria-label="关闭地点详情" onClick={() => setSelected(null)}><X size={17}/></button>
-      <span className="detail-category">{place.category}</span><h2>{place.name}</h2><Suspense fallback={<p>{place.description}</p>}><Gallery key={place.id+album+preview} place={place.id} initial={album===place.id?'光影相册':''} preview={preview} focus={selectPlace}><p>{place.description}</p>
+      <span className="detail-category">{place.category}</span><h2>{place.name}</h2>
+      <NearbyFood place={place} layout={layout}/>
+      <Suspense fallback={<p>{place.description}</p>}><Gallery key={place.id+album+preview} place={place.id} initial={album===place.id?'光影相册':''} preview={preview} focus={selectPlace}><p>{place.description}</p>
       {place.references && <div className="detail-references">
         <h3>实景参考</h3>
         {place.references.map(reference => <a key={reference.url} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.title} ↗</a>)}

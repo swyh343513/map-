@@ -148,3 +148,9 @@
   .campus-map .map-tools{left:39%;top:auto;bottom:5px;right:auto;display:flex}
   .campus-map .map-tools button{width:32px;height:32px}
 }
+
+.map-detail .map-food{display:grid;gap:4px;padding:11px 14px;margin:12px 0;border-radius:13px;background:#ffedcf;color:#84481e;font-size:12px}
+.map-food strong{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:2px}
+.map-food strong svg:last-child{margin-left:auto}
+.map-detail .map-food:hover{box-shadow:inset 0 0 0 1px #d89551}
+.campus-map[data-night=true] .map-detail a.map-food{background:#39425b}

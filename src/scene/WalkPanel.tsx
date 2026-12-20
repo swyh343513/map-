@@ -5,6 +5,8 @@ import {defaultAvatar,features,hairTones,skinTones} from './avatarProfile'
 import {outfitStyles,outfits,palette,outfitColor,actions,stamps,stampRadius,distance,type Action} from './walk'
 import type {PhotoCapture} from './CampusScene'
 import './walk.css'
+import { defaults } from './mapSettings'
+import { nearbyFood } from '../food/food'
 
 const StudentPreview=lazy(()=>import('./StudentPreview'))
 
@@ -211,7 +213,7 @@ function Guide({room}:{room:WalkSession}){
 
 function Activities({room,close}:{room:WalkSession;close:()=>void}){
   const me=usePosition(room)
-  const [tab,select]=useState<'play'|'stamps'|'friends'>('play')
+  const [tab,select]=useState<'play'|'stamps'|'friends'|'food'>('play')
   const [removing,setRemoving]=useState('')
   const seated=me.seat!=null
   return <section className="walk-chat walk-life">
@@ -220,7 +222,21 @@ function Activities({room,close}:{room:WalkSession;close:()=>void}){
       <button aria-pressed={tab==='play'} onClick={()=>select('play')}>活动</button>
       <button aria-pressed={tab==='stamps'} onClick={()=>select('stamps')}>打卡 {room.collected.size}/{stamps.length}</button>
       <button aria-pressed={tab==='friends'} onClick={()=>select('friends')}>好友 {room.contacts.size}</button>
+      <button aria-pressed={tab==='food'} onClick={()=>select('food')}>美食</button>
     </div>
+    {tab==='food'&&<>
+      <p>按人物与地标的地图距离排序。小吃街和南园食府只指引到附近集合点。</p>
+      {nearbyFood(me,defaults).map(spot=>
+        <div className="life-row walk-food" key={spot.id}>
+          <span>{spot.name} · {spot.dishes[0]}
+            <small>{spot.approximate?`集合点 · ${spot.place.name}`:spot.location}</small>
+          </span>
+          <button onClick={()=>{room.guide(spot.target);close()}}>
+            指引 · {Math.ceil(distance(me,spot.target))} 格
+          </button>
+        </div>
+      )}
+    </>}
     {tab==='play'&&<>
       <div className="life-grid">
         <button onClick={()=>{room.travel('bike');close()}}><Bike size={17}/>{me.bike?'下车步行':'骑自行车'}</button>
