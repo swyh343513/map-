@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Images, PawPrint, Trash2, X } from 'lucide-react'
 import { api, catTag } from '../gallery/api'
 import { gallerySite, previewOnly } from '../gallery/mode'
+import { currentGuest, hold, publish, release, useGuest } from '../gallery/guest'
 import Upload from '../gallery/Upload'
 import { places } from '../scene/campus'
 import { db } from '../db'
@@ -11,8 +12,28 @@ import { localCats, removeCat, saveCat } from './local'
 import '../gallery/gallery.css'
 import './cats.css'
 
-type Mode = 'loading' | 'local' | 'guest' | 'member' | 'unavailable'
+type Mode = 'loading' | 'local' | 'guest' | 'member' | 'unavailable' | 'trial'
 const placeName = (id?: string) => places.find(p => p.id === id)?.name
+
+async function saveTrial(data: FormData, progress: (value: number) => void) {
+  const key = currentGuest()?.key
+  const url = hold(data.get('image') as File)
+  const photo = new Image()
+  photo.src = url
+  try {
+    await photo.decode()
+    if (key !== currentGuest()?.key) throw Error()
+    publish({
+      kind:'photo', cat:true, url, title:String(data.get('title')).trim(),
+      place:String(data.get('place')), text:String(data.get('description')), taken:String(data.get('taken')),
+    })
+  } catch {
+    release(url)
+    throw Error('游客体验已结束或图片无法读取')
+  }
+  progress(1)
+  return 'trial'
+}
 
 function CatViewer({ photos, start, close }: { photos: CatPhoto[]; start: number; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -58,7 +79,12 @@ function Archive() {
 }
 
 export default function CatPage() {
-  const [mode, setMode] = useState<Mode>(previewOnly ? 'local' : 'loading')
+  const guest = useGuest()
+  return <CatBook key={guest?.key ?? 'regular'} guest={guest}/>
+}
+
+function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
+  const [mode, setMode] = useState<Mode>(guest ? 'trial' : previewOnly ? 'local' : 'loading')
   const [tab, setTab] = useState<'全部' | '示范照片' | '我的照片' | '同学投稿'>('全部')
   const [form, showForm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -76,7 +102,7 @@ export default function CatPage() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    if (previewOnly) return
+    if (previewOnly || guest) return
     let active = true
     const check = () => {
       api('me').then(me => {
@@ -89,7 +115,7 @@ export default function CatPage() {
       active = false
       window.removeEventListener('cv-session', check)
     }
-  }, [])
+  }, [guest])
 
   useEffect(() => {
     if (mode === 'loading') return
@@ -99,7 +125,14 @@ export default function CatPage() {
     setTotal(0)
     setProblem('')
     async function load() {
-      if (local) {
+      if (guest) {
+        const items = guest.items.filter(item => item.kind === 'photo' && item.cat && item.mine)
+        setPhotos(items.slice(page * 16, page * 16 + 16).map(item => ({
+          id:`trial-${item.id}`, title:item.title, src:item.url, description:item.text,
+          place:item.place, taken:item.taken, label:'游客体验 · 仅本次可见',
+        })))
+        setTotal(items.length)
+      } else if (local) {
         const saved = await localCats()
         if (!active) return
         const batch = saved.reverse().slice(page * 16, page * 16 + 16).map(localPhoto)
@@ -121,7 +154,7 @@ export default function CatPage() {
       active = false
       urls.forEach(url => URL.revokeObjectURL(url))
     }
-  }, [mode, local, mine, page, version])
+  }, [mode, local, mine, page, version, guest])
 
   function reload() {
     setPage(0)
@@ -137,8 +170,8 @@ export default function CatPage() {
       say('删除失败，请重试。')
     }
   }
-  const tabs = ['全部', '示范照片', ...(!local ? ['同学投稿'] : []),
-    ...(mode === 'member' || local ? ['我的照片'] : [])] as (typeof tab)[]
+  const tabs = ['全部', '示范照片', ...(!local && !guest ? ['同学投稿'] : []),
+    ...(mode === 'member' || local || guest ? ['我的照片'] : [])] as (typeof tab)[]
   return <main className="cat-book">
     <section className="cat-head">
       <img alt="" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`}/>
@@ -153,13 +186,13 @@ export default function CatPage() {
       </div>
     </section>
     {form && <section className="cv cat-upload" aria-label="上传猫咪照片">
-      {mode === 'guest' ? <p>登录校园相册后即可投稿。<Link to="/account">去登录或注册 ↗</Link></p> :
+      {mode === 'guest' ? <p>登录校园相册后即可投稿。<button className="cv-primary" onClick={()=>window.dispatchEvent(new Event('cv-login'))}>登录或注册</button></p> :
         <>
-          <p>{local ?
+          <p>{guest ? '游客照片仅在本次体验中可见，刷新或退出后自动清除。' : local ?
             `${mode === 'unavailable' ? '校园相册暂未连接。' : ''}照片仅保存在当前浏览器，清除网站数据后会丢失。` :
             '照片将自动标记为「校园猫咪」。通过审核后，会出现在校园相册和这里。'}</p>
-          {gallerySite && <a href={`${gallerySite}/#/cats`}>前往校园相册登录投稿 ↗</a>}
-          <Upload place="" cats={local ? 'local' : 'community'} submit={local ? saveCat : undefined}
+          {local && gallerySite && <a href={`${gallerySite}/#/cats`}>前往校园相册登录投稿 ↗</a>}
+          <Upload place="" cats={guest ? 'trial' : local ? 'local' : 'community'} submit={guest ? saveTrial : local ? saveCat : undefined}
             onBusy={setBusy} done={message => {
               say(message)
               showForm(false)
@@ -196,8 +229,8 @@ export default function CatPage() {
       <button disabled={!page} onClick={() => setPage(page - 1)}>上一页</button>
       <button disabled={page * 16 + 16 >= total} onClick={() => setPage(page + 1)}>下一页</button>
     </div>}
-    {mine && mode === 'member' && <Link className="cat-manage" to="/account">去个人中心管理作品 ↗</Link>}
-    {db && <Archive/>}
+    {mine && (mode === 'member' || guest) && <Link className="cat-manage" to="/account">去个人中心管理作品 ↗</Link>}
+    {db && !guest && <Archive/>}
     {viewer && <CatViewer {...viewer} close={() => open(undefined)}/>}
   </main>
 }

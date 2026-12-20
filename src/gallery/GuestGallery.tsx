@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { places } from '../scene/campus'
+import CatAlbumLink from '../cats/CatAlbumLink'
 import {
   useGuest,
   profile,
@@ -54,6 +55,7 @@ function Composer({
         publish(
           {
             kind: post ? 'post' : 'photo',
+            cat: !post && data.has('cat'),
             place: place || field('place'),
             title: field('title'),
             text: field('text'),
@@ -124,6 +126,7 @@ function Composer({
         maxLength={60}
         defaultValue={edit?.title}
       />
+      {!post && <label><input type="checkbox" name="cat"/> 同步到校园猫咪体验相册</label>}
       <textarea
         autoComplete="off"
         required={post}
@@ -384,7 +387,7 @@ export default function GuestGallery({
       {!place && (
         <>
           <div className="eyebrow">科大光影 · 游客体验</div>
-          {account ? <Personal /> : <h1>科大光影</h1>}
+          {account ? <Personal /> : <><h1>科大光影</h1><CatAlbumLink/></>}
         </>
       )}
       <div className="cv-row">

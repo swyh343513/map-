@@ -139,3 +139,20 @@
     font-size: 13px;
   }
 }
+@media (max-width: 400px) {
+  .header:has(.guest-enter, [aria-label='游客个人中心']) {
+    gap: 6px;
+    padding-inline: 3%;
+  }
+  .header .guest-enter {
+    padding: 8px;
+  }
+  .header .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .header .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+}

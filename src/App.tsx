@@ -1,6 +1,7 @@
 import {useGuest,useGuestMode} from './gallery/guest'
 import {Entry} from './gallery/Access'
-import {previewOnly,managed} from './gallery/mode'
+import {managed} from './gallery/mode'
+import Gallery from './gallery/Album'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { ArrowRight, Sparkles, Camera, Cat, Compass, Heart, Map, Menu, Mountain, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2, Utensils } from 'lucide-react'
@@ -11,7 +12,6 @@ import { Home, Explore } from './Home'
 import MapPage from './scene/MapPage'
 
 const FoodPage=lazy(()=>import('./food/FoodPage'))
-import Gallery from './gallery/Album'
 const CatPage=lazy(()=>import('./cats/CatPage'))
 const navigation = [
   { to: '/map', label: '校园地图', icon: Map, description: '漫游校园，发现每一处风景' },

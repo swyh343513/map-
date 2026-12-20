@@ -142,7 +142,7 @@ try {
   await b.goto(base + 'photos')
   await upload(b, '第二张')
   await click(c, '刷新')
-  await wait(c, '第二张')
+  await c.getByRole('heading', { name: '第二张 · 待审核' }).waitFor()
   await c.getByPlaceholder(/选择原因/).fill('图片过于模糊')
   await click(c, '拒绝发布')
   await c.getByText(/暂无照片/).waitFor()

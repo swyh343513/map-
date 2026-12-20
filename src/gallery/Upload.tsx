@@ -21,7 +21,7 @@ export default function Upload({
 }: {
   place: string
   submit?: typeof send
-  cats?: 'local' | 'community'
+  cats?: 'local' | 'community' | 'trial'
   onBusy?: (busy: boolean) => void
   done: (s: string) => void
 }) {
@@ -73,6 +73,7 @@ export default function Upload({
             set(files.slice(i + 1))
           }
           done(
+            cats === 'trial' ? '已加入游客相册，刷新或退出体验后自动清除。' :
             local ? `已保存 ${files.length} 张照片，仅当前浏览器可见。` :
             '照片上传成功，感谢你记录科大的美好瞬间！' +
               (state === 'pending' ? ' 正在等待审核。' : ''),
@@ -167,11 +168,11 @@ export default function Upload({
             </label>
           ))}
         </div>}
-        {!local && <label>
+        {!local && cats !== 'trial' && <label>
           <input required type="checkbox" name="rights" value="yes" />
           我拥有发布权，已确认人物肖像和隐私授权
         </label>}
-        <button className="cv-primary" disabled={busy}>{local ? '保存到本机' : '提交'} {files.length} 张照片</button>
+        <button className="cv-primary" disabled={busy}>{cats === 'trial' ? '加入游客相册' : local ? '保存到本机' : '提交'} {files.length} 张照片</button>
       </fieldset>
       {busy && <progress value={progress} max={1} />}
       <div role="status">{msg}</div>
