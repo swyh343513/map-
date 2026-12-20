@@ -1,4 +1,6 @@
+import { currentGuest } from './guest'
 export async function api(path: string, body?: unknown) {
+  if (currentGuest()) throw Error('游客模式不连接正式服务')
   const res = await fetch(
     '/api/' + path,
     body
@@ -25,6 +27,7 @@ export const tags =
     ' ',
   )
 export function send(data: FormData, progress: (fraction: number) => void) {
+  if (currentGuest()) return Promise.reject(Error('游客照片仅限本页'))
   return new Promise<string>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', '/api/upload')

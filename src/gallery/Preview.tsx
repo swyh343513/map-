@@ -29,7 +29,7 @@ export default function Preview({
 }) {
   const [tab, setTab] = useState(0)
   const [board, setBoard] = useState(0)
-  const [notice, show] = useState(false)
+
   const [search, query] = useState('')
   let night = false
   try {
@@ -48,7 +48,6 @@ export default function Preview({
           aria-pressed={tab === i}
           onClick={() => {
             setTab(i)
-            show(false)
           }}
         >
           {t}
@@ -63,16 +62,11 @@ export default function Preview({
       <p>{copy}</p>
       <button
         className="cv-primary"
-        aria-expanded={notice}
-        onClick={() => show(!notice)}
+
+        onClick={() => window.dispatchEvent(new Event('cv-login'))}
       >
-        {action} · 即将开放
+        {action} · 登录体验
       </button>
-      {notice && (
-        <p role="status">
-          科大光影正在筹备中。开放后，你就可以登录、分享照片，和同学们聊聊校园里的故事了。
-        </p>
-      )}
     </div>
   )
   if (place)
@@ -122,6 +116,12 @@ export default function Preview({
       ) : (
         <>
           <p>四季取景 · 来自 3D 校园的六张风景照。选一张，到地图里找同款机位。</p>
+          <button
+            className="cv-primary"
+            onClick={() => window.dispatchEvent(new Event('cv-login'))}
+          >
+            登录体验科大光影
+          </button>
           {actions}
           {tab === 0 ? (
             <>

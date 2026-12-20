@@ -1,4 +1,8 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
+import { startGuest, useGuest, currentGuest } from './guest'
+import { managed, previewOnly } from './mode'
+import './guest.css'
 import { api } from './api'
 import './gallery.css'
 import './community.css'
@@ -11,7 +15,7 @@ export function Access({
 }) {
   const [local, setLocal] = useState(false)
   useEffect(() => {
-    if (!staff)
+    if (!staff && managed && !currentGuest())
       api('me')
         .then((x) => setLocal(!!x.isolated))
         .catch(() => {})
@@ -20,6 +24,7 @@ export function Access({
     [email, address] = useState(''),
     [message, say] = useState(''),
     [busy, lock] = useState(false)
+  const legacy = !staff && !managed && !previewOnly
   const reg = mode === 'register',
     password = !['verify', 'forgot'].includes(mode)
   return (
@@ -29,6 +34,9 @@ export function Access({
       onSubmit={async (e) => {
         e.preventDefault()
         if (busy) return
+
+        if (!staff && previewOnly)
+          return say('本站暂未开放正式账号服务，可选择游客登录。')
         const body = Object.fromEntries(new FormData(e.currentTarget))
         if ((reg || mode === 'reset') && body.confirm !== body.password)
           return say('两次输入的密码不一致')
@@ -36,8 +44,9 @@ export function Access({
         say('')
         try {
           const result = await api(staff ? 'review/auth' : 'auth', {
-            ...body,
-            action: mode,
+            ...(legacy
+              ? { login: body.email, password: body.password, register: reg }
+              : { ...body, action: mode }),
           })
           if (result.sent) {
             switchTo(reg ? 'verify' : 'reset')
@@ -62,7 +71,7 @@ export function Access({
                 verify: '验证邮箱',
                 reset: '设置新密码',
                 forgot: '找回密码',
-                login: '欢迎回来',
+                login: '🐱 欢迎来到科大',
               } as Record<string, string>
             )[mode]}
       </h2>
@@ -72,17 +81,17 @@ export function Access({
           注册。请勿输入真实邮箱密码。此处不发送邮件。
         </p>
       )}
-      {reg && (
+      {reg && !legacy && (
         <label>
           昵称
           <input required name="name" maxLength={20} />
         </label>
       )}
       <label>
-        邮箱地址
+        {legacy ? '账号' : '邮箱地址'}
         <input
           required
-          type="email"
+          type={legacy ? 'text' : 'email'}
           name="email"
           autoComplete="email"
           value={email}
@@ -129,7 +138,7 @@ export function Access({
           />
         </label>
       )}
-      {(mode === 'login' || mode === 'reset') && (
+      {!legacy && (mode === 'login' || mode === 'reset') && (
         <details open={staff}>
           <summary>动态验证器</summary>
           <input
@@ -177,7 +186,7 @@ export function Access({
           }).map(
             ([k, v]) =>
               mode !== k &&
-              (!local || ['login', 'register'].includes(k)) && (
+              (!(local || legacy) || ['login', 'register'].includes(k)) && (
                 <button
                   key={k}
                   type="button"
@@ -192,19 +201,43 @@ export function Access({
           )}
         </div>
       )}
+      {!staff && mode === 'login' && (
+        <div className="guest-login">
+          <span>或</span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              startGuest()
+              done()
+            }}
+          >
+            游客登录 · 立即体验
+          </button>
+          <small>无需注册即可体验，体验数据将在刷新或退出后自动清除。</small>
+        </div>
+      )}
     </form>
   )
 }
-export function Entry({ map = false }: { map?: boolean }) {
+export function Entry() {
+  const guest = useGuest()
   const [me, set] = useState<any>({}),
     [show, open] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const update = () =>
-      api('me')
-        .then(set)
-        .catch(() => set({}))
-    const login = () => open(true)
+      !managed || currentGuest()
+        ? undefined
+        : api('me')
+            .then(set)
+            .catch(() => set({}))
+    const login = () => {
+      if (!currentGuest()) {
+        if (me.id) location.hash = '/account'
+        else open(true)
+      }
+    }
     update()
     window.addEventListener('cv-login', login)
     window.addEventListener('cv-session', update)
@@ -214,28 +247,38 @@ export function Entry({ map = false }: { map?: boolean }) {
       window.removeEventListener('cv-session', update)
       window.removeEventListener('focus', update)
     }
-  }, [])
+  }, [!!guest, me.id])
   useEffect(() => {
-    if (show) dialog.current?.showModal()
-  }, [show])
+    if (show && !guest) dialog.current?.showModal()
+  }, [show, !!guest])
   return (
     <>
-      {map && (
-        <button
-          title="个人中心"
-          aria-label="个人中心"
-          onClick={() => (me.id ? (location.hash = '/account') : open(true))}
-        >
-          {me.avatar || '👤'}
+      {!guest && !me.id && (
+        <button className="profile guest-enter" onClick={() => open(true)}>
+          登录
         </button>
       )}
-      {show && (
-        <dialog className="cv cv-auth" ref={dialog} onClose={() => open(false)}>
-          <button style={{ float: 'right' }} onClick={() => open(false)}>
-            关闭
-          </button>
-          <Access done={() => open(false)} />
-        </dialog>
+      {createPortal(
+        <>
+          {guest?.notice && (
+            <div className="guest-toast" key={guest.notice} role="status">
+              {guest.notice}
+            </div>
+          )}
+          {show && !guest && (
+            <dialog
+              className="cv cv-auth"
+              ref={dialog}
+              onClose={() => open(false)}
+            >
+              <button style={{ float: 'right' }} onClick={() => open(false)}>
+                关闭
+              </button>
+              <Access done={() => open(false)} />
+            </dialog>
+          )}
+        </>,
+        document.fullscreenElement || document.body,
       )}
     </>
   )

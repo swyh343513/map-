@@ -1,0 +1,45 @@
+// Run with Node 24+. No database, cloud account or fixture files required.
+import {resolveObjectURL} from 'node:buffer'
+import assert from 'node:assert/strict'
+globalThis.window=Object.assign(new EventTarget(),{setTimeout,clearTimeout})
+const g=await import('../src/gallery/guest.ts')
+const current=g.currentGuest
+const file=new File(['sample'],'local.png')
+const upload=()=>{
+ const url=g.hold(file)
+ g.publish({kind:'photo',title:'photo',url,place:'minghu',text:''})
+ assert.ok(resolveObjectURL(url))
+ return current().items[0]
+}
+g.startGuest()
+const sample=current().items[0]
+g.like(sample.id)
+g.comment(sample.id,'hello',sample.notes[0].id)
+assert.equal(current().items[0].notes.length,2)
+g.erase(sample.id,sample.notes[0].id)
+assert.equal(current().items[0].notes.length,2)
+g.erase(sample.id,current().items[0].notes.at(-1).id)
+assert.equal(current().items[0].notes.length,1)
+g.remove(sample)
+assert.equal(current().items.length,2)
+const first=upload()
+assert.equal(g.footprints(current().items).size,1)
+g.remove(first)
+assert.equal(resolveObjectURL(first.url),undefined)
+assert.equal(g.footprints(current().items).size,0)
+const old=upload()
+g.profile('new','🐼')
+g.startGuest()
+assert.equal(current().name,'校园游客')
+assert.equal(current().items[0].liked,false)
+assert.equal(resolveObjectURL(old.url),undefined)
+const photo=upload()
+g.endGuest()
+assert.equal(current(),null)
+assert.equal(resolveObjectURL(photo.url),undefined)
+g.startGuest()
+const draft=g.hold(file)
+window.dispatchEvent(new Event('pagehide'))
+assert.equal(current(),null)
+assert.equal(resolveObjectURL(draft),undefined)
+console.log('Guest isolation, deletion, restart, logout and pagehide passed')

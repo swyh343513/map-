@@ -1,3 +1,5 @@
+import {useGuest,useGuestMode} from './gallery/guest'
+import {Entry} from './gallery/Access'
 import {previewOnly,managed} from './gallery/mode'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
@@ -9,7 +11,7 @@ import { Home, Explore } from './Home'
 import MapPage from './scene/MapPage'
 
 const FoodPage=lazy(()=>import('./food/FoodPage'))
-const Gallery=lazy(()=>previewOnly ? import('./gallery/Preview') : import('./gallery/Gallery'))
+import Gallery from './gallery/Album'
 const navigation = [
   { to: '/map', label: '校园地图', icon: Map, description: '漫游校园，发现每一处风景' },
   { to: '/photos', label: '校园相册', icon: Camera, description: '收藏校园里的闪光瞬间' },
@@ -19,8 +21,9 @@ const navigation = [
 ]
 
 function Header() {
+  const guest=useGuest()
   const [open, setOpen] = useState(false)
-  return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Mountain size={22}/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></header>
+  return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Mountain size={22}/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Entry/>{guest?<Link className="profile" aria-label="游客个人中心" to="/account">{guest.avatar} 个人中心</Link>:<><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></>}</header>
 }
 
 type RecordItem = { id: string; title: string; description: string | null; created_at: string; image_path?: string | null }
@@ -37,10 +40,11 @@ function Collection({ title, table, description }: { title: string; table: strin
 
 function Photos(){return <Suspense><Gallery/></Suspense>}
 function Account() {
+  const guest=useGuestMode()
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   async function signIn(event: React.FormEvent) { event.preventDefault(); if (!db) { setMessage('请先配置 Supabase。'); return }; const callback = new URL(window.location.pathname, window.location.origin); callback.hash = '/account'; const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: callback.toString() } }); setMessage(error ? error.message : '登录链接已发送，请在此浏览器打开邮件链接。') }
-  return <><Suspense><Gallery account/></Suspense>{db&&!managed&&<main className="inner"><div className="eyebrow">YOUR CAMPUS STORY</div><h1>个人中心</h1><p className="intro">登录后，继续记录你的校园故事。</p><form className="account-form" onSubmit={signIn}><label htmlFor="email">邮箱地址</label><input id="email" type="email" required placeholder="输入你的邮箱" value={email} onChange={e => setEmail(e.target.value)}/><button className="button primary" type="submit">发送登录链接 <ArrowRight size={17}/></button>{message && <p role="status">{message}</p>}</form></main>}</>
+  return <><Suspense><Gallery account/></Suspense>{!guest&&db&&!managed&&<main className="inner"><div className="eyebrow">YOUR CAMPUS STORY</div><h1>个人中心</h1><p className="intro">登录后，继续记录你的校园故事。</p><form className="account-form" onSubmit={signIn}><label htmlFor="email">邮箱地址</label><input id="email" type="email" required placeholder="输入你的邮箱" value={email} onChange={e => setEmail(e.target.value)}/><button className="button primary" type="submit">发送登录链接 <ArrowRight size={17}/></button>{message && <p role="status">{message}</p>}</form></main>}</>
 }
 const musicTracks=[
   {title:'二次元空间 - 太空漫步',src:`${import.meta.env.BASE_URL}music/二次元空间 - 太空漫步.mp3`},
@@ -145,5 +149,6 @@ function GlobalMusicPlayer(){
 function Site() { return <SeasonProvider><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home navigation={navigation}/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></SeasonProvider> }
 const Review=lazy(()=>import('./gallery/Review'))
 export default function App(){
- return (managed||location.hostname.endsWith('.github.io'))?<Routes><Route path="/review/*" element={<Suspense><Review/></Suspense>}/><Route path="*" element={<Site/>}/></Routes>:<Site/>
+ const guest=useGuestMode()
+ return (managed||location.hostname.endsWith('.github.io'))?<Routes><Route path="/review/*" element={guest?<main className="inner">游客无法进入审核后台。<Link to="/account">返回个人中心</Link></main>:<Suspense><Review/></Suspense>}/><Route path="*" element={<Site/>}/></Routes>:<Site/>
 }

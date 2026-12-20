@@ -13,7 +13,7 @@ import { places } from '../scene/campus'
 import { api, image, tags } from './api'
 import Upload from './Upload'
 import { managed } from './mode'
-import { Access, Entry, Enroll } from './Access'
+import { Access, Enroll } from './Access'
 import { db } from '../db'
 import './gallery.css'
 
@@ -827,7 +827,6 @@ export default function Gallery({
             <div className="eyebrow">CAMPUSVERSE · 校园相册</div>
             <h1>{account ? '个人中心' : '科大光影'}</h1>
             {!account && <FilmPreview/>}
-            {managed && <Entry />}
             {me.id && managed && (
               <p>
                 {me.avatar} {me.name} · 发布 {me.photos} 张 · {me.likes} 赞 ·{' '}
