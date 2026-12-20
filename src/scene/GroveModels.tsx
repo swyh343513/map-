@@ -3,8 +3,11 @@ import { useLayoutEffect, useRef } from 'react'
 import { Detailed } from '@react-three/drei'
 import { Color, InstancedMesh, Object3D, Vector3 } from 'three'
 import { peaches,pines,rise } from './groves'
+import { useSeason } from '../Season'
 
 function Trees({pine,far=false}:{pine:boolean;far?:boolean}){
+ const {theme,season}=useSeason()
+ const palette=pine?(season==='winter'?['#406864','#48716a','#81a19b','#d7e9ed']:['#285943','#214c3b','#386b50','#47785a']):theme.flowers
  const stems=useRef<InstancedMesh>(null),leaves=useRef<InstancedMesh>(null)
  const motion=useRef(matchMedia('(prefers-reduced-motion: reduce)'))
  useFrame(({clock})=>{
@@ -39,8 +42,7 @@ function Trees({pine,far=false}:{pine:boolean;far?:boolean}){
        obj.scale.set(w,(far?.26:pine?.062:.164)*h,w*.79)
        obj.updateMatrix()
        crown.setMatrixAt(n,obj.matrix)
-       const palette=pine?['#285943','#214c3b','#386b50','#47785a']:['#ffcedb','#f8b7c8','#eb98b1','#ffe3e9']
-       crown.setColorAt(n++,new Color(!pine&&!far&&i===1?'#96ba76':palette[(i+v)%4]))
+       crown.setColorAt(n++,new Color(!pine&&!far&&i===1?theme.leaves[v%4]:palette[(i+v)%4]))
      }
    }
    trunk.count=m;crown.count=n
@@ -49,7 +51,7 @@ function Trees({pine,far=false}:{pine:boolean;far?:boolean}){
      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
      mesh.computeBoundingSphere()
    }
- },[pine,far,trees])
+ },[pine,far,trees,theme])
  return <group>
    <instancedMesh ref={stems} args={[undefined,undefined,trees.length*(far?1:13)]} castShadow>
      <cylinderGeometry args={[.52,1,1,6]}/><meshStandardMaterial color={pine?'#634d3f':'#78503b'} roughness={1}/>

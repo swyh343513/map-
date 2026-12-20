@@ -10,6 +10,9 @@ function loadList(key:string){
   try{const a=JSON.parse(localStorage.getItem(key)??'[]');if(Array.isArray(a))return a}catch{}
   return []
 }
+export function readStamps(){
+  return new Set<number>(loadList('campus-stamps-v1').filter(i=>Number.isInteger(i)&&stamps[i]))
+}
 
 type Message={id:number;name:string;text:string;to?:number}
 const lookKey='campus-walk-look'
@@ -48,7 +51,7 @@ export class WalkSession {
   friends=new Map<number,string>()
   contacts=new Map<string,string>()
   private contactKey:string
-  collected=new Set<number>(loadList('campus-stamps-v1').filter(i=>Number.isInteger(i)&&stamps[i]))
+  collected=readStamps()
   portrait:Portrait|null=null
   tip=''
   private tipUntil=0

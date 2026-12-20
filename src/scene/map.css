@@ -85,7 +85,7 @@
 /* Scenic mode leaves the WebGL canvas unobstructed and exports only the scene. */
 .map-tour-button.scenic-open{right:250px}
 #root:has(.campus-map.scenic)>:is(.header,.global-music-player,footer),
-.campus-map.scenic>:not(.scene-canvas,.scenic-bar){display:none}
+.campus-map.scenic>:not(.scene-canvas,.scenic-bar,.season-picker){display:none}
 .campus-map.scenic{height:100dvh;min-height:0}
 .scenic-bar{display:flex;align-items:center;gap:4px;position:absolute;z-index:4;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:6px;border-radius:28px;background:#fffff5ef;box-shadow:0 6px 28px #17302b33}
 .scenic-bar button{font:inherit;font-size:13px;white-space:nowrap;display:flex;gap:6px;align-items:center;border:0;padding:11px 15px;background:transparent;color:#355f51;border-radius:24px}
@@ -99,6 +99,7 @@
 
 /* Reserve the lower right corner for the existing floating music controls. */
 @media(min-width:761px){
+ .campus-map .map-heading{padding:0;top:20px}
  .campus-map .map-detail{bottom:214px;right:92px;max-height:calc(100% - 365px)}
 }
 @media(max-width:760px){
@@ -108,9 +109,14 @@
  }
  .campus-map .map-tools>span{display:none}
  .campus-map .map-tools button{width:100%;min-width:0;height:32px;padding:0}
- .campus-map .map-places{bottom:116px;right:196px}
+ .campus-map .map-places{bottom:152px;right:196px}
  .campus-map :is(.map-detail,.map-editor-panel){bottom:198px;max-height:min(192px,calc(100% - 402px))}
  .campus-map .map-bottom{pointer-events:none}
+}
+@media(max-width:360px){
+  .map-tour-button svg,.map-editor-toggle svg{display:none}
+  .map-tour-button{right:82px}
+  .map-tour-button.scenic-open{right:152px}
 }
 
 @media(max-width:760px){

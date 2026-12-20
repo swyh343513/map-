@@ -1,5 +1,7 @@
 import {
   createContext,
+  lazy,
+  Suspense,
   useContext,
   useEffect,
   useRef,
@@ -15,6 +17,14 @@ import { Access, Entry, Enroll } from './Access'
 import { db } from '../db'
 import './gallery.css'
 
+const CampusFilm=lazy(()=>import('./CampusFilm'))
+function FilmPreview(){
+  const [open,setOpen]=useState(false)
+  return <details className="cv-film-toggle" onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary>四季取景 · 展开 3D 校园胶片</summary>
+    {open&&<Suspense fallback={<p>正在展开胶片…</p>}><CampusFilm/></Suspense>}
+  </details>
+}
 const nameOf = (id: string) => places.find((p) => p.id === id)?.name
 type Row = Record<string, any>
 const Context = createContext({
@@ -816,6 +826,7 @@ export default function Gallery({
           <>
             <div className="eyebrow">CAMPUSVERSE · 校园相册</div>
             <h1>{account ? '个人中心' : '科大光影'}</h1>
+            {!account && <FilmPreview/>}
             {managed && <Entry />}
             {me.id && managed && (
               <p>

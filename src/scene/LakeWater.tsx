@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { CatmullRomCurve3, Matrix4, ShaderMaterial, Shape, ShapeGeometry, Vector3 } from 'three'
+import { CatmullRomCurve3, Color, Matrix4, ShaderMaterial, Shape, ShapeGeometry, Vector3 } from 'three'
+import { useSeason } from '../Season'
 import { useNight } from './DayNightController'
 import { lighting } from './LightingConfig'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -11,6 +12,7 @@ const waterShader = {
   uniforms: {
     tDiffuse: {value:null}, textureMatrix: {value:null}, color: {value:null},
     rippleTime: {value:0}, dusk: {value:0}, mirror: {value:0},
+    lakeTint: {value:new Color()},
   },
   vertexShader: `
     uniform mat4 textureMatrix;
@@ -24,6 +26,7 @@ const waterShader = {
   fragmentShader: `
     uniform sampler2D tDiffuse;
     uniform float rippleTime, dusk, mirror;
+    uniform vec3 lakeTint;
     varying vec4 reflected;
     varying vec3 world;
     void main(){
@@ -35,8 +38,8 @@ const waterShader = {
       float slope=.55*a+.3*b+.15*c;
       float glint=smoothstep(.81,.98,slope)*(1.-smoothstep(.1,.75,fwidth(p.y)));
       float facing=abs(normalize(cameraPosition-world).y);
-      vec3 deep=mix(vec3(.027,.34,.44),vec3(.006,.024,.079),dusk);
-      vec3 shallow=mix(vec3(.11,.61,.58),vec3(.026,.078,.155),dusk);
+      vec3 deep=mix(lakeTint*.75,vec3(.006,.024,.079),dusk);
+      vec3 shallow=mix(lakeTint*1.18+vec3(.055,.1,.065),vec3(.026,.078,.155),dusk);
       vec3 water=mix(deep,shallow,.32+.14*sin(p.x*.31+p.y*.54)+.09*slope);
       if(mirror>.001){
         vec2 uv=reflected.xy/reflected.w+vec2(b*.0012,slope*.0045);
@@ -86,6 +89,7 @@ function makeLake(edge:CatmullRomCurve3,resolution:number) {
 
 type Props={edge:CatmullRomCurve3;high:boolean;dusk:boolean;editing:boolean;layout:MapLayout}
 export function LakeWater({edge,high,dusk,editing,layout}:Props){
+  const {theme}=useSeason()
   const invalidate=useThree(s=>s.invalidate)
   const {lake,uniforms,state}=useMemo(()=>makeLake(edge,high?1024:512),[edge,high])
   // Only a visible lake can request another frame, even after panning away.
@@ -96,11 +100,12 @@ export function LakeWater({edge,high,dusk,editing,layout}:Props){
     uniforms.dusk.value=level.value
   })
   useLayoutEffect(()=>{
+    uniforms.lakeTint.value.set(theme.water)
     state.dirty=true
     state.editing=editing
 
     invalidate()
-  },[state,editing,layout,uniforms,invalidate])
+  },[state,editing,layout,uniforms,invalidate,theme])
   useEffect(()=>{
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
     const timer=window.setInterval(()=>{

@@ -1,9 +1,11 @@
 import {previewOnly,managed} from './gallery/mode'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { ArrowRight, Camera, Cat, Compass, Heart, Map, Menu, Mountain, Sparkles, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2, Utensils } from 'lucide-react'
+import { ArrowRight, Sparkles, Camera, Cat, Compass, Heart, Map, Menu, Mountain, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2, Utensils } from 'lucide-react'
 import {db} from './db'
 import {lazy,Suspense} from 'react'
+import { SeasonProvider } from './Season'
+import { Home, Explore } from './Home'
 import MapPage from './scene/MapPage'
 
 const FoodPage=lazy(()=>import('./food/FoodPage'))
@@ -21,10 +23,6 @@ function Header() {
   return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Mountain size={22}/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></header>
 }
 
-function Home() {
-  return <><section className="hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> 遇见校园里的每一份美好</div><h1>把校园时光<br/><em>留在这里。</em></h1><p>在熟悉的校园里，发现新的风景。一起记录故事、邂逅猫咪，让每一次漫游都值得珍藏。</p><div className="hero-actions"><Link to="/map" className="button primary">开始探索 <ArrowRight size={17}/></Link><Link to="/photos" className="button secondary">看看校园故事</Link></div><div className="hero-note"><span>✳</span> 湖南科技大学 · 校园数字社区</div></div><div className="hero-art"><div className="art-sun"/><div className="art-hill hill-one"/><div className="art-hill hill-two"/><div className="art-lake"/><div className="art-path"/><div className="art-label"><span>一座校园，无数个故事</span><strong>你好，校园 👋</strong></div><div className="art-caption">校园场景正在建设中</div></div></section><section className="discover"><div className="section-head"><div><div className="eyebrow">EXPLORE CAMPUSVERSE</div><h2>从这里，发现校园</h2><p>那些熟悉的角落，藏着意想不到的美好。</p></div><span className="section-flower">✳</span></div><div className="cards">{navigation.map((item, index) => <Link className={`card card-${index}`} to={item.to} key={item.to}><span className="card-icon"><item.icon size={25}/></span><span className="card-arrow"><ArrowRight size={18}/></span><h3>{item.label}</h3><p>{item.description}</p></Link>)}</div></section><section className="closing"><div><span>TAKE A LITTLE WALK</span><h2>下次见面，在校园里。</h2><p>记录属于你的校园故事，慢慢发现这里的美好。</p></div><Link to="/explore" className="button primary">去探索 <ArrowRight size={17}/></Link></section></>
-}
-
 type RecordItem = { id: string; title: string; description: string | null; created_at: string; image_path?: string | null }
 function Collection({ title, table, description }: { title: string; table: string; description: string }) {
   const [items, setItems] = useState<RecordItem[]>([])
@@ -34,11 +32,10 @@ function Collection({ title, table, description }: { title: string; table: strin
     if (db) db.from(table).select('*').order('created_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!active) return; if (error) setStatus(`加载失败：${error.message}`); else { const records = (data ?? []) as unknown as RecordItem[]; setItems(records); setStatus(records.length ? '' : '这里还没有内容。') } })
     return () => { active = false }
   }, [table])
-  return <main className="inner"><div className="eyebrow">CAMPUSVERSE COMMUNITY</div><h1>{title}</h1><p className="intro">{description}</p>{status && <div className="empty">{status}</div>}<div className="list">{items.map(item => <article key={item.id}>{table === 'photos' && item.image_path && db && <img className="photo-image" src={db.storage.from('campus-photos').getPublicUrl(item.image_path).data.publicUrl} alt={item.title}/>}<h2>{item.title}</h2><p>{item.description}</p><small>{new Date(item.created_at).toLocaleDateString('zh-CN')}</small></article>)}</div></main>
+  return <main className="inner cat-book"><div className="cat-head"><img alt="" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`}/><div className="eyebrow">PAW PRINTS / 科大猫咪档案</div><h1>{title}</h1><p className="intro">{description}</p></div>{status && <div className="empty">{status}</div>}<div className="list">{items.map(item => <article key={item.id}>{table === 'photos' && item.image_path && db && <img className="photo-image" src={db.storage.from('campus-photos').getPublicUrl(item.image_path).data.publicUrl} alt={item.title}/>}<h2>{item.title}</h2><p>{item.description}</p><small>{new Date(item.created_at).toLocaleDateString('zh-CN')}</small></article>)}</div></main>
 }
 
 function Photos(){return <Suspense><Gallery/></Suspense>}
-function Explore() { return <main className="inner"><div className="eyebrow">GO OUT AND EXPLORE</div><h1>探索打卡</h1><p className="intro">走出教室，发现校园里值得停留的地方。</p><div className="empty">打卡地点与记录功能正在建设。</div></main> }
 function Account() {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
@@ -145,7 +142,7 @@ function GlobalMusicPlayer(){
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
  </div>
 }
-function Site() { return <><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></> }
+function Site() { return <SeasonProvider><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home navigation={navigation}/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Collection title="校园猫咪" table="cats" description="认识校园里毛茸茸的小伙伴。"/>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></SeasonProvider> }
 const Review=lazy(()=>import('./gallery/Review'))
 export default function App(){
  return (managed||location.hostname.endsWith('.github.io'))?<Routes><Route path="/review/*" element={<Suspense><Review/></Suspense>}/><Route path="*" element={<Site/>}/></Routes>:<Site/>

@@ -1,3 +1,4 @@
+import { useSeason } from '../Season'
 import { places } from './campus'
 import { BakedBuilding } from './BakedBuilding'
 import { EditableGroup, type MapLayout } from './EditableGroup'
@@ -27,6 +28,7 @@ function CrownPavilion() {
 export function ReusablePavilion() { return <CrownPavilion/> }
 
 function FlowerGarden() {
+  const {theme} = useSeason()
   return <group>
     <mesh position={[0, 0.15, 0]} receiveShadow><cylinderGeometry args={[2.8, 3, 0.3, 24]}/><meshStandardMaterial color="#d7caac"/></mesh>
     <mesh position={[0, 0.34, 0]}><cylinderGeometry args={[2.6, 2.6, 0.15, 24]}/><meshStandardMaterial color="#83a573"/></mesh>
@@ -34,7 +36,7 @@ function FlowerGarden() {
       const angle = index * 2.4
       const radius = 0.5 + index % 4 * 0.55
       return <mesh key={index} position={[Math.cos(angle) * radius, 0.6, Math.sin(angle) * radius]} scale={[1, 0.7, 1]}>
-        <icosahedronGeometry args={[0.5, 1]}/><meshStandardMaterial color={['#dfa3ad', '#ecbdc5', '#dda8bb'][index % 3]}/>
+        <icosahedronGeometry args={[0.5, 1]}/><meshStandardMaterial color={theme.flowers[index % 4]}/>
       </mesh>
     })}
     {[-4, 4].map(x => <group key={x}>
@@ -55,6 +57,7 @@ const crown = places.find(place => place.id === 'crown')!
 const recreationPlaza = places.find(place => place.id === 'sports-culture')!
 
 export function CampusLandscapes({ onSelect, editMode = false, layout = {}, onChange = () => {}, onPick = () => {}, onDragStart = () => {} }: { onSelect: (id: string) => void; editMode?: boolean; layout?: MapLayout; onChange?: (id: string, value: MapLayout[string]) => void; onPick?: (id: string, title: string) => void; onDragStart?: () => void }) {
+  const {season}=useSeason()
   return <group>
     <group position={recreationPlaza.position} onClick={event => { event.stopPropagation(); onSelect(recreationPlaza.id) }}>
       <BakedBuilding model={RecreationPlaza}/>
@@ -64,7 +67,7 @@ export function CampusLandscapes({ onSelect, editMode = false, layout = {}, onCh
     </EditableGroup>
     {gardens.map(place => <group key={place.id} position={place.position} scale={[place.footprint[0] / 10, 1, place.footprint[1] / 8]}
       onClick={event => { event.stopPropagation(); onSelect(place.id) }}>
-      <BakedBuilding model={FlowerGarden}/>
+      <BakedBuilding key={season} model={FlowerGarden}/>
     </group>)}
   </group>
 }

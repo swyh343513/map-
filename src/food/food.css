@@ -60,3 +60,15 @@
   .food-card{padding:16px}.food-card ul{margin:14px 0}.food-summary{gap:4px;margin-bottom:10px}
   .food-choice{padding:12px}.food-choice span{width:100%}.food-choice button{margin-left:auto}
 }
+
+/* Canteen menu headings and tear-off ticket details. */
+.food-page .food-hero h1{font:clamp(40px,5.2vw,66px)/1.1 var(--play);color:#733615;letter-spacing:2px}
+.food-page .food-card h3{font:23px var(--song);letter-spacing:1px}
+.food-grid{counter-reset:menu}
+.food-page .food-card{counter-increment:menu;border-radius:5px 5px 16px 16px;border-top:4px solid #77a386}
+.food-page .food-card[data-street=true]{border-top-color:#dc8d4a}
+.food-page .food-symbol{background:none;color:#39785a;border:1px solid #8dbba5;border-radius:50%;display:flex;flex-direction:column;gap:2px}
+.food-page .food-symbol svg{width:18px;height:18px}
+.food-page .food-symbol::after{content:counter(menu,decimal-leading-zero);font:11px/1 monospace;letter-spacing:.1em}
+.food-page .food-card[data-street=true] .food-symbol{color:#a14c24;border-color:#dda374}
+@media(max-width:680px){.food-page .food-hero h1{font-size:clamp(25px,7.7vw,38px);letter-spacing:0}.food-page .food-card h3{font-size:21px}}

@@ -31,9 +31,12 @@ const css=output.find(f=>f.fileName.endsWith('.css'))
 const html=output.find(f=>f.fileName==='index.html')
 if(output.length!==3||!entry||!css||!html)throw new Error('Unexpected standalone build output')
 const kitten=await readFile('public/images/campus-kitten.png')
+const notices=await Promise.all(['MaShanZheng','ZCOOLXiaoWei','ZCOOLKuaiLe'].map(font =>
+  readFile(`public/fonts/${font}-OFL.txt`,'utf8')))
 const bundled=entry.code.replaceAll('./images/campus-kitten.png','data:image/png;base64,'+kitten.toString('base64'))
 const script=`if(!location.hash) location.hash='/map';\nwindow.campusLayout=${JSON.stringify(embeddedLayout)};\n${bundled}`
 const page=String(html.source)
+  .replace('</head>',()=>`<!-- Display fonts: ${notices.join('\n')} -->\n</head>`)
   .replace(/<link rel="stylesheet"[^>]*>/,()=>`<style>${css.source}</style>`)
   .replace(/<script type="module"[^>]*><\/script>/,()=>`<script type="module">${script.replace(/<\/script/gi,'<\\/script')}</script>`)
 if(!page.includes('window.campusLayout=') || page.includes('./assets/'))throw new Error('Standalone entry still uses external files')

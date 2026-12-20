@@ -1,17 +1,18 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
 import { shorelineBeds } from './planting'
+import { useSeason } from '../Season'
 
 const beds=shorelineBeds()
 const reeds=shorelineBeds(1)
-const greens=['#65aa66','#659452','#aabf54','#428c67']
-const blossoms=['#ffbf80','#fa94a0','#fff1be','#f6aabe']
-
 export function LakesideFlowers(){
+  const {theme,season}=useSeason()
   const rushes=useRef<InstancedMesh>(null)
   const bushes=useRef<InstancedMesh>(null)
   const flowers=useRef<InstancedMesh>(null)
   useLayoutEffect(()=>{
+    const greens=theme.leaves
+    const blossoms=season==='summer'?['#ffbf80','#fa94a0','#fff1be','#f6aabe']:theme.flowers
     if(!bushes.current||!flowers.current)return
     const transform=new Object3D()
     const plant=(mesh:InstancedMesh,index:number,x:number,y:number,z:number,r:number,h:number,color:string)=>{
@@ -34,6 +35,7 @@ export function LakesideFlowers(){
       })
       transform.rotation.z=0
       mesh.instanceMatrix.needsUpdate=true
+      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
       mesh.computeBoundingSphere()
     }
     beds.forEach(({x,z,radius:r},i)=>{
@@ -49,7 +51,7 @@ export function LakesideFlowers(){
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
       mesh.computeBoundingSphere()
     }
-  },[])
+  },[theme,season])
   return <group>
     <instancedMesh ref={rushes} args={[undefined,undefined,reeds.length*7]} receiveShadow>
       <coneGeometry args={[1,1,4]}/><meshStandardMaterial roughness={1}/>

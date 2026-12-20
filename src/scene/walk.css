@@ -138,4 +138,3 @@
 @media(max-width:760px){.walk-actions{gap:5px}.walk-life{max-height:calc(100% - 108px)}}
 @media(max-height:480px){.walk-life{max-height:calc(100% - 32px)}.walk-actions button{padding:9px}}
 @media(max-width:370px){.walk-entry svg,.walk-top button svg{display:none}}
-@media(max-width:335px){.campus-map .walk-entry{top:198px}}

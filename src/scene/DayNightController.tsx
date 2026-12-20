@@ -1,4 +1,5 @@
-import { createContext,useContext,useRef,useState,useEffect,type ReactNode } from 'react'
+import { createContext,useContext,useRef,useState,useEffect,useMemo,type ReactNode } from 'react'
+import { useSeason } from '../Season'
 import { useFrame,useThree } from '@react-three/fiber'
 import { AmbientLight,Color,DirectionalLight,HemisphereLight,MeshStandardMaterial,MathUtils } from 'three'
 import { lighting as cfg } from './LightingConfig'
@@ -6,14 +7,15 @@ import { SkySystem } from './SkySystem'
 
 const Cycle=createContext({value:0})
 export const useNight=()=>useContext(Cycle)
-const colors=cfg.sky.map(c=>new Color(c))
-const sunColors=['#fff1cf','#ff9761',cfg.moon].map(c=>new Color(c))
 const air=['#edfaff','#ffd3ca','#88aaff'].map(c=>new Color(c))
 const ground=['#a5bdac','#bf8997','#605684'].map(c=>new Color(c))
 function tint(c:Color,palette:Color[],t:number){
   return t<.48?c.copy(palette[0]).lerp(palette[1],t/.48):c.copy(palette[1]).lerp(palette[2],(t-.48)/.52)
 }
 export function DayNightController({night,high,low,children}:{night:boolean;high:boolean;low:boolean;children:ReactNode}){
+  const {theme}=useSeason()
+  const colors=useMemo(()=>[theme.mist,...cfg.sky.slice(1)].map(c=>new Color(c)),[theme])
+  const sunColors=useMemo(()=>[theme.sun,'#ff9761',cfg.moon].map(c=>new Color(c)),[theme])
   const [level]=useState(()=>({value:Number(night)}))
   const phase=useRef(level.value),start=useRef(0)
   const ambient=useRef<AmbientLight>(null),hemi=useRef<HemisphereLight>(null)

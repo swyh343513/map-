@@ -7,6 +7,7 @@ import type {PhotoCapture} from './CampusScene'
 import './walk.css'
 import { defaults } from './mapSettings'
 import { nearbyFood } from '../food/food'
+import { SeasonPicker } from '../Season'
 
 const StudentPreview=lazy(()=>import('./StudentPreview'))
 
@@ -238,6 +239,7 @@ function Activities({room,close}:{room:WalkSession;close:()=>void}){
       )}
     </>}
     {tab==='play'&&<>
+      <div className="life-row"><span>校园季节</span><SeasonPicker/></div>
       <div className="life-grid">
         <button onClick={()=>{room.travel('bike');close()}}><Bike size={17}/>{me.bike?'下车步行':'骑自行车'}</button>
         <button onClick={()=>{
@@ -298,7 +300,7 @@ export function WalkPanel({session,exit,capture}:{session:WalkSession;exit:()=>v
   useEffect(()=>{
     if(panel)room.stop()
     const key=(e:KeyboardEvent)=>{
-      if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return
+      if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLSelectElement)return
       if(portrait){if(e.key==='Escape')room.endPhoto();return}
       if(e.key==='Escape'){if(panel)setPanel(null);else exit();return}
       if(e.target instanceof HTMLInputElement)return

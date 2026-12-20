@@ -1,16 +1,18 @@
 import { useMemo,useRef,useEffect } from 'react'
 import { useFrame,useThree } from '@react-three/fiber'
-import { BackSide,Mesh,ShaderMaterial } from 'three'
+import { BackSide,Color,Mesh,ShaderMaterial } from 'three'
+import { useSeason } from '../Season'
 import { useNight } from './DayNightController'
 
 const fragment=`
 uniform float progress,clockTime;
+uniform vec3 horizon,zenith;
 varying vec3 ray;
 float hash(vec2 p){return fract(sin(dot(p,vec2(45.53,97.75)))*43758.54);}
 void main(){
  vec3 d=normalize(ray);
  float h=smoothstep(-.04,.48,d.y);
- vec3 day=mix(vec3(.61,.84,.96),vec3(.23,.58,.92),h);
+ vec3 day=mix(horizon,zenith,h);
  vec3 sunset=mix(vec3(1.,.46,.25),vec3(.35,.18,.46),h);
  vec3 color=mix(day,sunset,smoothstep(.08,.48,progress));
  if(progress>.42){
@@ -39,8 +41,9 @@ void main(){
  #include <colorspace_fragment>
 }`
 export function SkySystem(){
+ const {theme}=useSeason()
  const progress=useNight(),mesh=useRef<Mesh>(null),visible=useRef(false)
- const uniforms=useMemo(()=>({progress,clockTime:{value:0}}),[progress])
+ const uniforms=useMemo(()=>({progress,clockTime:{value:0},horizon:{value:new Color(theme.mist)},zenith:{value:new Color(theme.sky)}}),[progress,theme])
  const invalidate=useThree(s=>s.invalidate)
  useFrame(({camera})=>{
    const u=(mesh.current!.material as ShaderMaterial).uniforms

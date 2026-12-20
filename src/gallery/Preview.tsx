@@ -1,18 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, MapPin, ArrowUpRight, Trophy, UserRound } from 'lucide-react'
 import { places } from '../scene/campus'
 import './gallery.css'
 import './preview.css'
 
-const spots = [
-  ['minghu', '在湖岸等一场晚霞'],
-  ['pavilion', '把飞檐和倒影一起框进画面'],
-  ['peach-garden', '留一张春天的近照'],
-  ['lake', '沿水边找一找松林'],
-  ['lide', '记录下课时分'],
-  ['library', '看看傍晚的窗光'],
-]
+const CampusFilm=lazy(()=>import('./CampusFilm'))
 const boards = ['校园照片', '热门地标', '摄影达人', '校园夜景', '校园四季']
 const rules = [
   '按每张照片获得的有效点赞数排名。',
@@ -106,7 +99,7 @@ export default function Preview({
     ? places
         .filter((p) => p.name.includes(search.trim()))
         .map((p) => [p.id, p.category])
-    : spots
+    : []
   return (
     <main className="cv photo-page cv-preview" data-dark={night}>
       <div className="eyebrow">CAMPUSVERSE　/　预览版</div>
@@ -128,7 +121,7 @@ export default function Preview({
         </>
       ) : (
         <>
-          <p>校园相册即将开放。先挑个取景地，去 3D 地图里走走吧。</p>
+          <p>四季取景 · 来自 3D 校园的六张风景照。选一张，到地图里找同款机位。</p>
           {actions}
           {tab === 0 ? (
             <>
@@ -139,7 +132,7 @@ export default function Preview({
                 onChange={(e) => query(e.target.value)}
                 placeholder={'搜索 ' + places.length + ' 个校园地标'}
               />
-              <div className="cv-spots">
+              {!search.trim() ? <Suspense fallback={<p>正在展开胶片…</p>}><CampusFilm/></Suspense> : <div className="cv-spots">
                 {list.map(([id, hint]) => (
                   <Link key={id} to={'/map?place=' + encodeURIComponent(id)}>
                     <MapPin size={17} />
@@ -148,8 +141,8 @@ export default function Preview({
                     <span>{hint}</span>
                   </Link>
                 ))}
-              </div>
-              {!list.length && <p>没找到这个地标，试试其他名称。</p>}
+              </div>}
+              {search.trim() && !list.length && <p>没找到这个地标，试试其他名称。</p>}
               {invite(
                 '第一辑 · 校园四季',
                 '等到相册开放，欢迎带着你的照片回来。',
