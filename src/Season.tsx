@@ -46,6 +46,11 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', check)
     }
   }, [])
+  const active = mode === 'auto' ? current : mode
+  useEffect(()=>{
+    document.documentElement.dataset.scroll=active
+    return ()=>{delete document.documentElement.dataset.scroll}
+  },[active])
   function change(next: SeasonMode) {
     clearPreview()
     setMode(next)

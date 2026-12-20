@@ -1,3 +1,4 @@
+import {Pavilion,Bough} from './ScrollArt'
 import {useGuest,useGuestMode} from './gallery/guest'
 import {Entry} from './gallery/Access'
 import {managed} from './gallery/mode'
@@ -25,7 +26,7 @@ const navigation = [
 function Header() {
   const guest=useGuest()
   const [open, setOpen] = useState(false)
-  return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Mountain size={22}/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Entry/>{guest?<Link className="profile" aria-label="游客个人中心" to="/account">{guest.avatar} 个人中心</Link>:<><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></>}</header>
+  return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Pavilion/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Entry/>{guest?<Link className="profile" aria-label="游客个人中心" to="/account"><span>{guest.avatar}</span> 个人中心</Link>:<><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></>}</header>
 }
 
 function Photos(){return <Suspense><Gallery/></Suspense>}
@@ -67,7 +68,7 @@ function MusicKitten({active}:{active:boolean}){
     <path d="M23 51Q28 56 34 51M57 51Q64 56 71 51" fill="none" stroke="#855139" strokeWidth="1.9" strokeLinecap="round"/>
    </g>
   </svg>
-  <span className="music-heart">♥</span>
+  <Bough cat/><span className="music-heart">♥</span>
   <Music2 className="music-sparkle sparkle-right" size={13}/>
   <Music2 className="kitten-note note-left" size={11}/>
   <Music2 className="kitten-note note-right" size={12}/>
@@ -133,7 +134,7 @@ function GlobalMusicPlayer(){
   </div>
   </div>
   {blocked&&<div className="global-music-hint" role="status">浏览器拦截了自动播放，点击播放按钮即可开始</div>}
-  {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
+  {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title.split(' - ').map((part,n)=><span key={n} className={n?'song-name':'song-artist'}>{n?' - ':''}{part}</span>)}</button>)}</div>}
  </div>
 }
 function Site() { return <SeasonProvider><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home navigation={navigation}/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Suspense fallback={<main className="inner">正在打开猫咪相册…</main>}><PetPage kind="cat"/></Suspense>}/><Route path="/dogs" element={<Suspense fallback={<main className="inner">正在打开小狗相册…</main>}><PetPage kind="dog"/></Suspense>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></SeasonProvider> }

@@ -1,0 +1,472 @@
+/* 本地字体按使用场景加载。离线构建会内嵌字体和许可。 */
+@font-face {
+  font-family: CampusBrush;
+  src: url("./MaShanZheng.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: CampusSong;
+  src: url("./ZCOOLXiaoWei.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: CampusPlay;
+  src: url("./ZCOOLKuaiLe.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: CampusWen;
+  src: url("./LXGWWenKai.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+
+:root {
+  --font-brand: Georgia, "Times New Roman", serif;
+  --font-ui:
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC",
+    system-ui, sans-serif;
+  --font-body: var(--font-ui);
+  --font-reader: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  --font-heading: CampusSong, var(--font-reader);
+  --font-journal: CampusWen, "Kaiti SC", KaiTi, var(--font-reader);
+  --font-calligraphy: CampusBrush, "Kaiti SC", KaiTi, var(--font-reader);
+  --font-playful: CampusPlay, var(--font-ui);
+  --font-number:
+    ui-monospace, Consolas, "SFMono-Regular", monospace, var(--font-ui);
+  --brush: var(--font-calligraphy);
+  --song: var(--font-heading);
+  --play: var(--font-playful);
+  --text-display: clamp(2.125rem, 2.7vw, 2.5rem);
+  --text-title: clamp(1.875rem, 2.4vw, 2.125rem);
+  --text-section: 1.5rem;
+  --text-subtitle: 1.1875rem;
+  --text-place: 1.0625rem;
+  --text-body: 1.0625rem;
+  --text-button: 0.875rem;
+  --text-caption: 0.8125rem;
+  --text-map-label: 0.875rem;
+  --text-nav: 0.9375rem;
+  --text-detail: 1.75rem;
+  --text-input: 1rem;
+  -webkit-text-size-adjust: 100%;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-scroll="spring"] {
+  --title-ink: #965665;
+  --body-ink: #514547;
+}
+:root[data-scroll="summer"] {
+  --title-ink: #316d62;
+  --body-ink: #304b46;
+}
+:root[data-scroll="autumn"] {
+  --title-ink: #94562f;
+  --body-ink: #594336;
+}
+:root[data-scroll="winter"] {
+  --title-ink: #476888;
+  --body-ink: #35475b;
+}
+:root[data-scroll]:has(.campus-map[data-night="true"]) {
+  --title-ink: var(--light);
+  --body-ink: #f6f1e4;
+}
+:root body,
+:root :is(.cv, .walk-ui, .walk-dialog, .food-page, .global-music-player) {
+  font-family: var(--font-body);
+  font-size: var(--text-button);
+  line-height: 1.55;
+}
+:root :is(button, input, textarea, select, option, summary) {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+:root
+  :is(
+    h1,
+    h2,
+    h3,
+    .place-button,
+    .chapter,
+    .place-story,
+    .song-name,
+    .art-title,
+    .cv-film strong,
+    .detail-category,
+    .postcard,
+    .food-card li button
+  ) {
+  font-synthesis: none;
+}
+:root .header .brand,
+:root footer > div > strong {
+  font-family: var(--font-brand);
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+:root .header .brand small {
+  font: 400 0.8125rem/1.35 var(--font-heading);
+  letter-spacing: 0.22em;
+}
+:root[data-scroll] .header .nav a {
+  font: 500 var(--text-nav)/1.5 var(--font-ui);
+  letter-spacing: 0.035em;
+}
+:root[data-scroll] .header .guest-enter {
+  font: 500 var(--text-button)/1.5 var(--font-ui);
+}
+@media (min-width: 761px) {
+  :root[data-scroll] .header .profile {
+    font: 500 var(--text-button)/1.5 var(--font-ui);
+  }
+}
+:root[data-scroll] .campus-map .map-heading h1 {
+  font: 400 var(--text-display)/1.18 var(--font-calligraphy);
+  letter-spacing: 0.05em;
+  color: var(--title-ink);
+  white-space: nowrap;
+  text-shadow: none;
+}
+:root[data-scroll] .campus-map .map-heading span {
+  font: 400 0.625rem/1.6 var(--font-brand);
+  letter-spacing: 0.065em;
+  color: var(--body-ink);
+}
+:root[data-scroll] .map-heading div p {
+  font: 400 var(--text-caption)/1.5 var(--font-ui);
+}
+:root .postcard h1 {
+  font-family: var(--font-calligraphy);
+  font-weight: 400;
+  line-height: 1.25;
+}
+:root .journal .postcard h2 {
+  font: 400 var(--text-display)/1.3 var(--font-calligraphy);
+  letter-spacing: 0.07em;
+  color: var(--title-ink);
+}
+:root
+  :is(.cv.photo-page, .passport, .food-page .food-hero, .cat-head, .inner)
+  h1 {
+  font: 400 var(--text-title)/1.35 var(--font-heading);
+  letter-spacing: 0.07em;
+  color: var(--title-ink, currentColor);
+}
+:root .cat-book .cat-head h1,
+:root .chapters .chapter-cats strong {
+  font-family: var(--font-playful);
+}
+:root :is(.journal, .passport, .cv, .food-page, .walk-dialog, .cat-book) h2 {
+  font: 400 var(--text-section)/1.4 var(--font-heading);
+  letter-spacing: 0.035em;
+}
+:root
+  :is(
+    .chapter strong,
+    .cv h3,
+    .cv.photo-page .cv-film strong,
+    .food-page .food-card h3,
+    .map-places .map-places-title h2,
+    .walk-dialog .avatar-title,
+    .walk-chat .avatar-title,
+    .cat-book h3,
+    .cv .art-title,
+    .cv .reader-title
+  ) {
+  font: 400 var(--text-subtitle)/1.45 var(--font-heading);
+  letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+:root .cv .reader-title {
+  font-family: var(--font-reader);
+}
+:root
+  .cv
+  :is(
+    .user-name,
+    .cv-case h3:not(.art-title, .reader-title),
+    .guest-card section,
+    .guest-card section p
+  ),
+:root .walk-ui :is(.walk-chat p, .walk-status, .walk-social),
+:root .avatar-seal {
+  font-family: var(--font-ui);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-scroll] .campus-map .map-places .place-button {
+  gap: 9px;
+  align-items: center;
+}
+:root[data-scroll] .campus-map .map-places .place-button span {
+  min-width: 0;
+  text-align: left;
+}
+:root[data-scroll] .campus-map .map-places .place-button strong {
+  font: 400 var(--text-place)/1.4 var(--font-heading);
+  letter-spacing: 0.025em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--body-ink);
+}
+:root[data-scroll] .campus-map .map-detail > h2 {
+  font: 400 var(--text-detail)/1.4 var(--font-heading);
+  color: var(--title-ink);
+  letter-spacing: 0.04em;
+  padding-right: 1.2em;
+  overflow-wrap: anywhere;
+}
+:root[data-scroll] .campus-map .map-detail .detail-category {
+  font: 400 1rem/1.5 var(--font-journal);
+  color: var(--body-ink);
+}
+:root[data-scroll] .campus-map .map-detail p.place-story,
+:root .journal .postcard p,
+:root .passport section p,
+:root .food-page .food-source p,
+:root .food-page .food-card li button {
+  font: 400 var(--text-body)/1.85 var(--font-journal);
+  letter-spacing: 0.025em;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  color: var(--body-ink);
+}
+:root[data-scroll] .campus-map .map-detail p.place-story {
+  margin: 0.75em 0 1em;
+  white-space: pre-line;
+}
+:root .food-page .food-card li button {
+  line-height: 1.5;
+  font-size: 1rem;
+  color: inherit;
+}
+:root .cv :is(.guest-card, .cv-viewer, .cv-case) p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+:root .campus-map[data-night] .scene-label {
+  font: 500 var(--text-map-label)/1.4 var(--font-ui);
+  letter-spacing: 0.015em;
+}
+:root[data-scroll]
+  .campus-map[data-night]
+  :is(
+    .season-picker,
+    .walk-entry,
+    .map-tour-button,
+    .map-environment button,
+    .map-environment select,
+    .map-regions button,
+    .scenic-bar button,
+    .map-editor-panel button,
+    .walk-ui button,
+    .walk-dialog button
+  ),
+:root
+  :is(.cv, .food-page, .journal, .passport, .cat-book)
+  :is(button, select, summary, .journal-actions a, .food-actions a) {
+  font: 500 var(--text-button)/1.4 var(--font-ui);
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-scroll] .campus-map .map-environment :is(button, select) {
+  padding-inline: 4px;
+  gap: 3px;
+}
+:root
+  :is(.cv, .map-search, .campus-map, .food-page, .account-form, .walk-dialog)
+  :is(input:not([type="checkbox"], [type="range"]), textarea) {
+  font: 400 var(--text-input)/1.45 var(--font-ui);
+  letter-spacing: normal;
+  min-width: 0;
+}
+:root .campus-map .map-search input::placeholder {
+  font-size: var(--text-button);
+}
+:root
+  :is(
+    .campus-map .place-button small,
+    .campus-map .walker-tag,
+    .campus-map .walk-status span,
+    .campus-map .walk-help,
+    .cv small,
+    .food-page small,
+    .food-summary span,
+    .chapter small,
+    .passport li span,
+
+    .eyebrow,
+    .journal-kicker
+  ) {
+  font: 400 var(--text-caption)/1.5 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+:root .cv .numeric,
+:root .cv .cv-rank > b,
+:root .cv.photo-page .cv-film small,
+:root .passport li small,
+:root .stamp-count strong,
+:root .guest-grid > .guest-card > strong:first-child {
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+:root .cv .cv-rank > b {
+  min-width: 2ch;
+}
+:root .global-music-list button {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  height: auto;
+  font: 400 var(--text-caption)/1.45 var(--font-ui);
+}
+:root .global-music-list .song-name {
+  font: 400 1rem/1.5 var(--font-heading);
+}
+:root .global-music-hint {
+  font-size: 0.75rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root
+    :is(
+      .place-story,
+      .map-heading h1,
+      .place-button strong,
+      .map-detail h2,
+      .header .nav a
+    ) {
+    transition: color 0.25s;
+  }
+}
+@media (max-width: 1060px) {
+  :root {
+    --text-nav: 0.875rem;
+  }
+}
+@media (max-width: 760px), (max-height: 600px) and (orientation: landscape) {
+  :root {
+    --text-display: 1.5rem;
+    --text-title: 1.75rem;
+    --text-section: 1.3125rem;
+    --text-subtitle: 1.125rem;
+    --text-detail: 1.5rem;
+    --text-body: 1rem;
+    --text-place: 1rem;
+    --text-map-label: 0.8125rem;
+    --text-caption: 0.75rem;
+    --text-button: 0.8125rem;
+  }
+  :root[data-scroll] .campus-map .map-environment :is(button, select) {
+    padding-inline: 2px;
+    gap: 1px;
+  }
+  :root[data-scroll] .campus-map .scroll-settings select {
+    width: 76px;
+  }
+  :root[data-scroll] .campus-map .map-places .place-button {
+    min-width: 204px;
+    height: auto;
+    padding-block: 1px;
+  }
+  :root[data-scroll] .campus-map .map-heading h1 {
+    letter-spacing: 0.015em;
+  }
+  :root[data-scroll] .map-heading .bough {
+    width: 41px;
+  }
+  :root[data-scroll] .campus-map .map-heading .touch-hint,
+  :root .global-music-hint {
+    font-size: 0.6875rem;
+  }
+}
+@media (max-width: 365px) {
+  :root[data-scroll] .campus-map .map-heading h1 {
+    font-size: 1.375rem;
+  }
+  :root[data-scroll] .map-heading .bough {
+    width: 25px;
+  }
+}
+
+/* 固定工具区给地图留出空间，列表与正文保留 rem 缩放。 */
+:root[data-scroll] .header {
+  --text-button: min(0.875rem, 16px);
+}
+:root[data-scroll] .header .nav {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+:root[data-scroll] .header .nav a {
+  flex: none;
+  white-space: nowrap;
+  font-size: min(var(--text-nav), 18px);
+}
+:root[data-scroll] .header .brand small {
+  font-size: min(0.8125rem, 15px);
+}
+:root[data-scroll] .campus-map .map-heading h1 {
+  font-size: min(var(--text-display), 40px);
+}
+:root[data-scroll] .campus-map .map-heading span {
+  font-size: min(0.625rem, 12px);
+}
+:root[data-scroll] .campus-map .map-heading div p {
+  font-size: min(var(--text-caption), 16px);
+}
+:root[data-scroll]
+  .campus-map
+  :is(
+    .map-environment,
+    .map-regions,
+    .walk-entry,
+    .map-tour-button,
+    .season-picker
+  ) {
+  --text-button: min(0.875rem, 16px);
+}
+:root[data-scroll] .global-music-player {
+  font-size: min(0.875rem, 16px);
+}
+:root[data-scroll] .global-music-player .global-music-hint {
+  font: 400 min(0.75rem, 12px)/1.45 var(--font-ui);
+}
+@media (max-width: 1060px) {
+  :root[data-scroll] .campus-map .map-heading h1 {
+    font-size: min(var(--text-display), 32px);
+  }
+}
+@media (max-width: 760px), (max-height: 600px) and (orientation: landscape) {
+  :root[data-scroll] .campus-map .map-heading h1 {
+    font-size: min(var(--text-display), 25px);
+  }
+  :root[data-scroll]
+    .campus-map
+    :is(
+      .map-environment,
+      .map-regions,
+      .walk-entry,
+      .map-tour-button,
+      .season-picker
+    ) {
+    --text-button: min(0.8125rem, 14px);
+  }
+  :root[data-scroll] .campus-map .map-heading .touch-hint {
+    font-size: min(0.6875rem, 12px);
+  }
+  :root[data-scroll] .header .guest-enter {
+    font-size: min(0.8125rem, 14px);
+  }
+}
+@media (max-width: 365px) {
+  :root[data-scroll] .campus-map .map-heading h1 {
+    font-size: min(1.375rem, 22px);
+  }
+}

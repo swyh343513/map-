@@ -1,3 +1,4 @@
+import {Ink} from '../ScrollArt'
 import {lazy,Suspense,useEffect,useRef,useState,type PointerEvent} from 'react'
 import {Footprints,MessageCircle,MapPin,Send,X,Eye,Hand,Shirt,Check,LockKeyhole,Bike,Camera,Compass,UserPlus,ArrowUp} from 'lucide-react'
 import {savedAvatar,savedLook,soloOnly,useWalk,type WalkSession} from './walkSession'
@@ -103,7 +104,7 @@ export function WalkEntry({join,ready}:{join:(name:string,look:number,avatar:str
   const [avatar,setAvatar]=useState(savedAvatar)
   const [open,setOpen]=useState(false)
   return <>
-    <button className="walk-entry" disabled={!ready} onClick={()=>{setOpen(true);modal.current?.showModal()}}><Footprints size={16}/>人物漫游</button>
+    <button className="walk-entry" disabled={!ready} onClick={()=>{setOpen(true);modal.current?.showModal()}}><Ink kind="walk"/>人物漫游</button>
     <dialog ref={modal} className="walk-dialog" onClose={()=>setOpen(false)} onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
       <form onSubmit={e=>{e.preventDefault();if(e.currentTarget.querySelector('.avatar-editor'))return;modal.current?.close();join(name.trim()||'同学',look,avatar)}}>
         <button type="button" aria-label="取消漫游" onClick={()=>modal.current?.close()}><X size={19}/></button>

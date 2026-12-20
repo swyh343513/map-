@@ -6,7 +6,7 @@ import { useNight } from './DayNightController'
 
 const fragment=`
 uniform float progress,clockTime;
-uniform vec3 horizon,zenith;
+uniform vec3 horizon,zenith,nightWash;
 varying vec3 ray;
 float hash(vec2 p){return fract(sin(dot(p,vec2(45.53,97.75)))*43758.54);}
 void main(){
@@ -30,6 +30,7 @@ void main(){
    float stars=step(.947,n)*(1.-smoothstep(.012,.045+aa+.045*hash(cell+3.),dist))*(.14+.64*pow(hash(cell+4.),3.))*(1.+step(.99,n)*.12*sin(clockTime*(.8+n)+n*800.));
    float r=distance(d,normalize(vec3(.26,.069,-1.)));
    float moon=1.-smoothstep(.024,.026,r);
+   dark=mix(dark,nightWash,.23);
    dark+=vec3(1.,.95,.8)*(moon+.22*exp(-r*26.))+stars*smoothstep(.005,.10,abs(d.y));
    float k=mod(clockTime+29.,53.);
    vec2 streak=vec2(atan(d.x,-d.z)+.35-k*.29,asin(d.y)-.23+k*.15);
@@ -41,9 +42,9 @@ void main(){
  #include <colorspace_fragment>
 }`
 export function SkySystem(){
- const {theme}=useSeason()
+ const {theme,season}=useSeason()
  const progress=useNight(),mesh=useRef<Mesh>(null),visible=useRef(false)
- const uniforms=useMemo(()=>({progress,clockTime:{value:0},horizon:{value:new Color(theme.mist)},zenith:{value:new Color(theme.sky)}}),[progress,theme])
+ const uniforms=useMemo(()=>({progress,nightWash:{value:new Color({spring:"#563951",summer:"#16485a",autumn:"#623d2d",winter:"#334764"}[season])},clockTime:{value:0},horizon:{value:new Color(theme.mist)},zenith:{value:new Color(theme.sky)}}),[progress,theme,season])
  const invalidate=useThree(s=>s.invalidate)
  useFrame(({camera})=>{
    const u=(mesh.current!.material as ShaderMaterial).uniforms

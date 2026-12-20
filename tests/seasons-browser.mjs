@@ -58,11 +58,13 @@ try {
     await page.setViewportSize({ width, height: 820 })
     const overlap = await page.evaluate(() => {
       const controls = document.querySelectorAll(
-        '.map-heading,.map-regions,.map-search,.map-environment,.season-picker,.walk-entry,.map-tour-button,.map-editor-toggle',
+        '.map-heading,.map-regions,.map-search,.map-environment,.season-picker,.walk-entry,.map-tour-button,.map-editor-toggle,.map-environment select,.map-environment .time-toggle',
       )
       const boxes = [...controls].map((el) => el.getBoundingClientRect())
       for (const [i, a] of boxes.entries()) {
         for (let j = i + 1; j < boxes.length; j++) {
+          // The edit button is now a child of the always-visible settings group.
+          if (controls[i].contains(controls[j]) || controls[j].contains(controls[i])) continue
           const b = boxes[j]
           if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
             return [controls[i].className, controls[j].className]
