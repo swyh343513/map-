@@ -1,0 +1,48 @@
+.cv-preview .cv-invite {
+  background: var(--wash);
+  padding: clamp(16px, 3vw, 28px);
+  border-radius: 20px;
+  margin: 16px 0;
+}
+.cv-preview .cv-invite :is(h3, p),
+.cv-preview.photo-page p {
+  margin: 8px 0 14px;
+  line-height: 1.7;
+}
+.cv-preview .cv-invite button {
+  min-height: 44px;
+}
+.cv-preview .cv-spots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.cv-preview .cv-spots a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+  background: var(--wash);
+  border-radius: 18px;
+  padding: 20px;
+  margin: 0;
+  color: var(--ink);
+  border: 1px solid transparent;
+}
+.cv-preview .cv-spots a:hover {
+  border-color: var(--muted);
+}
+.cv-preview .cv-spots span {
+  grid-column: 2/-1;
+  color: var(--muted);
+}
+.cv-preview.photo-page {
+  padding-bottom: 180px;
+}
+.cv-preview input[type='search'] {
+  width: 100%;
+}
+.cv-preview .cv-invite p[role='status'] {
+  margin-bottom: 0;
+}

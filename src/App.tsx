@@ -1,13 +1,12 @@
+import {previewOnly} from './gallery/mode'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { ArrowRight, Camera, Cat, Compass, Heart, Map, Menu, Mountain, Sparkles, UserRound, X, Upload, SkipBack, SkipForward, Play, Pause, Music2 } from 'lucide-react'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { ArrowRight, Camera, Cat, Compass, Heart, Map, Menu, Mountain, Sparkles, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2 } from 'lucide-react'
+import {db} from './db'
+import {lazy,Suspense} from 'react'
 import MapPage from './scene/MapPage'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY
-const db: SupabaseClient | null = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null
-
+const Gallery=lazy(()=>previewOnly ? import('./gallery/Preview') : import('./gallery/Gallery'))
 const navigation = [
   { to: '/map', label: '校园地图', icon: Map },
   { to: '/photos', label: '校园相册', icon: Camera },
@@ -27,7 +26,7 @@ function Home() {
 type RecordItem = { id: string; title: string; description: string | null; created_at: string; image_path?: string | null }
 function Collection({ title, table, description }: { title: string; table: string; description: string }) {
   const [items, setItems] = useState<RecordItem[]>([])
-  const [status, setStatus] = useState(db ? '正在加载…' : '请先配置 Supabase，连接后即可查看真实数据。')
+  const [status, setStatus] = useState(db ? '正在加载…' : '校园猫咪档案正在整理中，欢迎先去地图逛逛。')
   useEffect(() => {
     let active = true
     if (db) db.from(table).select('*').order('created_at', { ascending: false }).limit(50).then(({ data, error }) => { if (!active) return; if (error) setStatus(`加载失败：${error.message}`); else { const records = (data ?? []) as unknown as RecordItem[]; setItems(records); setStatus(records.length ? '' : '这里还没有内容。') } })
@@ -36,45 +35,13 @@ function Collection({ title, table, description }: { title: string; table: strin
   return <main className="inner"><div className="eyebrow">CAMPUSVERSE COMMUNITY</div><h1>{title}</h1><p className="intro">{description}</p>{status && <div className="empty">{status}</div>}<div className="list">{items.map(item => <article key={item.id}>{table === 'photos' && item.image_path && db && <img className="photo-image" src={db.storage.from('campus-photos').getPublicUrl(item.image_path).data.publicUrl} alt={item.title}/>}<h2>{item.title}</h2><p>{item.description}</p><small>{new Date(item.created_at).toLocaleDateString('zh-CN')}</small></article>)}</div></main>
 }
 
-function Photos() {
-  const [userId, setUserId] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [file, setFile] = useState<File | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [refresh, setRefresh] = useState(0)
-  useEffect(() => {
-    if (!db) return
-    db.auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null))
-    const { data } = db.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null))
-    return () => data.subscription.unsubscribe()
-  }, [])
-  async function uploadPhoto(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!db || !userId || !file) return
-    const form = event.currentTarget
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type) || file.size > 8 * 1024 * 1024) { setMessage('请选择 JPG、PNG、WebP 或 GIF 图片，且文件不超过 8 MB。'); return }
-    setBusy(true); setMessage('')
-    const path = `${userId}/${crypto.randomUUID()}.${file.name.split('.').pop()?.toLowerCase() || 'jpg'}`
-    const { error: uploadError } = await db.storage.from('campus-photos').upload(path, file, { contentType: file.type, upsert: false })
-    if (uploadError) { setMessage(`上传失败：${uploadError.message}`); setBusy(false); return }
-    const { error: saveError } = await db.from('photos').insert({ title: title.trim(), description: description.trim() || null, image_path: path, user_id: userId })
-    if (saveError) { await db.storage.from('campus-photos').remove([path]); setMessage(`保存失败：${saveError.message}`) }
-    else { form.reset(); setTitle(''); setDescription(''); setFile(null); setMessage('照片已发布。'); setRefresh(value => value + 1) }
-    setBusy(false)
-  }
-  return <div className="photo-page"><div className="eyebrow">CAMPUSVERSE COMMUNITY</div><h1>校园相册</h1><p className="intro">把校园里的光影和故事，留在这里。</p>
-    {!db ? <div className="empty">请先配置 Supabase，连接后即可上传和查看照片。</div> : !userId ? <div className="empty">登录后即可分享照片。<Link to="/account" className="photo-login">前往邮箱登录</Link></div> : <form className="photo-form" onSubmit={uploadPhoto}><h2><Upload size={18}/>分享一张校园照片</h2><label>照片<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" required onChange={e => setFile(e.target.files?.[0] ?? null)}/><small>支持 JPG、PNG、WebP、GIF，最大 8 MB。</small></label><label>标题<input required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="给这张照片起个名字"/></label><label>描述（选填）<textarea maxLength={500} value={description} onChange={e => setDescription(e.target.value)} placeholder="记录拍摄地点或当时的故事"/></label><button className="button primary" disabled={busy || !file}>{busy ? '正在上传…' : '发布照片'}</button>{message && <p role="status">{message}</p>}</form>}
-    <Collection key={refresh} title="校园相册" table="photos" description="最近分享的校园照片" />
-  </div>
-}
+function Photos(){return <Suspense><Gallery/></Suspense>}
 function Explore() { return <main className="inner"><div className="eyebrow">GO OUT AND EXPLORE</div><h1>探索打卡</h1><p className="intro">走出教室，发现校园里值得停留的地方。</p><div className="empty">打卡地点与记录功能正在建设。</div></main> }
 function Account() {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   async function signIn(event: React.FormEvent) { event.preventDefault(); if (!db) { setMessage('请先配置 Supabase。'); return }; const callback = new URL(window.location.pathname, window.location.origin); callback.hash = '/account'; const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: callback.toString() } }); setMessage(error ? error.message : '登录链接已发送，请在此浏览器打开邮件链接。') }
-  return <main className="inner"><div className="eyebrow">YOUR CAMPUS STORY</div><h1>个人中心</h1><p className="intro">登录后，继续记录你的校园故事。</p><form className="account-form" onSubmit={signIn}><label htmlFor="email">邮箱地址</label><input id="email" type="email" required placeholder="输入你的邮箱" value={email} onChange={e => setEmail(e.target.value)}/><button className="button primary" type="submit">发送登录链接 <ArrowRight size={17}/></button>{message && <p role="status">{message}</p>}</form></main>
+  return <><Suspense><Gallery account/></Suspense>{db&&<main className="inner"><div className="eyebrow">YOUR CAMPUS STORY</div><h1>个人中心</h1><p className="intro">登录后，继续记录你的校园故事。</p><form className="account-form" onSubmit={signIn}><label htmlFor="email">邮箱地址</label><input id="email" type="email" required placeholder="输入你的邮箱" value={email} onChange={e => setEmail(e.target.value)}/><button className="button primary" type="submit">发送登录链接 <ArrowRight size={17}/></button>{message && <p role="status">{message}</p>}</form></main>}</>
 }
 const musicTracks=[
   {title:'二次元空间 - 太空漫步',src:`${import.meta.env.BASE_URL}music/二次元空间 - 太空漫步.mp3`},

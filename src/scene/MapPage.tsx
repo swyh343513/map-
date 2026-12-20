@@ -1,7 +1,8 @@
+import {previewOnly} from '../gallery/mode'
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PhotoCapture } from './CampusScene'
 import { Camera, Map as MapView, ArrowLeft, ChevronRight, Download, Eye, EyeOff, Globe2, MapPin, Maximize, Minus, Pencil, Plus, RotateCcw, Sun, Moon, Undo2, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link,useSearchParams } from 'react-router-dom'
 import { places, regions, type Region } from './campus'
 import { officialScenes, officialSceneUrl, officialMapUrl, officialTourUrl, type OfficialScene } from './officialTour'
 import './map.css'
@@ -27,6 +28,7 @@ function validLayout(input:unknown):input is MapLayout{
       && (!kind||['tree','pavilion','crown-pavilion','lamp','bridge'].includes(kind)||places.some(p=>p.model&&kind==='building:'+p.model))
   })
 }
+const Gallery=lazy(()=>previewOnly ? import('../gallery/Preview') : import('../gallery/Gallery'))
 const CampusScene = lazy(() => import('./CampusScene'))
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -126,7 +128,16 @@ export default function MapPage() {
   const visiblePlaces = places.filter(item =>
     (region === 'all' || item.region === region) && [item.name,item.category,...(item.aliases??[])].join(" ").includes(search.trim()))
 
+  const [params]=useSearchParams()
+  const [layer,setLayer]=useState(false)
+  const [album,setAlbum]=useState('')
+  const [preview,setPreview]=useState('')
+  useEffect(()=>{
+    const id=params.get('place')
+    if(id&&places.some(p=>p.id===id))selectPlace(id)
+  },[params])
   function selectPlace(id: string) {
+    setAlbum('');setPreview('')
     setTourOpen(false)
     if(editMode)setEditMode(false)
     setSelected(id)
@@ -158,7 +169,7 @@ export default function MapPage() {
   }
 
   return <main data-night={dusk} className={scenic?'campus-map scenic':'campus-map'}>
-    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载地图引擎…</div>}><CampusScene photoRef={capture} overhead={overhead} selected={editMode?null:selected} region={region} onSelect={editMode||scenic ? ()=>{} : selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels && !editMode && !scenic} quality={quality} onReady={onReady} editMode={editMode} layout={layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id} addModelKind={addModelKind} modelScale={modelScale} onAddModel={(x,z,kind)=>{beginEdit();const id='added-'+Date.now()+'-'+addedCount;setAddedCount(n=>n+1);setLayout(current=>({...current,[id]:{x,z,scaleX:1,scaleZ:1,rotation:0,kind}}));setEditTarget({id,title:'新建模型'});setAddModelKind(null)}}/></Suspense></SceneBoundary></div>
+    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载地图引擎…</div>}><CampusScene photos={layer&&!editMode&&!scenic} onAlbum={(id,cover)=>{selectPlace(id);setAlbum(id);setPreview(cover||'')}} photoRef={capture} overhead={overhead} selected={editMode?null:selected} region={region} onSelect={editMode||scenic ? ()=>{} : selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={labels && !editMode && !scenic} quality={quality} onReady={onReady} editMode={editMode} layout={layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id} addModelKind={addModelKind} modelScale={modelScale} onAddModel={(x,z,kind)=>{beginEdit();const id='added-'+Date.now()+'-'+addedCount;setAddedCount(n=>n+1);setLayout(current=>({...current,[id]:{x,z,scaleX:1,scaleZ:1,rotation:0,kind}}));setEditTarget({id,title:'新建模型'});setAddModelKind(null)}}/></Suspense></SceneBoundary></div>
     <div className="map-heading"><Link to="/" className="map-back" aria-label="返回首页"><ArrowLeft size={18}/></Link><div><span>HUNAN UNIVERSITY OF SCIENCE AND TECHNOLOGY</span><h1>湖南科技大学</h1><p>湘潭 · 主校区漫游</p></div></div>
     <nav className="map-regions" aria-label="校园分区">{regions.map(item => <button key={item.id} aria-pressed={region===item.id} onClick={() => changeRegion(item.id)}>{item.name}</button>)}</nav>
     <label className="map-search"><span className="sr-only">搜索校园地点</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索教学楼、生活区…" aria-label="搜索校园地点"/></label>
@@ -173,7 +184,7 @@ export default function MapPage() {
     <aside className="map-places" aria-label="校园地点"><div className="map-places-title"><MapPin size={16}/><h2>校园地点 · {visiblePlaces.length}</h2></div>{visiblePlaces.map(item => <button key={item.id} className={selected === item.id ? 'place-button active' : 'place-button'} onClick={() => selectPlace(item.id)}><span><strong>{item.name}</strong><small>{item.category}</small></span><ChevronRight size={15}/></button>)}{visiblePlaces.length===0 && <p className="map-no-results" role="status">没有找到这个地点，试试其他名称。</p>}</aside>
     {place && <aside key={place.id} className="map-detail" aria-live="polite">
       <button className="detail-close" aria-label="关闭地点详情" onClick={() => setSelected(null)}><X size={17}/></button>
-      <span className="detail-category">{place.category}</span><h2>{place.name}</h2><p>{place.description}</p>
+      <span className="detail-category">{place.category}</span><h2>{place.name}</h2><Suspense fallback={<p>{place.description}</p>}><Gallery key={place.id+album+preview} place={place.id} initial={album===place.id?'光影相册':''} preview={preview} focus={selectPlace}><p>{place.description}</p>
       {place.references && <div className="detail-references">
         <h3>实景参考</h3>
         {place.references.map(reference => <a key={reference.url} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.title} ↗</a>)}
@@ -182,7 +193,7 @@ export default function MapPage() {
         <h3>官网实景全景</h3>
         {placeScenes.map(scene => <a key={scene.id} href={officialSceneUrl(scene.id)} target="_blank" rel="noopener noreferrer">{scene.name} ↗</a>)}
       </div>}
-      <div className="detail-status">{place.modelStatus}</div>
+      <div className="detail-status">{place.modelStatus}</div></Gallery></Suspense>
     </aside>}
     {tourOpen && <aside className="map-detail tour-panel" id="official-tour-panel" aria-label="官网全景目录">
       <button className="detail-close" aria-label="关闭官网全景目录" onClick={() => setTourOpen(false)}><X size={17}/></button>
@@ -205,7 +216,7 @@ export default function MapPage() {
       <div className="tour-sources"><a href={officialTourUrl} target="_blank" rel="noopener noreferrer">进入官网全景 ↗</a><a href={officialMapUrl} target="_blank" rel="noopener noreferrer">官网校园地图 ↗</a></div>
       <div className="detail-status">公开目录核对于2026年12月6日。全景在新标签页打开，标有定位按钮的条目可返回三维场景中的对应地点。</div>
     </aside>}
-    <div className="map-tools"><button aria-label={overhead?"恢复鸟瞰":"正上方俯视"} title={overhead?"恢复鸟瞰":"正上方俯视"} aria-pressed={overhead} onClick={()=>setOverhead(value=>!value)}><MapView size={18}/></button><button onClick={() => setZoom(value => value + 1)} aria-label="放大" title="放大"><Plus size={18}/></button><button onClick={() => setZoom(value => value - 1)} aria-label="缩小" title="缩小"><Minus size={18}/></button><span/><button onClick={resetView} aria-label="重置视角" title="重置视角"><RotateCcw size={17}/></button><button onClick={() => setLabels(value => !value)} aria-label={labels ? '隐藏地点标签' : '显示地点标签'} title="地点标签" aria-pressed={labels}>{labels ? <Eye size={17}/> : <EyeOff size={17}/>}</button><button onClick={toggleFullscreen} aria-label="切换全屏" title="全屏"><Maximize size={17}/></button></div>
+    <div className="map-tools">{!previewOnly&&!editMode&&<button title="照片图层" aria-label="照片图层" aria-pressed={layer} onClick={()=>setLayer(!layer)}><Camera size={17}/></button>}<button aria-label={overhead?"恢复鸟瞰":"正上方俯视"} title={overhead?"恢复鸟瞰":"正上方俯视"} aria-pressed={overhead} onClick={()=>setOverhead(value=>!value)}><MapView size={18}/></button><button onClick={() => setZoom(value => value + 1)} aria-label="放大" title="放大"><Plus size={18}/></button><button onClick={() => setZoom(value => value - 1)} aria-label="缩小" title="缩小"><Minus size={18}/></button><span/><button onClick={resetView} aria-label="重置视角" title="重置视角"><RotateCcw size={17}/></button><button onClick={() => setLabels(value => !value)} aria-label={labels ? '隐藏地点标签' : '显示地点标签'} title="地点标签" aria-pressed={labels}>{labels ? <Eye size={17}/> : <EyeOff size={17}/>}</button><button onClick={toggleFullscreen} aria-label="切换全屏" title="全屏"><Maximize size={17}/></button></div>
     <div className="map-environment"><button className="time-toggle" aria-keyshortcuts="N" title="切换昼夜 (N)" onClick={() => setDusk(value => !value)} aria-pressed={dusk}>{dusk ? <Moon size={16}/> : <Sun size={16}/>} {dusk ? '夜晚' : '白天'}</button><select aria-label="画质" value={quality} onChange={event => setQuality(event.target.value as 'low'|'standard'|'high')}><option value="low">节能画质</option><option value="standard">均衡画质</option><option value="high">精细画质</option></select></div>
     <button className="map-editor-toggle" aria-pressed={editMode} onClick={() => {setEditMode(value=>!value);setTourOpen(false);setSelected(null);setAddModelKind(null)}}><Pencil size={15}/>{editMode?'退出编辑':'编辑地图'}</button>
     {editMode && <aside className="map-editor-panel"><strong>{editTarget?.title ?? '编辑模式'}</strong><p>选模型后在地图上点击放置；拖动物件可移动。</p><label>添加模型<select value={addModelKind??''} onChange={e=>setAddModelKind(e.target.value||null)}><option value="">选择后点击地图</option><option value="tree">树木</option>{places.filter((place,index,list)=>place.model && list.findIndex(item=>item.model===place.model)===index).map(place=><option key={place.model} value={`building:${place.model}`}>{place.name}</option>)}<option value="lamp">路灯</option><option value="pavilion">涵虚阁</option><option value="crown-pavilion">六角亭</option><option value="bridge">桥梁</option></select></label><label>预览比例 <input type="range" min="0.6" max="1.8" step="0.05" value={modelScale} onChange={e=>setModelScale(Number(e.target.value))}/>{Math.round(modelScale*100)}%</label>{editTarget && <><label>横向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleX??1} onChange={e=>adjustLayout({scaleX:Number(e.target.value)})}/></label><label>纵向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleZ??1} onChange={e=>adjustLayout({scaleZ:Number(e.target.value)})}/></label><label>方向 <input type="range" min={-3.14} max={3.14} step="0.05" value={layout[editTarget.id]?.rotation??0} onChange={e=>adjustLayout({rotation:Number(e.target.value)})}/></label></>}<div className="editor-actions"><button onClick={()=>{undoEdit();setEditTarget(null)}} disabled={!history.current.length}><Undo2 size={14}/>撤销</button><button onClick={redoEdit} disabled={!redoStack.current.length}>重做</button><button onClick={exportLayout}><Download size={14}/>导出布局</button><label className="editor-import">导入布局<input type="file" accept="application/json,.json" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value=''}}/></label></div><small>{storageError?'本机存储不可用，请导出备份。':'物件修改自动保存在本机。预览比例仅本次有效。'}导出后提交 campus-layout.json 才能让访客看到。</small></aside>}

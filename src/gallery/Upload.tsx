@@ -1,0 +1,165 @@
+import { useEffect, useState } from 'react'
+import { places } from '../scene/campus'
+import { tags, send } from './api'
+function Preview({ file }: { file: File }) {
+  const [src, set] = useState('')
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    set(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return src ? (
+    <img width="72" src={src} alt={file.name + ' · 无预览可尝试转 JPG'} />
+  ) : null
+}
+export default function Upload({
+  place,
+  done,
+}: {
+  place: string
+  done: (s: string) => void
+}) {
+  const [files, set] = useState<File[]>([]),
+    [msg, say] = useState(''),
+    [busy, lock] = useState(false),
+    [progress, show] = useState(0)
+  function add(list: FileList | null) {
+    if (!list || busy) return
+    const batch = Array.from(list)
+    if (
+      batch.length + files.length > 9 ||
+      batch.some((f) => f.size > 15 * 1024 ** 2)
+    )
+      return say('每批最多9张，每张不超过15MB')
+    set(files.concat(batch))
+    say('')
+  }
+  return (
+    <form
+      className="cv-form"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault()
+        add(e.dataTransfer.files)
+      }}
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        const id =
+          place || places.find((p) => p.name === data.get('location'))?.id
+        if (!id || !files.length) return say('请从列表选择地标并添加照片')
+        data.set('place', id)
+        data.set('tags', data.getAll('tags').join(' '))
+        lock(true)
+        say('上传并处理图片中…')
+        let state = ''
+        try {
+          for (const [i, f] of files.entries()) {
+            data.set('image', f)
+            state = await send(data, (n) => show((i + n) / files.length))
+            set(files.slice(i + 1))
+          }
+          done(
+            '照片上传成功，感谢你记录科大的美好瞬间！' +
+              (state === 'pending' ? ' 正在等待审核。' : ''),
+          )
+        } catch (err) {
+          say(String(err) + '，已成功的照片无需重传')
+        } finally {
+          lock(false)
+          show(0)
+        }
+      }}
+    >
+      <fieldset disabled={busy}>
+        {!place && (
+          <>
+            <input
+              name="location"
+              list="cv-places"
+              required
+              placeholder="搜索并选择地标"
+            />
+            <datalist id="cv-places">
+              {places.map((p) => (
+                <option key={p.id} value={p.name} />
+              ))}
+            </datalist>
+          </>
+        )}
+        <label>
+          选择或拖入照片 · 最多9张
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,.heic,.heif"
+            onChange={(e) => {
+              add(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <label className="cv-camera">
+          拍照
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => {
+              add(e.target.files)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        {files.map((file, i) => (
+          <div key={i} className="cv-row">
+            <Preview file={file} />
+            <button
+              type="button"
+              disabled={!i}
+              onClick={() => {
+                const arr = files.slice()
+                arr.splice(i, 1)
+                arr.splice(i - 1, 0, file)
+                set(arr)
+              }}
+            >
+              前移
+            </button>
+            <button
+              type="button"
+              onClick={() => set(files.filter((_, j) => j !== i))}
+            >
+              移除
+            </button>
+          </div>
+        ))}
+        <input name="title" placeholder="作品标题" maxLength={60} required />
+        <textarea
+          name="description"
+          placeholder="说说这张照片的故事"
+          maxLength={500}
+        />
+        <label>
+          拍摄日期（选填）
+          <input type="date" name="taken" />
+        </label>
+        <div className="cv-row">
+          {tags.map((t) => (
+            <label key={t}>
+              <input type="checkbox" value={t} name="tags" />
+              {t}
+            </label>
+          ))}
+        </div>
+        <label>
+          <input required type="checkbox" name="rights" value="yes" />
+          我拥有发布权，已确认人物肖像和隐私授权
+        </label>
+        <button className="cv-primary">提交 {files.length} 张照片</button>
+      </fieldset>
+      {busy && <progress value={progress} max={1} />}
+      <div role="status">{msg}</div>
+    </form>
+  )
+}
