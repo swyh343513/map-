@@ -1,9 +1,9 @@
-import { catNameOf, nameHint } from './names'
+import { petNameOf, nameHint, pets, type Species } from './names'
 
 // Private to this browser. Never queue these files for a later public upload.
-export type LocalCat = {
+export type LocalPet = {
   id: number
-  catName: string
+  names: string[]
   title: string
   description: string
   taken: string
@@ -33,12 +33,16 @@ function records<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) =>
   })
 }
 
-export async function localCats() {
-  const saved = await records<LocalCat[]>('readonly', store => store.getAll())
+export async function localPets(kind: Species) {
+  type Stored = Omit<LocalPet, 'names'> & { catName?: string; dogName?: string }
+  const saved = await records<Stored[]>('readonly', store => store.getAll())
   // Preserve older unnamed files in storage without putting them in a named album.
-  return saved.filter(p => catNameOf(p.catName))
+  return saved.flatMap(p => {
+    const name = petNameOf(p[pets[kind].field])
+    return name ? [{ ...p, names: [name] }] : []
+  })
 }
-export const removeCat = (id: number) => records('readwrite', store => store.delete(id))
+export const removePet = (id: number) => records('readwrite', store => store.delete(id))
 
 async function compress(file: File) {
   const picture = new Image()
@@ -63,14 +67,15 @@ async function compress(file: File) {
   }
 }
 
-export async function saveCat(data: FormData, progress: (value: number) => void) {
-  const catName = catNameOf(data.get('catName'))
-  if (!catName) throw Error(nameHint)
+export async function savePet(kind: Species, data: FormData, progress: (value: number) => void) {
+  const { field } = pets[kind]
+  const name = petNameOf(data.get(field))
+  if (!name) throw Error(nameHint(kind))
   const blob = await compress(data.get('image') as File)
   const text = (key: string) => String(data.get(key) ?? '').trim()
   try {
     await records('readwrite', store => store.add({
-      blob, catName, title: text('title'), description: text('description'),
+      blob, [field]: name, title: text('title'), description: text('description'),
       place: text('place'), taken: text('taken'),
     }))
   } catch {

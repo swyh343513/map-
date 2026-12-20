@@ -7,20 +7,24 @@ import { currentGuest, hold, publish, release, useGuest } from '../gallery/guest
 import Upload from '../gallery/Upload'
 import { places } from '../scene/campus'
 import { db } from '../db'
-import { collection, countCats, localPhoto, portraits, submission, type CatCount, type CatPhoto } from './album'
-import { catNameOf, nameHint } from './names'
-import { localCats, removeCat, saveCat } from './local'
+import { collections, countPets, localPhoto, portraits, submission, type AlbumResult, type PetCount, type PetPhoto } from './album'
+import { petNameOf, nameHint, pets, type Species } from './names'
+import { localPets, removePet, savePet } from './local'
+import dogCover from '../dogs/photos/ba-jie-ba-yi-01.webp'
 import '../gallery/gallery.css'
 import './cats.css'
 
 type Mode = 'loading' | 'local' | 'guest' | 'member' | 'unavailable' | 'trial'
 const placeName = (id?: string) => places.find(p => p.id === id)?.name
-const caption = (p: CatPhoto) => p.title === p.catName ? p.title : `${p.catName} · ${p.title}`
+const subjects = ({ names }: PetPhoto) => names.length === 2 ?
+  `${names[0]}（左） · ${names[1]}（右）` : names.join('、')
+const caption = (p: PetPhoto) => p.title === subjects(p) ? p.title : `${subjects(p)} · ${p.title}`
 const pageSize = 16
 
-async function saveTrial(data: FormData, progress: (value: number) => void) {
-  const catName = catNameOf(data.get('catName'))
-  if (!catName) throw Error(nameHint)
+async function saveTrial(kind: Species, data: FormData, progress: (value: number) => void) {
+  const { field } = pets[kind]
+  const name = petNameOf(data.get(field))
+  if (!name) throw Error(nameHint(kind))
   const key = currentGuest()?.key
   const url = hold(data.get('image') as File)
   const photo = new Image()
@@ -29,7 +33,7 @@ async function saveTrial(data: FormData, progress: (value: number) => void) {
     await photo.decode()
     if (key !== currentGuest()?.key) throw Error()
     publish({
-      kind:'photo', catName, url, title:String(data.get('title')).trim(),
+      kind:'photo', [field]:name, url, title:String(data.get('title')).trim(),
       place:String(data.get('place')), text:String(data.get('description')), taken:String(data.get('taken')),
     })
   } catch {
@@ -40,7 +44,7 @@ async function saveTrial(data: FormData, progress: (value: number) => void) {
   return 'trial'
 }
 
-function CatViewer({ photos, start, close }: { photos: CatPhoto[]; start: number; close: () => void }) {
+function PetViewer({ photos, start, close, label }: { photos: PetPhoto[]; start: number; close: () => void; label: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(start)
   const photo = photos[index]
@@ -48,7 +52,7 @@ function CatViewer({ photos, start, close }: { photos: CatPhoto[]; start: number
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
-  return <dialog className="cat-view" ref={dialog} aria-label="猫咪照片大图" onClose={close}
+  return <dialog className="cat-view" ref={dialog} aria-label={`${label}照片大图`} onClose={close}
     onKeyDown={e => {
       if (e.key === 'ArrowLeft') move(-1)
       if (e.key === 'ArrowRight') move(1)
@@ -83,41 +87,44 @@ function Archive() {
   </details>
 }
 
-export default function CatPage() {
+export default function PetPage({kind}: {kind: Species}) {
   const guest = useGuest()
-  return <CatBook key={guest?.key ?? 'regular'} guest={guest}/>
+  return <PetBook key={`${kind}-${guest?.key ?? 'regular'}`} guest={guest} kind={kind}/>
 }
 
-function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
+function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Species}) {
+  const { label, field, tag, route } = pets[kind]
   const [mode, setMode] = useState<Mode>(guest ? 'trial' : previewOnly ? 'local' : 'loading')
   const [tab, setTab] = useState<'全部' | '校园收录' | '我的照片' | '同学投稿'>('全部')
   const [params, setParams] = useSearchParams()
-  const [trialCat, setTrialCat] = useState('')
-  const selected = guest ? trialCat : catNameOf(params.get('cat'))
+  const [trialPet, setTrialPet] = useState('')
+  const selected = guest ? trialPet : petNameOf(params.get(kind))
   const [form, showForm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, say] = useState('')
   const [problem, setProblem] = useState('')
   const [page, setPage] = useState(0)
   const [version, refresh] = useState(0)
-  const [counts, setCounts] = useState<CatCount[]>([])
+  const [counts, setCounts] = useState<PetCount[]>([])
   const [loading, setLoading] = useState(true)
-  const [photos, setPhotos] = useState<CatPhoto[]>([])
-  const [viewer, open] = useState<{photos: CatPhoto[]; start: number}>()
+  const [photos, setPhotos] = useState<PetPhoto[]>([])
+  const [viewer, open] = useState<{photos: PetPhoto[]; start: number}>()
   const local = mode === 'local' || mode === 'unavailable'
   const mine = tab === '我的照片'
   const onlyCollection = tab === '校园收录'
-  const curated = onlyCollection || tab === '全部' ? collection : []
-  const groups = countCats(curated, onlyCollection ? [] : counts)
-  const matches = (p: { catName: string }) => !selected || p.catName === selected
-  const total = counts.filter(matches).reduce((n, cat) => n + cat.count, 0)
-  const visible = [...(onlyCollection ? [] : photos.filter(matches)), ...(page ? [] : curated.filter(matches))]
-  const displayed = groups.filter(matches).reduce((n, cat) => n + cat.count, 0)
+  const curated = onlyCollection || tab === '全部' ? collections[kind] : []
+  const groups = countPets(curated, onlyCollection ? [] : counts)
+  const matches = (p: { names: string[] }) => !selected || p.names.includes(selected)
+  const total = onlyCollection ? 0 : counts.reduce((n, pet) => !selected || selected === pet.name ? n + pet.count : n, 0)
+  const chosen = curated.filter(matches)
+  const visible = [...(onlyCollection ? [] : photos.filter(matches)), ...(page ? [] : chosen)]
+  // A shared portrait belongs to both albums but appears once on the wall.
+  const displayed = chosen.length + total
 
-  function selectCat(name: string) {
+  function selectPet(name: string) {
     setPage(0)
-    if (guest) setTrialCat(name)
-    else setParams(name ? { cat: name } : {}, { replace: true })
+    if (guest) setTrialPet(name)
+    else setParams(name ? { [kind]: name } : {}, { replace: true })
   }
 
   const trial = !!guest
@@ -153,29 +160,35 @@ function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
     setProblem('')
     async function load() {
       const offset = page * pageSize
-      function batch<T extends { catName: string }>(items: T[]) {
-        setCounts(countCats(items))
+      function batch<T extends { names: string[] }>(items: T[]) {
+        setCounts(countPets(items))
         return items.filter(matches).slice(offset, offset + pageSize)
       }
       if (guestItems) {
-        const items = guestItems.flatMap(item => item.kind === 'photo' && item.mine && item.catName ? [{
-          id:`trial-${item.id}`, catName:item.catName, title:item.title, src:item.url, description:item.text,
-          place:item.place, taken:item.taken, label:'游客体验 · 仅本次可见',
-        }] : [])
+        const items = guestItems.flatMap(item => {
+          const name = item[field]
+          return item.kind === 'photo' && item.mine && name ? [{
+            id:`trial-${item.id}`, names:[name], title:item.title, src:item.url, description:item.text,
+            place:item.place, taken:item.taken, label:'游客体验 · 仅本次可见',
+          }] : []
+        })
         setPhotos(batch(items))
       } else if (local) {
-        const saved = await localCats()
+        const saved = await localPets(kind)
         if (!active) return
         const items = batch(saved.reverse()).map(localPhoto)
         urls = items.map(p => p.src)
         setPhotos(items)
       } else {
-        const query = new URLSearchParams({cats:'1', catName:selected, mode:mine ? 'mine' : '', offset:String(offset)})
-        const result = await api(`photos?${query}`)
+        const query = new URLSearchParams({[route]:'1', [field]:selected, mode:mine ? 'mine' : '', offset:String(offset)})
+        const result: AlbumResult = await api(`photos?${query}`)
         if (!active) return
         if (!Array.isArray(result.groups)) throw Error('请更新校园相册服务')
-        setPhotos(result.items.map(submission))
-        setCounts(result.groups)
+        setPhotos(result.items.filter(item => item[field]).map(item => submission(item, kind)))
+        setCounts(result.groups.flatMap(group => {
+          const name = group[field]
+          return name ? [{name, count:group.count}] : []
+        }))
       }
     }
     load().catch(() => {
@@ -188,17 +201,17 @@ function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
       active = false
       urls.forEach(url => URL.revokeObjectURL(url))
     }
-  }, [mode, local, mine, page, version, guestItems, selected])
+  }, [mode, local, mine, page, version, guestItems, selected, kind, route, field])
 
   function reload() {
     setPage(0)
     refresh(n => n + 1)
   }
-  async function remove(photo: CatPhoto) {
+  async function remove(photo: PetPhoto) {
     if (photo.localId == null || !confirm(`从本机相册删除《${caption(photo)}》？`)) return
     try {
-      await removeCat(photo.localId)
-      if (selected && displayed === 1) selectCat('')
+      await removePet(photo.localId)
+      if (selected && displayed === 1) selectPet('')
       say('已从本机相册删除。')
       reload()
     } catch {
@@ -207,33 +220,35 @@ function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
   }
   const tabs = ['全部', '校园收录', ...(!local && !guest ? ['同学投稿'] : []),
     ...(mode === 'member' || local || guest ? ['我的照片'] : [])] as (typeof tab)[]
-  return <main className="cat-book">
+  return <main className="cat-book" data-pet={kind}>
     <section className="cat-head">
-      <img alt="" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`}/>
-      <div className="eyebrow"><PawPrint size={16}/> PAW PRINTS　/　科大猫咪档案</div>
-      <h1>校园猫咪</h1>
+      {kind === 'dog' ? <img className="dog-cover" alt="左边是八戒，右边是八一" src={dogCover}/> :
+        <img alt="" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`}/>}
+      <div className="eyebrow"><PawPrint size={16}/> PAW PRINTS　/　科大{label}档案</div>
+      <h1>{tag}</h1>
       <p>点一点头像，翻开它的校园相册。</p>
       <div className="cat-actions">
         <button aria-expanded={form} disabled={mode === 'loading' || busy} onClick={() => { showForm(!form); say('') }}>
-          {form ? <X size={18}/> : <Camera size={18}/>}{form ? '收起上传' : '上传猫咪照片'}
+          {form ? <X size={18}/> : <Camera size={18}/>}{form ? '收起上传' : `上传${label}照片`}
         </button>
         <Link to="/photos"><Images size={17}/>校园相册</Link>
       </div>
     </section>
-    {form && <section className="cv cat-upload" aria-label="上传猫咪照片">
+    {form && <section className="cv cat-upload" aria-label={`上传${label}照片`}>
       {mode === 'guest' ? <p>登录校园相册后即可投稿。<button className="cv-primary" onClick={()=>window.dispatchEvent(new Event('cv-login'))}>登录或注册</button></p> :
         <>
           <p>{guest ? '游客照片仅在本次体验中可见，刷新或退出后自动清除。' : local ?
             `${mode === 'unavailable' ? '校园相册暂未连接。' : ''}照片仅保存在当前浏览器，清除网站数据后会丢失。` :
-            '照片将自动标记为「校园猫咪」。通过审核后，会出现在校园相册和这里。'}</p>
-          {local && gallerySite && <a href={`${gallerySite}/#/cats`}>前往校园相册登录投稿 ↗</a>}
-          <Upload place="" cats={guest ? 'trial' : local ? 'local' : 'community'} submit={guest ? saveTrial : local ? saveCat : undefined}
-            selectedCat={selected} catNames={counts.map(cat => cat.catName)}
+            `照片将自动标记为「${tag}」。通过审核后，会出现在校园相册和这里。`}</p>
+          {local && gallerySite && <a href={`${gallerySite}/#/${route}`}>前往校园相册登录投稿 ↗</a>}
+          <Upload place="" album={guest ? 'trial' : local ? 'local' : 'community'} kind={kind}
+            submit={guest ? saveTrial.bind(null,kind) : local ? savePet.bind(null,kind) : undefined}
+            selectedPet={selected} petNames={counts.map(pet => pet.name)}
             onBusy={setBusy} done={(message, name) => {
               say(message)
               showForm(false)
               setTab('我的照片')
-              selectCat(name)
+              selectPet(name)
               reload()
             }}/>
         </>}
@@ -245,26 +260,26 @@ function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
         setPage(0)
         say('')
       }}>{name}</button>)}
-      <small aria-live="polite">{selected ? `「${selected}」` : `${groups.length} 只猫咪`} · {displayed} 张照片</small>
+      <small aria-live="polite">{selected ? `「${selected}」` : `${groups.length} 只${label}`} · {displayed} 张照片</small>
     </div>
-    {(groups.length > 0 || selected) && <div className="cat-roster" role="group" aria-label="按猫咪名字筛选">
-      <button aria-pressed={!selected} onClick={() => selectCat('')}><PawPrint size={22}/>全部猫咪</button>
-      {groups.map(({catName, count}) => {
-        const portrait = portraits.get(catName)
-        return <button key={catName} aria-pressed={selected === catName} onClick={() => selectCat(catName)}>
-          {portrait ? <img src={portrait} alt=""/> : <span className="cat-initial">{Array.from(catName)[0]}</span>}
-          <span>{catName}<small>{count} 张</small></span>
+    {(groups.length > 0 || selected) && <div className="cat-roster" role="group" aria-label={`按${label}名字筛选`}>
+      <button aria-pressed={!selected} onClick={() => selectPet('')}><PawPrint size={22}/>全部{label}</button>
+      {groups.map(({name, count}) => {
+        const portrait = portraits[kind].get(name)
+        return <button key={name} aria-pressed={selected === name} onClick={() => selectPet(name)}>
+          {portrait ? <img src={portrait} alt=""/> : <span className="cat-initial">{Array.from(name)[0]}</span>}
+          <span>{name}<small>{count} 张</small></span>
         </button>
       })}
     </div>}
     {problem && !onlyCollection && <p role="alert">{problem} <button onClick={reload}>重新加载</button></p>}
-    <section className="cat-grid" aria-label="猫咪照片墙" aria-busy={!onlyCollection && loading}>
+    <section className="cat-grid" aria-label={`${label}照片墙`} aria-busy={!onlyCollection && loading}>
       {visible.map((photo, index) =>
         <article className={`cat-card${photo.wide ? ' cat-wide' : ''}`} key={photo.id} data-frame={photo.id}>
           <button className="cat-image" aria-label={`查看${caption(photo)}`} onClick={() => open({photos:visible, start:index})}>
             <img src={photo.src} alt={caption(photo)} loading={index < 4 ? 'eager' : 'lazy'}/>
-            <strong>{photo.catName}</strong>
-            {photo.title !== photo.catName && <span>{photo.title}</span>}
+            <strong>{subjects(photo)}</strong>
+            {photo.title !== subjects(photo) && <span>{photo.title}</span>}
           </button>
           <div className="cat-byline">
             <span>{[photo.label, placeName(photo.place)].filter(Boolean).join(' · ')}</span>
@@ -273,13 +288,13 @@ function CatBook({guest}: {guest: ReturnType<typeof useGuest>}) {
         </article>)}
     </section>
     {!visible.length && (onlyCollection || (!loading && !problem)) && <p className="empty">{selected ?
-      `这里还没有「${selected}」的照片。` : mine ? '还没有照片，上传你遇见的小猫吧。' : '还没有公开投稿，先看看校园收录吧。'}</p>}
+      `这里还没有「${selected}」的照片。` : mine ? `还没有照片，上传你遇见的${label}吧。` : '还没有公开投稿，先看看校园收录吧。'}</p>}
     {total > pageSize && !onlyCollection && <div className="cat-pages">
       <button disabled={!page} onClick={() => setPage(page - 1)}>上一页</button>
       <button disabled={(page + 1) * pageSize >= total} onClick={() => setPage(page + 1)}>下一页</button>
     </div>}
     {mine && (mode === 'member' || guest) && <Link className="cat-manage" to="/account">去个人中心管理作品 ↗</Link>}
-    {db && !guest && <Archive/>}
-    {viewer && <CatViewer {...viewer} close={() => open(undefined)}/>}
+    {kind === 'cat' && db && !guest && <Archive/>}
+    {viewer && <PetViewer {...viewer} label={label} close={() => open(undefined)}/>}
   </main>
 }

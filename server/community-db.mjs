@@ -49,6 +49,7 @@ if (isolated) {
       '03-review',
       '04-community',
       '05-cat-names',
+      '06-dog-names',
     ])
       await engine.exec(
         await readFile(

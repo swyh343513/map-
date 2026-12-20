@@ -3,6 +3,14 @@
 .cat-head h1{margin:10px 0 5px;line-height:1.15}
 .cat-head p{font-size:15px;margin:12px 0 23px}
 .cat-head img{z-index:-1;bottom:7%;right:6%;width:34%;filter:drop-shadow(0 9px 6px #94502e1c)}
+.cat-book[data-pet=dog]{color:#234f44}
+[data-pet=dog] .cat-head{background-color:#deeee2;background-image:radial-gradient(#53786330 1px,transparent 1.5px)}
+[data-pet=dog] .cat-head :is(h1,p,.eyebrow){color:#255647}
+.cat-head .dog-cover{width:min(32%,290px);height:78%;bottom:11%;object-fit:cover;object-position:50% 41%;border:8px solid ivory;box-shadow:0 5px 18px #1b372326;border-radius:6px}
+[data-pet=dog] .cat-actions button,[data-pet=dog] .cat-tabs button[aria-pressed=true]{background:#295e52;color:white;border-color:#295e52}
+[data-pet=dog] .cat-roster button[aria-pressed=true]{background:#d8efe6;border-color:#387665;box-shadow:inset 0 0 0 1px #387665}
+[data-pet=dog] .cat-roster button:hover{background:#e5f2e8}
+[data-pet=dog] .cat-upload.cv{--wash:#edf5f1;--accent:#295e52;--ink:#255647;--line:#c5dace}
 .cat-actions,.cat-tabs,.cat-byline,.cat-pages,.cat-view-nav{display:flex;align-items:center;gap:10px}
 .cat-book button,.cat-view button,.cat-actions a{border:none;background:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0}
 .cat-book button:disabled,.cat-view button:disabled{opacity:.55;cursor:default}
@@ -70,6 +78,7 @@ body:has(.cat-view[open]){overflow:hidden}
   .cat-roster button:first-child{grid-column:1/-1;min-height:38px}
 }
 @media(min-width:761px){
+  [data-pet=dog] .cat-grid:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
   .cat-grid:has(>:last-child:nth-child(-n+2)){grid-template-columns:repeat(2,minmax(0,1fr));max-width:800px;margin-inline:auto}
   .cat-grid:has(>:last-child:nth-child(-n+2)) .cat-wide{grid-column:span 1}
   .cat-grid .cat-card:only-child{grid-column:1/-1;width:min(100%,425px);justify-self:center}
@@ -79,6 +88,9 @@ body:has(.cat-view[open]){overflow:hidden}
   .cat-head{padding:24px 17px 20px;border-radius:24px 24px 6px 6px}
   .cat-head .eyebrow{font-size:10px;letter-spacing:1px}
   .cat-head img{right:3%;bottom:36%;width:33%}
+  .cat-head .dog-cover{width:min(33%,150px);height:44%;bottom:36%;right:4%;border-width:4px}
+  [data-pet=dog] .cat-roster button:first-child{grid-column:auto;min-height:52px}
+  [data-pet=dog] .cat-card[data-frame="ba-jie-ba-yi-01"] strong{font-size:15px;line-height:1.6}
   .cat-head h1{font-size:clamp(30px,8.5vw,44px)}
   .cat-head p{max-width:60%;font-size:13px;line-height:1.6;margin:10px 0 17px}
   .cat-actions{gap:7px}.cat-actions :is(button,a){padding:0 9px;font-size:13px;gap:5px}

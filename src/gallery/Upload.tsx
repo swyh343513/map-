@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { places } from '../scene/campus'
-import CatNameField from '../cats/CatNameField'
-import { catNameOf, catTag, nameHint } from '../cats/names'
+import PetNameField from '../cats/PetNameField'
+import { petNameOf, nameHint, pets, species, type Species } from '../cats/names'
 import { tags, send } from './api'
 function Preview({ file }: { file: File }) {
   const [src, set] = useState('')
@@ -18,21 +18,24 @@ export default function Upload({
   place,
   done,
   submit = send,
-  cats,
-  selectedCat,
-  catNames,
+  album,
+  kind,
+  selectedPet,
+  petNames,
   onBusy,
 }: {
   place: string
   submit?: typeof send
-  cats?: 'local' | 'community' | 'trial'
-  selectedCat?: string
-  catNames?: string[]
+  kind?: Species
+  album?: 'local' | 'community' | 'trial'
+  selectedPet?: string
+  petNames?: string[]
   onBusy?: (busy: boolean) => void
-  done: (s: string, catName: string) => void
+  done: (s: string, petName: string) => void
 }) {
-  const local = cats === 'local'
-  const [tagged, setTagged] = useState(false)
+  const local = album === 'local'
+  const [tagged, setTagged] = useState<Species>()
+  const animal = kind ?? tagged
   const [files, set] = useState<File[]>([]),
     [msg, say] = useState(''),
     [busy, lock] = useState(false),
@@ -40,7 +43,7 @@ export default function Upload({
   function add(list: FileList | null) {
     if (!list || busy) return
     const batch = Array.from(list)
-    if (cats && batch.some(f => !['image/jpeg','image/png','image/webp'].includes(f.type)))
+    if (album && batch.some(f => !['image/jpeg','image/png','image/webp'].includes(f.type)))
       return say('请选择 JPG、PNG 或 WebP 照片')
     if (
       batch.length + files.length > 9 ||
@@ -66,17 +69,17 @@ export default function Upload({
           place || places.find((p) => p.name === data.get('location'))?.id
         if (!files.length) return say('请先添加照片')
         if (!id && (!local || data.get('location'))) return say('请从列表选择地标')
-        const catName = catNameOf(data.get('catName'))
-        if (cats || tagged) {
-          if (!catName) return say(nameHint)
-          data.set('catName', catName)
+        const petName = animal ? petNameOf(data.get(pets[animal].field)) : ''
+        if (animal) {
+          if (!petName) return say(nameHint(animal))
+          data.set(pets[animal].field, petName)
         }
         if (!String(data.get('title') ?? '').trim()) {
-          if (!cats) return say('请填写照片标题')
-          data.set('title', catName)
+          if (!album) return say('请填写照片标题')
+          data.set('title', petName)
         }
         data.set('place', id ?? '')
-        data.set('tags', cats ? catTag : data.getAll('tags').join(' '))
+        data.set('tags', kind ? pets[kind].tag : data.getAll('tags').join(' '))
         lock(true)
         onBusy?.(true)
         say(local ? '正在保存到本机…' : '上传并处理图片中…')
@@ -88,11 +91,11 @@ export default function Upload({
             set(files.slice(i + 1))
           }
           done(
-            cats === 'trial' ? '已加入游客相册，刷新或退出体验后自动清除。' :
+            album === 'trial' ? '已加入游客相册，刷新或退出体验后自动清除。' :
             local ? `已保存 ${files.length} 张照片，仅当前浏览器可见。` :
             '照片上传成功，感谢你记录科大的美好瞬间！' +
               (state === 'pending' ? ' 正在等待审核。' : ''),
-            catName,
+            petName,
           )
         } catch (err) {
           say((err instanceof Error ? err.message : String(err)) + '，已成功的照片无需重传')
@@ -120,11 +123,11 @@ export default function Upload({
           </>
         )}
         <label>
-          选择或拖入照片 · 最多9张{cats && '，每张限 15 MB'}
+          选择或拖入照片 · 最多9张{album && '，每张限 15 MB'}
           <input
             type="file"
             multiple
-            accept={cats ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,.heic,.heif'}
+            accept={album ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,.heic,.heif'}
             onChange={(e) => {
               add(e.target.files)
               e.target.value = ''
@@ -166,8 +169,8 @@ export default function Upload({
             </button>
           </div>
         ))}
-        {cats && <CatNameField names={catNames} selected={selectedCat}/>}
-        <input name="title" placeholder={cats ? '照片标题（选填）' : '作品标题'} maxLength={60} required={!cats} />
+        {kind && <PetNameField kind={kind} names={petNames} selected={selectedPet}/>}
+        <input name="title" placeholder={album ? '照片标题（选填）' : '作品标题'} maxLength={60} required={!album} />
         <textarea
           name="description"
           placeholder="说说这张照片的故事"
@@ -177,21 +180,22 @@ export default function Upload({
           拍摄日期（选填）
           <input type="date" name="taken" />
         </label>
-        {!cats && <div className="cv-row">
-          {tags.map((t) => (
-            <label key={t}>
-              <input type="checkbox" value={t} name="tags"
-                onChange={t === catTag ? e => setTagged(e.target.checked) : undefined}/>
+        {!album && <div className="cv-row">
+          {tags.map(t => {
+            const pet = species.find(k => pets[k].tag === t)
+            return <label key={t}>
+              <input type="checkbox" value={t} name="tags" checked={pet ? tagged === pet : undefined}
+                onChange={pet ? e => setTagged(e.target.checked ? pet : undefined) : undefined}/>
               {t}
             </label>
-          ))}
+          })}
         </div>}
-        {tagged && <CatNameField/>}
-        {!local && cats !== 'trial' && <label>
+        {tagged && <PetNameField kind={tagged}/>}
+        {!local && album !== 'trial' && <label>
           <input required type="checkbox" name="rights" value="yes" />
           我拥有发布权，已确认人物肖像和隐私授权
         </label>}
-        <button className="cv-primary" disabled={busy}>{cats === 'trial' ? '加入游客相册' : local ? '保存到本机' : '提交'} {files.length} 张照片</button>
+        <button className="cv-primary" disabled={busy}>{album === 'trial' ? '加入游客相册' : local ? '保存到本机' : '提交'} {files.length} 张照片</button>
       </fieldset>
       {busy && <progress value={progress} max={1} />}
       <div role="status">{msg}</div>

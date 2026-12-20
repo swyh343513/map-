@@ -5,6 +5,7 @@ export type Item = {
   id: number
   kind: 'photo' | 'post' | 'review'
   catName?: string
+  dogName?: string
   taken?: string
   place: string
   title: string
@@ -128,7 +129,7 @@ function published(award = '') {
   update({ published: true })
 }
 export function publish(
-  data: Pick<Item, 'kind' | 'place' | 'title' | 'text' | 'url' | 'catName' | 'taken'>,
+  data: Pick<Item, 'kind' | 'place' | 'title' | 'text' | 'url' | 'catName' | 'dogName' | 'taken'>,
   edit?: number,
 ) {
   if (!state) return

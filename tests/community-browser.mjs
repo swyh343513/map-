@@ -38,7 +38,7 @@ async function register(p, name) {
   await wait(p, '我的作品')
   assert.equal(await p.getByText(/审核中心|举报处理|授予审核/).count(), 0)
 }
-async function upload(p, title) {
+async function upload(p, title, dog = false) {
   await click(p, '📷 上传我的照片')
   await p.getByPlaceholder('搜索并选择地标').fill('明湖')
   const buffer = await sharp({
@@ -50,8 +50,8 @@ async function upload(p, title) {
     .locator('input[type=file][multiple]')
     .setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer })
   await p.getByPlaceholder('作品标题').fill(title)
-  await p.getByLabel('校园猫咪', { exact: true }).check()
-  await p.getByLabel('猫咪名字', { exact: true }).fill('妹妹')
+  await p.getByLabel(dog ? '校园小狗' : '校园猫咪', { exact: true }).check()
+  await p.getByLabel(dog ? '小狗名字' : '猫咪名字', { exact: true }).fill(dog ? '小熊' : '妹妹')
   await p.getByLabel(/我拥有发布权/).check()
   await click(p, '提交 1 张照片')
   await p.getByText(/照片上传成功/).waitFor()
@@ -144,7 +144,9 @@ try {
   await click(a, '排行榜')
   await wait(a, '科大光影榜')
   await b.goto(base + 'photos')
-  await upload(b, '第二张')
+  await upload(b, '第二张', true)
+  const mine = await (await b.request.get(new URL('/api/photos?dogs=1&mode=mine&dogName=小熊',base).href)).json()
+  assert.deepEqual(mine.groups,[{dogName:'小熊',count:1}])
   await click(c, '刷新')
   await c.getByRole('heading', { name: '第二张 · 待审核' }).waitFor()
   await c.getByPlaceholder(/选择原因/).fill('图片过于模糊')

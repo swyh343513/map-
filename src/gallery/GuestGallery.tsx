@@ -2,8 +2,8 @@ import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { places } from '../scene/campus'
 import CatAlbumLink from '../cats/CatAlbumLink'
-import CatNameField from '../cats/CatNameField'
-import { catNameOf, nameHint } from '../cats/names'
+import PetNameField from '../cats/PetNameField'
+import { petNameOf, nameHint, pets, species, type Species } from '../cats/names'
 import {
   useGuest,
   profile,
@@ -39,7 +39,7 @@ function Composer({
   close: () => void
 }) {
   const [url, set] = useState(edit?.url || ''),
-    [tagged, setTagged] = useState(false),
+    [tagged, setTagged] = useState<Species>(),
     [valid, ready] = useState(!!edit?.url),
     [error, say] = useState('')
   const draft = useRef('')
@@ -55,12 +55,12 @@ function Composer({
         if (!field('title') || (post && !field('text')))
           return say('请补全内容')
         if ((!post || url) && !valid) return say('请选择可以预览的图片')
-        const catName = tagged ? catNameOf(field('catName')) : undefined
-        if (tagged && !catName) return say(nameHint)
+        const name = tagged ? petNameOf(field(pets[tagged].field)) : undefined
+        if (tagged && !name) return say(nameHint(tagged))
         publish(
           {
             kind: post ? 'post' : 'photo',
-            catName,
+            ...(tagged && { [pets[tagged].field]: name }),
             place: place || field('place'),
             title: field('title'),
             text: field('text'),
@@ -131,9 +131,9 @@ function Composer({
         maxLength={60}
         defaultValue={edit?.title}
       />
-      {!post && <label><input type="checkbox" name="cat" checked={tagged}
-        onChange={e => setTagged(e.target.checked)}/> 同步到校园猫咪体验相册</label>}
-      {tagged && <CatNameField/>}
+      {!post && species.map(kind => <label key={kind}><input type="checkbox" name={kind} checked={tagged === kind}
+        onChange={e => setTagged(e.target.checked ? kind : undefined)}/> 同步到{pets[kind].tag}体验相册</label>)}
+      {tagged && <PetNameField kind={tagged}/>}
       <textarea
         autoComplete="off"
         required={post}
@@ -215,6 +215,7 @@ function Card({
       )}
       <h3>{i.title}</h3>
       {i.catName && <Link to="/cats">校园猫咪 · {i.catName}</Link>}
+      {i.dogName && <Link to="/dogs">校园小狗 · {i.dogName}</Link>}
       <small>
         {author(i.mine, user)} ·{' '}
         {i.kind === 'post' ? (

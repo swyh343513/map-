@@ -32,7 +32,7 @@
 .chapters h2,.passport h2{margin:0 0 22px;font:32px var(--song);letter-spacing:3px}
 .chapters h2 span,.chapter span,.passport li small{font:12px 'Courier New',monospace;letter-spacing:1px}
 .chapters h2 span{color:#5b7967}
-.chapters>div{display:grid;gap:14px;grid-template-columns:1.25fr repeat(4,1fr)}
+.chapters>div{display:grid;gap:14px;grid-template-columns:repeat(6,minmax(0,1fr))}
 .chapter{position:relative;isolation:isolate;overflow:hidden;padding:20px 18px 36px;background:#325e50;color:#fff;transition:transform .22s;min-height:178px}
 .chapter:hover{transform:translateY(-4px)}
 .chapter .chapter-sketch{position:absolute;right:-16px;bottom:-23px;transform:rotate(-16deg);width:105px;height:105px;opacity:.14;z-index:-1}
@@ -41,6 +41,7 @@
 .chapter small{font-size:12px;line-height:1.8}
 .chapter-photos{background:#dce6f1;color:#304f6a;border-block:5px double #f8f9f3}
 .chapter-cats{background:#f4dbd0;color:#793f35;border-radius:32px 32px 6px 6px}
+.chapter-dogs{background:#d7eadf;color:#255649;border-radius:6px 6px 32px 32px}
 .chapter-cats strong,.chapter-food strong{font-family:var(--play)}
 .chapter-explore{background:#ece6ca;color:#665334;outline:1px dashed #bcab84;outline-offset:-7px}
 .chapter-food{background:#ffe1ac;color:#90461d;border-radius:4px 26px 4px 4px}
@@ -73,14 +74,20 @@
 .campus-map>.season-picker{position:absolute;top:30px;right:225px;z-index:3}
 .campus-map.scenic>.season-picker{right:20px;top:20px}
 @media(max-width:1020px){
-  .chapters>div{grid-template-columns:repeat(3,1fr)}.chapter-map{grid-column:span 2}
+  .chapters>div{grid-template-columns:repeat(3,1fr)}
   .journal{width:94%}.postcard{padding-left:4%}.lake-print{width:68%;mask-image:linear-gradient(90deg,transparent,#000 32%)}
   .postcard-copy{background:linear-gradient(90deg,var(--paper) 55%,transparent)}
   .map-heading span{letter-spacing:1px}
 }
 @media(min-width:761px) and (max-width:900px){
+  .header .nav{gap:12px;font-size:13px}
+  .header .profile{font-size:0;gap:0;padding-inline:10px}
+  .header .guest-enter{white-space:nowrap}
   .campus-map .map-heading span{display:none}
   .campus-map .map-heading h1{font-size:25px}
+}
+@media(min-width:1051px) and (max-width:1150px){
+  .header .nav{gap:20px}
 }
 @media(max-width:760px){
   .header .nav.open a.active::after{display:none}

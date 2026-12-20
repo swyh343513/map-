@@ -2,7 +2,7 @@ import express from 'express'
 import multer from 'multer'
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
-import { catNameOf, catTag, nameHint } from '../src/cats/names.ts'
+import { petNameOf, pets, nameHint } from '../src/cats/names.ts'
 import {
   tx,
   digest,
@@ -288,8 +288,11 @@ api.post(
     const title = field(q.body.title, 60, 1),
       description = field(q.body.description, 500)
     const labels = field(tags, 120).split(/\s+/).filter(Boolean)
-    const catName = labels.includes(catTag) ? catNameOf(q.body.catName) : null
-    check(catName !== '', nameHint, 400)
+    const catName = labels.includes(pets.cat.tag) ? petNameOf(q.body.catName) : null
+    const dogName = labels.includes(pets.dog.tag) ? petNameOf(q.body.dogName) : null
+    check(catName !== '', nameHint('cat'), 400)
+    check(dogName !== '', nameHint('dog'), 400)
+    check(!catName || !dogName, '每批照片请选择一个动物相册', 400)
     check(
       !taken ||
         (/^\d{4}-\d\d-\d\d$/.test(taken) &&
@@ -345,7 +348,7 @@ api.post(
       await file(small, 'put', thumb)
       await tx((d) =>
         d.all(
-          'insert into cv_photos(id,user_id,landmark_id,title,description,taken_on,tags,image_path,thumb_path,cat_name) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+          'insert into cv_photos(id,user_id,landmark_id,title,description,taken_on,tags,image_path,thumb_path,cat_name,dog_name) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
           q.job,
           q.uid,
           place,
@@ -356,6 +359,7 @@ api.post(
           large,
           small,
           catName,
+          dogName,
         ),
       )
     } catch (e) {
@@ -426,13 +430,14 @@ get('/photos', async (d, q, b, id) => {
     ` from (select c.*,exists(select from cv_photo_likes where user_id=$1 and photo_id=c.id) liked,
  (select count(*) from cv_photo_likes where photo_id=c.id and created_at>=date_trunc('week',now(),'Asia/Shanghai')) weekly from cards c) x where `
   let groups
-  if (b.cats === '1') {
-    where.push(`"catName" is not null and "catName" <> ''`)
+  if (b.cats === '1' || b.dogs === '1') {
+    const field = b.dogs === '1' ? 'dogName' : 'catName'
+    where.push(`"${field}" is not null and "${field}" <> ''`)
     groups = await d.all(
-      'select "catName",count(*)::int count' + from + where.join(' and ') + ' group by "catName" order by "catName"',
+      `select "${field}",count(*)::int count` + from + where.join(' and ') + ` group by "${field}" order by "${field}"`,
       ...args,
     )
-    if (b.catName) add('"catName"=', catNameOf(b.catName))
+    if (b[field]) add(`"${field}"=`, petNameOf(b[field]))
   }
   const sql = from + where.join(' and ')
   const items = await d.all(

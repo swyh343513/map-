@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { catalog } from '../src/cats/catalog.ts'
+import { dogs, dogPhotos } from '../src/dogs/catalog.ts'
 
 const target = process.env.CV_CATS_PREVIEW
 const shots = ['po-ji-pao-01', 'po-ji-pao-02'].map(name => resolve(`src/cats/photos/${name}.webp`))
@@ -156,6 +157,47 @@ try {
     assert.equal(await cards.count(),photoCount)
     console.log('PASS private photo persistence, detail and deletion')
   }
+  await page.goto(base + '#/photos')
+  await page.locator('.dog-album-link').click()
+  await button('校园收录').click()
+  assert.equal(await cards.count(),dogPhotos.length)
+  assert.equal(await roster.locator('img').count(),dogs.length)
+  assert.ok((await page.locator('.cat-tabs small').innerText()).includes(`${dogPhotos.length} 张照片`))
+  await page.locator('.cat-book img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+  for (const width of [320,390,761,1051,1280]) {
+    await page.setViewportSize({width,height:840})
+    await fit()
+  }
+  for (const {name} of dogs) {
+    await catButton(name).click()
+    await roster.locator('[aria-pressed=true]').filter({hasText:name}).waitFor()
+    assert.deepEqual(await cards.evaluateAll(rows => rows.map(row => row.dataset.frame)),
+      dogPhotos.filter(photo => photo.names.includes(name)).map(photo => photo.id))
+    if (['八戒','八一'].includes(name)) {
+      await cards.locator('[alt*="八戒（左） · 八一（右）"]').click()
+      await page.locator('.cat-view').getByText(/八戒（左） · 八一（右）/).waitFor()
+      await button('关闭大图').click()
+    }
+  }
+  await button('上传小狗照片').click()
+  await picker.setInputFiles(resolve('src/dogs/photos/xiao-xiong-02.webp'))
+  await upload.locator('[name=location]').fill('明湖')
+  await upload.locator('[name=dogName]').fill('迫击炮')
+  await upload.locator('[name=title]').fill('同名测试小狗')
+  if (server) await upload.getByLabel(/我拥有发布权/).check()
+  await upload.locator('button.cv-primary').click()
+  await cards.getByText('同名测试小狗').waitFor()
+  if (server) {
+    const mine = await (await page.request.get(base+'api/photos?mode=mine&dogs=1')).json()
+    assert.deepEqual(mine.groups,[{dogName:'迫击炮',count:1}])
+    assert.equal(mine.items[0].status,'pending')
+    assert.equal(mine.items[0].tags,'校园小狗')
+    assert.equal((await (await page.request.get(base+'api/photos?dogs=1')).json()).total,0)
+  }
+  await page.goto(base+'#/cats?cat=迫击炮')
+  await page.locator('[data-pet=cat] .cat-grid[aria-busy=false]').waitFor()
+  assert.equal(await cards.getByText('同名测试小狗').count(),0)
+  console.log(`PASS ${dogs.length} dogs, ${dogPhotos.length} photos, shared shot, upload and species isolation`)
   const trial = await browser.newPage({viewport:{width:320,height:880}})
   await trial.goto(base + '#/cats')
   await trial.locator('.guest-enter').click()

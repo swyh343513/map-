@@ -12,7 +12,7 @@ import {
 import { promisify } from 'node:util'
 import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { places } from '../src/scene/campus.ts'
-import { catNameOf, catTag, nameHint } from '../src/cats/names.ts'
+import { petNameOf, pets, nameHint } from '../src/cats/names.ts'
 import sharp from 'sharp'
 
 const env = process.env
@@ -34,6 +34,8 @@ const one = (sql, ...args) => db.prepare(sql).get(...args)
 const all = (sql, ...args) => db.prepare(sql).all(...args)
 if (!all('PRAGMA table_info(photos)').some(column => column.name === 'catName'))
   db.exec('ALTER TABLE photos ADD COLUMN catName TEXT')
+if (!all('PRAGMA table_info(photos)').some(column => column.name === 'dogName'))
+  db.exec('ALTER TABLE photos ADD COLUMN dogName TEXT')
 const check = (ok, message = '没有权限', status = 403) => {
   if (!ok) throw Object.assign(new Error(message), { codeHTTP: status })
 }
@@ -197,9 +199,12 @@ api.post(
       '日期无效',
       400,
     )
-    const tagged = field(tags, 120).split(/\s+/).includes(catTag)
-    const catName = tagged ? catNameOf(q.body.catName) : null
-    check(catName !== '', nameHint, 400)
+    const labels = field(tags, 120).split(/\s+/)
+    const catName = labels.includes(pets.cat.tag) ? petNameOf(q.body.catName) : null
+    const dogName = labels.includes(pets.dog.tag) ? petNameOf(q.body.dogName) : null
+    check(catName !== '', nameHint('cat'), 400)
+    check(dogName !== '', nameHint('dog'), 400)
+    check(!catName || !dogName, '每批照片请选择一个动物相册', 400)
     const season = taken
       ? '冬冬春春春夏夏夏秋秋秋冬'[+taken.slice(5, 7) - 1]
       : tags.match(/[春夏秋冬]日/)?.[0][0] || ''
@@ -234,7 +239,7 @@ api.post(
     db.exec('BEGIN')
     try {
       run(
-        'INSERT INTO photos(id,uid,place,title,description,taken,tags,season,status,time,published,catName) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO photos(id,uid,place,title,description,taken,tags,season,status,time,published,catName,dogName) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
         id,
         q.uid,
         place,
@@ -247,6 +252,7 @@ api.post(
         time,
         state === 'approved' ? time : null,
         catName,
+        dogName,
       )
       writeFileSync(dir + '/' + id + '-sm.webp', thumb)
       writeFileSync(dir + '/' + id + '-lg.webp', large)
@@ -335,15 +341,16 @@ api.get('/photos', (q, r) => {
     ' FROM (SELECT *,EXISTS(SELECT 1 FROM hearts WHERE photo=c.id AND uid=?) liked,(SELECT count(*) FROM hearts WHERE photo=c.id AND time>=?) weekly FROM cards c) WHERE '
   args = [q.uid, since('周'), ...args]
   let groups
-  if (q.query.cats === '1') {
-    where += " AND catName IS NOT NULL AND catName<>''"
+  if (q.query.cats === '1' || q.query.dogs === '1') {
+    const field = q.query.dogs === '1' ? 'dogName' : 'catName'
+    where += ` AND ${field} IS NOT NULL AND ${field}<>''`
     groups = all(
-      'SELECT catName,count(*) count' + from + where + ' GROUP BY catName ORDER BY catName',
+      `SELECT ${field},count(*) count` + from + where + ` GROUP BY ${field} ORDER BY ${field}`,
       ...args,
     )
-    if (q.query.catName) {
-      where += ' AND catName=?'
-      args.push(catNameOf(q.query.catName))
+    if (q.query[field]) {
+      where += ` AND ${field}=?`
+      args.push(petNameOf(q.query[field]))
     }
   }
   const order =
