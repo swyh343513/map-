@@ -125,12 +125,6 @@ export default function Preview({
         <>
           <CatAlbumLink/>
           <p>四季取景 · 来自 3D 校园的六张风景照。选一张，到地图里找同款机位。</p>
-          <button
-            className="cv-primary"
-            onClick={() => window.dispatchEvent(new Event('cv-login'))}
-          >
-            登录体验科大光影
-          </button>
           {actions}
           {tab === 0 ? (
             <>

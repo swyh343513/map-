@@ -3,29 +3,54 @@ import {Entry} from './gallery/Access'
 import {managed} from './gallery/mode'
 import Gallery from './gallery/Album'
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { ArrowRight, Sparkles, Camera, Cat, Dog, Compass, Heart, Map, Menu, Mountain, UserRound, X, SkipBack, SkipForward, Play, Pause, Music2, Utensils } from 'lucide-react'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { ArrowRight, Sparkles, Map, Mountain, UserRound, SkipBack, SkipForward, Play, Pause, Music2, Utensils, House, Signpost, CalendarDays } from 'lucide-react'
+import { Preferences } from './guide/Preferences'
 import {db} from './db'
 import {lazy,Suspense} from 'react'
 import { SeasonProvider } from './Season'
 import { Home, Explore } from './Home'
-import MapPage from './scene/MapPage'
+import { Guide, Services } from './guide/Guide'
+const MapPage=lazy(()=>import('./scene/MapPage'))
+const Chat=lazy(()=>import('./guide/ChatPage'))
+const Schedule=lazy(()=>import('./guide/Schedule'))
+const RoutePage=lazy(()=>import('./guide/RoutePage'))
 
 const FoodPage=lazy(()=>import('./food/FoodPage'))
 const PetPage=lazy(()=>import('./cats/PetPage'))
 const navigation = [
-  { to: '/map', label: '校园地图', icon: Map, description: '漫游校园，发现每一处风景' },
-  { to: '/photos', label: '校园相册', icon: Camera, description: '收藏校园里的闪光瞬间' },
-  { to: '/cats', label: '校园猫咪', icon: Cat, description: '认识校园里的毛茸茸朋友' },
-  { to: '/dogs', label: '校园小狗', icon: Dog, description: '认一认校园里摇尾巴的朋友' },
-  { to: '/explore', label: '探索打卡', icon: Compass, description: '走过熟悉与未知的角落' },
-  { to: '/food', label: '校园美食', icon: Utensils, description: '选个地点，看看附近吃什么' },
+  { to: '/', label: '首页', short: '首页', icon: House },
+  { to: '/map', label: '校园地图', short: '地图', icon: Map },
+  { to: '/route', label: '路线规划', short: '路线', icon: Signpost },
+  { to: '/schedule', label: '我的课表', short: '课表', icon: CalendarDays },
+  { to: '/food', label: '校园美食', short: '美食', icon: Utensils },
 ]
 
 function Header() {
-  const guest=useGuest()
-  const [open, setOpen] = useState(false)
-  return <header className="header"><Link className="brand" to="/"><span className="brand-icon"><Mountain size={22}/></span><span>CampusVerse<small>校园漫游</small></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? '关闭菜单' : '打开菜单'}>{open ? <X/> : <Menu/>}</button><nav className={open ? 'nav open' : 'nav'}>{navigation.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>{item.label}</NavLink>)}</nav><Entry/>{guest?<Link className="profile" aria-label="游客个人中心" to="/account">{guest.avatar} 个人中心</Link>:<><Link className="profile" to="/account"><UserRound size={17}/> 个人中心</Link></>}</header>
+  const guest = useGuest()
+  const { pathname } = useLocation()
+  return (
+    <header className="header">
+      <Link className="brand" to="/" aria-label="科大智游首页">
+        <span className="brand-icon"><Mountain size={22} /></span>
+        <span>CampusVerse<small>科大智游</small></span>
+      </Link>
+      <nav className={pathname === '/map' ? 'main-nav' : 'main-nav campus-dock'} aria-label="主导航">
+        {navigation.map(({ to, label, short, icon: Icon }) => (
+          <NavLink key={to} to={to} end aria-label={label}>
+            <Icon size={20} /><span>{label}</span><small>{short}</small>
+          </NavLink>
+        ))}
+      </nav>
+      <div className="header-tools">
+        <Preferences />
+        <Entry />
+        <Link className="profile account-link" aria-label={guest ? '游客个人中心' : '个人中心'} to="/account">
+          {guest ? <span>{guest.avatar}</span> : <UserRound size={17} />}<span>个人中心</span>
+        </Link>
+      </div>
+    </header>
+  )
 }
 
 function Photos(){return <Suspense><Gallery/></Suspense>}
@@ -80,7 +105,7 @@ function GlobalMusicPlayer(){
  const drag=useRef<{pointerId:number;startX:number;startY:number;left:number;top:number}|null>(null)
  const panel=useRef<HTMLDivElement>(null)
  const [position,setPosition]=useState<{left:number;top:number}>()
- const [index,setIndex]=useState(0),[playing,setPlaying]=useState(true),[open,setOpen]=useState(false),[blocked,setBlocked]=useState(false)
+ const [index,setIndex]=useState(0),[playing,setPlaying]=useState(false),[open,setOpen]=useState(false),[blocked,setBlocked]=useState(false)
  useEffect(()=>{
   const el=audio.current
   if(!el)return
@@ -95,7 +120,7 @@ function GlobalMusicPlayer(){
   const player=panel.current!
   const clamp=(left:number,top:number)=>({
    left:Math.max(8,Math.min(left,window.innerWidth-player.offsetWidth-8)),
-   top:Math.max(8,Math.min(top,window.innerHeight-player.offsetHeight-8))
+   top:Math.max(8,Math.min(top,window.innerHeight-player.offsetHeight-(document.querySelector('.campus-dock')?.clientHeight ?? 0)-8))
   })
   const fit=()=>setPosition(p=>p && clamp(p.left,p.top))
   const observer=new ResizeObserver(fit)
@@ -136,7 +161,32 @@ function GlobalMusicPlayer(){
   {open&&<div className="global-music-list">{musicTracks.map((track,i)=><button key={track.src} className={index===i?'active':''} onClick={()=>{setIndex(i);setPlaying(true);setOpen(false)}}>{track.title}</button>)}</div>}
  </div>
 }
-function Site() { return <SeasonProvider><Header/><GlobalMusicPlayer/><Routes><Route path="/" element={<Home navigation={navigation}/>}/><Route path="/map" element={<MapPage/>}/><Route path="/food" element={<Suspense fallback={<main className="inner">正在打开美食指南…</main>}><FoodPage/></Suspense>}/><Route path="/photos" element={<Photos/>}/><Route path="/cats" element={<Suspense fallback={<main className="inner">正在打开猫咪相册…</main>}><PetPage kind="cat"/></Suspense>}/><Route path="/dogs" element={<Suspense fallback={<main className="inner">正在打开小狗相册…</main>}><PetPage kind="dog"/></Suspense>}/><Route path="/explore" element={<Explore/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/></Routes><footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><p>Made with <Heart size={13}/> for campus life</p></footer></SeasonProvider> }
+function Site() {
+  const {pathname}=useLocation()
+  useEffect(()=>{window.scrollTo(0,0)},[pathname])
+  return <SeasonProvider>
+    <Header/>
+    <Suspense fallback={<main className="inner" role="status">正在打开校园…</main>}>
+      <Routes>
+        <Route path="/" element={<Home/>}/>
+        <Route path="/map" element={<MapPage/>}/>
+        <Route path="/assistant" element={<Chat/>}/>
+        <Route path="/schedule" element={<Schedule/>}/>
+        <Route path="/route" element={<RoutePage/>}/>
+        <Route path="/guide" element={<Guide/>}/>
+        <Route path="/services" element={<Services/>}/>
+        <Route path="/food" element={<FoodPage/>}/>
+        <Route path="/photos" element={<Photos/>}/>
+        <Route path="/cats" element={<PetPage kind="cat"/>}/>
+        <Route path="/dogs" element={<PetPage kind="dog"/>}/>
+        <Route path="/explore" element={<Explore/>}/>
+        <Route path="/account" element={<Account/>}/>
+        <Route path="*" element={<main className="inner"><h1>页面未找到</h1><Link to="/">返回首页</Link></main>}/>
+      </Routes>
+    </Suspense>
+    <footer><div><strong>CampusVerse</strong><span>校园里的美好，值得被看见。</span></div><GlobalMusicPlayer/></footer>
+  </SeasonProvider>
+}
 const Review=lazy(()=>import('./gallery/Review'))
 export default function App(){
  const guest=useGuestMode()

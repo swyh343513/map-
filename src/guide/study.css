@@ -1,0 +1,400 @@
+/* A calendar leaf, then the day's course and the trip to class. */
+.study-desk,
+.tear-date,
+.next-lesson small,
+.schedule > header,
+.date-control,
+.lesson-links,
+.transfer,
+.lesson-dialog header,
+.schedule details > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.study-desk {
+  margin: 22px 0 0;
+  gap: 4%;
+  background: linear-gradient(100deg, var(--paper), #fffef7);
+  border-block: 1px solid #b5a57c55;
+  color: var(--ink);
+  padding: 24px 3%;
+}
+.tear-date {
+  border-right: 1px dashed #9d9b82;
+  padding-right: 4%;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.tear-date b {
+  font: 60px/1 Georgia;
+}
+.tear-date small {
+  display: block;
+  margin-top: 8px;
+  letter-spacing: 0.05em;
+}
+.next-lesson {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.next-lesson small {
+  gap: 6px;
+  font-size: 12px;
+}
+.next-lesson strong {
+  font: 25px/1.4 var(--song);
+  display: block;
+  margin: 5px 0;
+}
+.next-lesson span,
+.next-lesson .class-route {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.class-route {
+  display: block;
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.quick-hits small {
+  flex: none;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 6px 9px;
+  border-radius: 5px;
+}
+.quick-hits a {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.quick-hits svg {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .study-desk {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 17px 4%;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .tear-date {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    padding-right: 12px;
+    text-align: center;
+  }
+  .tear-date b {
+    font-size: 40px;
+  }
+  .tear-date small {
+    margin-top: 4px;
+  }
+  .next-lesson strong {
+    font-size: 19px;
+  }
+  .next-lesson span,
+  .next-lesson .class-route {
+    font-size: 12px;
+  }
+}
+.schedule > header,
+.date-control,
+.lesson-dialog header,
+.transfer {
+  justify-content: space-between;
+}
+.schedule-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 31%);
+  gap: 4%;
+  align-items: start;
+}
+.schedule-grid aside {
+  padding: 26px;
+  border-top: 5px solid #b57850;
+  background: #f6eddf;
+  color: #71452e;
+  overflow-wrap: anywhere;
+}
+.schedule-grid aside p {
+  font-size: 13px;
+  color: #745e49;
+}
+.schedule input,
+.schedule select {
+  font: inherit;
+  font-size: 15px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d2dcca;
+  background: #fffefa;
+  color: #234838;
+  padding: 10px 8px;
+  border-radius: 7px;
+  min-height: 43px;
+}
+.schedule label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  min-width: 0;
+  line-height: 1.6;
+}
+.schedule .ink-link {
+  gap: 5px;
+  white-space: nowrap;
+  justify-content: center;
+}
+.schedule-grid nav {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 18px 0;
+}
+.schedule-grid nav button {
+  display: grid;
+  gap: 6px;
+  background: #e7ede3;
+  border-radius: 24px;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.schedule-grid nav button[aria-pressed='true'] {
+  background: #205949;
+  color: #fffbe9;
+}
+.schedule-grid nav b {
+  font: 24px Georgia;
+}
+.date-control {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.date-control input {
+  width: auto;
+  background: white;
+}
+.date-control button {
+  padding: 8px;
+  display: flex;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.date-control button:last-child {
+  margin-left: auto;
+  background: #e9ebde;
+  border-radius: 6px;
+}
+.schedule button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.schedule .day-off {
+  padding: 38px 7%;
+  text-align: center;
+  background: repeating-linear-gradient(#faf8ef 0 30px, #eae8dd 30px 31px);
+  border-block: 1px solid #e1e1d5;
+}
+.day-off h2 {
+  margin: 12px 0 0;
+}
+.schedule article {
+  margin: 16px 0;
+}
+.transfer {
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  margin-bottom: 10px;
+  color: #385f53;
+}
+.transfer a {
+  font-weight: bold;
+}
+.transfer strong,
+.lesson-dialog [role='alert'] {
+  color: #a03822;
+}
+.lesson {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 22px;
+  padding: 22px;
+  background: white;
+  border-left: 5px solid #6c957e;
+  box-shadow: 0 8px 22px #31583808;
+  overflow-wrap: anywhere;
+}
+.lesson time {
+  font: 26px Georgia;
+  color: #995431;
+}
+.lesson small {
+  display: block;
+  font-size: 13px;
+  color: #6a736a;
+}
+.lesson time small {
+  margin-top: 8px;
+  text-align: right;
+  font: 17px Georgia;
+}
+.lesson h2 {
+  margin: 6px 0;
+  font-size: 25px;
+}
+.lesson a {
+  font-size: 14px;
+}
+.lesson-links {
+  font-size: 13px;
+  border-top: 1px dashed #ccd5c9;
+  padding-top: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.lesson-links a,
+.schedule details button:first-child {
+  margin-right: auto;
+}
+.schedule details {
+  font-size: 14px;
+}
+.schedule summary {
+  cursor: pointer;
+}
+.schedule details > div {
+  margin-top: 10px;
+  border-top: 1px dashed #cbbba4;
+  padding-top: 10px;
+}
+.schedule details button {
+  flex-shrink: 0;
+}
+.schedule details button:first-child {
+  flex-shrink: 1;
+  text-align: left;
+}
+.lesson-dialog {
+  width: min(470px, 96vw);
+  padding: 25px;
+  border: 0;
+  border-radius: 20px;
+  background: #fffef6;
+  color: #285949;
+  max-height: 90dvh;
+}
+.lesson-dialog::backdrop {
+  background: #1337288c;
+  backdrop-filter: blur(3px);
+}
+.lesson-dialog form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lesson-dialog form > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.lesson-dialog h2,
+.lesson-dialog p {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .schedule-grid {
+    grid-template-columns: 100%;
+    gap: 20px;
+  }
+  .schedule header h1 {
+    font-size: 34px;
+  }
+  .schedule .ink-link {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .schedule-grid aside {
+    padding: 18px;
+  }
+  .lesson {
+    gap: 12px;
+    padding: 16px 11px;
+  }
+  .lesson h2 {
+    font-size: 22px;
+  }
+  .lesson time {
+    font-size: 20px;
+  }
+  .lesson-links {
+    gap: 8px;
+  }
+  .lesson-links a {
+    font-size: 12px;
+  }
+  .lesson-dialog {
+    padding: 18px;
+  }
+  .schedule input,
+  .schedule select {
+    padding: 8px 5px;
+    font-size: 14px;
+  }
+  .schedule-grid nav {
+    gap: 3px;
+  }
+  .schedule-grid nav b {
+    font-size: 19px;
+  }
+}
+@media (max-width: 370px) {
+  .lesson-dialog form > div {
+    grid-template-columns: 100%;
+  }
+}
+
+.ask-online {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.ask-online button {
+  background: var(--ink);
+  color: white;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.schedule .paste-lessons {
+  background: #fffef4;
+  border: 1px solid #c69c70;
+  border-radius: 9px;
+  width: 100%;
+  padding: 12px 6px;
+  margin-bottom: 21px;
+  font-size: 14px;
+}
+.lesson-dialog textarea {
+  resize: vertical;
+  max-width: 100%;
+  color: #244e40;
+  border: 1px solid #cadccf;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.lesson-dialog ol {
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  padding-left: 22px;
+}
+.lesson-dialog button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

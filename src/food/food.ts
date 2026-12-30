@@ -1,7 +1,7 @@
 import { places, type CampusPlace } from '../scene/campus.ts'
 import type { MapLayout } from '../scene/EditableGroup'
 import { shopFocus } from '../scene/jinxi.ts'
-import { distance, type Position } from '../scene/walk.ts'
+import { distance, type Position } from '../scene/geometry.ts'
 
 export const foodSources = [
   ['科大美食指南（校刊第 78 期，PDF 约 46 MB）', 'https://tw.hnust.edu.cn/docs/2025-09/e95110fab89643a0a79333eed67dfa01.pdf#page=5'],
@@ -23,7 +23,7 @@ type Spot = {
   notes?: Record<string, string>
   brandMenu?: boolean
   keyword: string
-  // 沿校园地图的 z 轴偏移到建筑外可站立的位置，不能用建筑中心引导人物。
+  // 在虚拟地图中沿 z 轴偏移至建筑外的集合点。
   approach: number
 }
 

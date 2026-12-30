@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useSearchParams } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Images, PawPrint, Trash2, X } from 'lucide-react'
 import { api } from '../gallery/api'
 import { gallerySite, previewOnly } from '../gallery/mode'
@@ -13,6 +13,7 @@ import { localPets, removePet, savePet } from './local'
 import dogCover from '../dogs/photos/ba-jie-ba-yi-01.webp'
 import '../gallery/gallery.css'
 import './cats.css'
+import { PetProfile } from './PetProfile'
 
 type Mode = 'loading' | 'local' | 'guest' | 'member' | 'unavailable' | 'trial'
 const placeName = (id?: string) => places.find(p => p.id === id)?.name
@@ -97,7 +98,10 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
   const [mode, setMode] = useState<Mode>(guest ? 'trial' : previewOnly ? 'local' : 'loading')
   const [tab, setTab] = useState<'全部' | '校园收录' | '我的照片' | '同学投稿'>('全部')
   const [params, setParams] = useSearchParams()
-  const [trialPet, setTrialPet] = useState('')
+  const [trialPet, setTrialPet] = useState(()=>{
+    const name=petNameOf(params.get(kind))
+    return portraits[kind].has(name)?name:''
+  })
   const selected = guest ? trialPet : petNameOf(params.get(kind))
   const [form, showForm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -123,7 +127,11 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
 
   function selectPet(name: string) {
     setPage(0)
-    if (guest) setTrialPet(name)
+    if (guest) {
+      setTrialPet(name)
+      // Clear a previous deep link without adding a guest's own pet name to the URL.
+      if (params.has(kind)) setParams({}, {replace:true})
+    }
     else setParams(name ? { [kind]: name } : {}, { replace: true })
   }
 
@@ -224,7 +232,10 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
     <section className="cat-head">
       {kind === 'dog' ? <img className="dog-cover" alt="左边是八戒，右边是八一" src={dogCover}/> :
         <img alt="" src={`${import.meta.env.BASE_URL}images/campus-kitten.png`}/>}
-      <div className="eyebrow"><PawPrint size={16}/> PAW PRINTS　/　科大{label}档案</div>
+      <nav className="pet-species" aria-label="校园萌宠">
+        <NavLink to="/cats">猫咪</NavLink>
+        <NavLink to="/dogs">小狗</NavLink>
+      </nav>
       <h1>{tag}</h1>
       <p>点一点头像，翻开它的校园相册。</p>
       <div className="cat-actions">
@@ -272,6 +283,7 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
         </button>
       })}
     </div>}
+    {(tab==='全部'||onlyCollection) && <PetProfile kind={kind} selected={selected} select={selectPet}/>}
     {problem && !onlyCollection && <p role="alert">{problem} <button onClick={reload}>重新加载</button></p>}
     <section className="cat-grid" aria-label={`${label}照片墙`} aria-busy={!onlyCollection && loading}>
       {visible.map((photo, index) =>

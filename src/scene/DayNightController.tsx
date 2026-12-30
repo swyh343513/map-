@@ -1,3 +1,4 @@
+import type {Weather,Period} from './Studio'
 import { createContext,useContext,useRef,useState,useEffect,useMemo,type ReactNode } from 'react'
 import { useSeason } from '../Season'
 import { useFrame,useThree } from '@react-three/fiber'
@@ -12,11 +13,14 @@ const ground=['#a5bdac','#bf8997','#605684'].map(c=>new Color(c))
 function tint(c:Color,palette:Color[],t:number){
   return t<.48?c.copy(palette[0]).lerp(palette[1],t/.48):c.copy(palette[1]).lerp(palette[2],(t-.48)/.52)
 }
-export function DayNightController({night,high,low,children}:{night:boolean;high:boolean;low:boolean;children:ReactNode}){
+export function DayNightController({period,weather,high,low,children}:{period:Period;weather:Weather;high:boolean;low:boolean;children:ReactNode}){
+  const goal={day:0,dawn:.27,sunset:.53,night:1}[period]
+  const cover={season:0,sun:0,rain:.85,cloud:.7,mist:.48,snow:.58}[weather]
+  const haze=useMemo(()=>new Color(weather==='rain'?'#829caf':'#cddce3'),[weather])
   const {theme}=useSeason()
   const colors=useMemo(()=>[theme.mist,...cfg.sky.slice(1)].map(c=>new Color(c)),[theme])
   const sunColors=useMemo(()=>[theme.sun,'#ff9761',cfg.moon].map(c=>new Color(c)),[theme])
-  const [level]=useState(()=>({value:Number(night)}))
+  const [level]=useState(()=>({value:goal}))
   const phase=useRef(level.value),start=useRef(0)
   const ambient=useRef<AmbientLight>(null),hemi=useRef<HemisphereLight>(null)
   const key=useRef<DirectionalLight>(null),base=useRef<MeshStandardMaterial>(null)
@@ -28,9 +32,9 @@ export function DayNightController({night,high,low,children}:{night:boolean;high
     const update=()=>invalidate()
     motion.addEventListener('change',update)
     return ()=>motion.removeEventListener('change',update)
-  },[night,invalidate,motion])
+  },[goal,cover,invalidate,motion])
   useFrame(({scene})=>{
-    const now=performance.now(),goal=Number(night)
+    const now=performance.now()
     const dt=Math.min(.45,(now-start.current)/1000)
     start.current=now
     phase.current=motion.matches?goal:phase.current+Math.sign(goal-phase.current)*Math.min(Math.abs(goal-phase.current),dt/cfg.seconds)
@@ -38,6 +42,10 @@ export function DayNightController({night,high,low,children}:{night:boolean;high
     if(phase.current!==goal)invalidate()
     if(scene.fog)tint(scene.fog.color,colors,t)
     tint(base.current!.color,colors,t)
+    if(cover){
+      if(scene.fog)scene.fog.color.lerp(haze,cover*(1-.92*t))
+      base.current!.color.lerp(haze,cover*(1-.92*t))
+    }
     base.current!.opacity=1-MathUtils.smoothstep(t,.42,.94)
     base.current!.visible=t<.94
     const mix=(v:number[])=>MathUtils.lerp(v[0],v[1],t)
@@ -48,13 +56,14 @@ export function DayNightController({night,high,low,children}:{night:boolean;high
     tint(h.color,air,t)
     tint(h.groundColor,ground,t)
     tint(s.color,sunColors,t)
-    s.intensity=mix(cfg.sun)*(1-.33*Math.sin(Math.PI*t))
+    s.intensity=mix(cfg.sun)*(1-.33*Math.sin(Math.PI*t))*(1-cover)
+    h.intensity*=1-.18*cover
     s.position.set(-103+158*t,172-78*Math.sin(Math.PI*t),78-217*t)
     s.shadow.radius=3+t*3
   },-3)
   return <Cycle.Provider value={level}>
     <fog attach="fog" args={['#c2eaf6',95,290]}/>
-    <SkySystem/>
+    <SkySystem cover={cover}/>
     <ambientLight ref={ambient} color="#ffffff"/>
     <hemisphereLight ref={hemi}/>
     <directionalLight ref={key} castShadow={!low} shadow-mapSize={high?[3072,3072]:[1536,1536]}

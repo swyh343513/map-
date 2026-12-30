@@ -5,7 +5,7 @@ import { useSeason } from '../Season'
 import { useNight } from './DayNightController'
 
 const fragment=`
-uniform float progress,clockTime;
+uniform float progress,clockTime,cover;
 uniform vec3 horizon,zenith;
 varying vec3 ray;
 float hash(vec2 p){return fract(sin(dot(p,vec2(45.53,97.75)))*43758.54);}
@@ -36,17 +36,20 @@ void main(){
    dark+=vec3(.57,.68,.86)*exp(-abs(streak.y+.52*streak.x)*1100.-abs(streak.x)*32.)*(1.-smoothstep(.45,.95,k))*smoothstep(0.,.14,k);
    color=mix(color,dark,smoothstep(.42,.96,progress));
  }
+ vec3 grey=mix(vec3(.57,.65,.71),vec3(.22,.31,.39),h);
+ color=mix(color,grey*(1.-.97*progress),cover);
  gl_FragColor=vec4(color,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
-export function SkySystem(){
+export function SkySystem({cover}:{cover:number}){
  const {theme}=useSeason()
  const progress=useNight(),mesh=useRef<Mesh>(null),visible=useRef(false)
- const uniforms=useMemo(()=>({progress,clockTime:{value:0},horizon:{value:new Color(theme.mist)},zenith:{value:new Color(theme.sky)}}),[progress,theme])
+ const uniforms=useMemo(()=>({progress,cover:{value:cover},clockTime:{value:0},horizon:{value:new Color(theme.mist)},zenith:{value:new Color(theme.sky)}}),[progress,theme,cover])
  const invalidate=useThree(s=>s.invalidate)
  useFrame(({camera})=>{
    const u=(mesh.current!.material as ShaderMaterial).uniforms
+   u.cover.value=cover
    u.progress.value=progress.value
    u.clockTime.value=uniforms.clockTime.value
    mesh.current!.position.copy(camera.position)

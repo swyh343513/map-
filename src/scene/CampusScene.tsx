@@ -1,8 +1,11 @@
+import {Precipitation} from './Precipitation'
+import type {Weather,Period,Aerial} from './Studio'
+import {aerialTrack} from './aerialTrack'
+import type { Flight } from './TrailPanel'
+import { TrailLine, frameTrail, useTrailGeometry, type TrailGeometry } from './TrailLine'
 import PhotoLayer from '../gallery/PhotoLayer'
 import {DEFAULT_CAMERA_CONFIG as config,homeView,shouldRefit,useMapTouch} from './mapCamera'
 import {Spherical} from 'three'
-import {WalkScene} from './WalkScene'
-import type {WalkSession} from './walkSession'
 import { Detailed } from '@react-three/drei'
 import { LakeLife } from './LakeLife'
 import { shopFocus } from './jinxi'
@@ -34,28 +37,17 @@ import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPa
 
 
 export type PhotoCapture = () => Promise<Blob>
-type SceneProps = { photos?:boolean;onAlbum?:(id:string,cover?:string)=>void; photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'low' | 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
+type SceneProps = { weather:Weather; period:Period; aerial?:Aerial; route?:Flight; filterIds?:string[]; photos?:boolean;onAlbum?:(id:string,cover?:string)=>void; photoRef:React.RefObject<PhotoCapture|null>; overhead:boolean; selected: string | null; region: Region; onSelect: (id: string) => void; reset: number; zoom: number; dusk: boolean; labels: boolean; quality: 'low' | 'standard' | 'high'; onReady: () => void; editMode?: boolean; layout?: MapLayout; onLayoutChange?: (id: string, value: MapLayout[string]) => void; onEditPick?: (id: string, title: string) => void; onEditStart?: () => void; editSelectionId?: string; addModelKind?:string|null; onAddModel?:(x:number,z:number,kind:string)=>void; modelScale?:number }
 
-function CaptureView({photoRef,walk}:Pick<SceneProps,'photoRef'>&{walk:WalkSession|null}){
-  const {gl,scene,camera,size,invalidate}=useThree()
+function CaptureView({photoRef}:Pick<SceneProps,'photoRef'>){
+  const {gl,scene,camera}=useThree()
   useEffect(()=>{
     photoRef.current=()=>new Promise((resolve,reject)=>{
-      // Supersample portraits only at export. Leave the interactive map at its selected quality.
-      const original=gl.getPixelRatio()
-      const scale=walk?.portrait ? Math.min(2,2560/Math.max(size.width,size.height)) : original
-      try {
-        if(scale>original) gl.setDrawingBufferSize(size.width,size.height,scale)
-        gl.render(scene,camera)
-        gl.domElement.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG 编码失败')),'image/png')
-      } finally {
-        if(scale>original){
-          gl.setDrawingBufferSize(size.width,size.height,original)
-          invalidate()
-        }
-      }
+      gl.render(scene,camera)
+      gl.domElement.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG 编码失败')),'image/png')
     })
     return ()=>{photoRef.current=null}
-  },[photoRef,gl,scene,camera,size,invalidate,walk])
+  },[photoRef,gl,scene,camera])
   return null
 }
 
@@ -397,13 +389,14 @@ function StreetFurniture({ dusk, editMode, layout, onChange, onPick, onDragStart
   </EditableGroup>)}</group>
 }
 
-function Atmosphere(){
+function Atmosphere({weather}:{weather:Weather}){
   const focus=new Vector3()
   useFrame(({camera,scene,controls})=>{
     if(!scene.fog || !('near' in scene.fog))return
     const distance=camera.position.distanceTo((controls as Controls|null)?.target??focus)
-    scene.fog.near=distance+12
-    scene.fog.far=distance+Math.max(132,distance*1.2)
+    const haze=weather==='mist'?1:weather==='rain'?.45:weather==='snow'?.35:weather==='cloud'?.24:0
+    scene.fog.near=Math.max(.5,distance+12-haze*(24+distance*.42))
+    scene.fog.far=distance+Math.max(132,distance*1.2)*(1-.64*haze)
   })
   return null
 }
@@ -416,7 +409,7 @@ const facadeViews: Partial<Record<string,[number,number,number,number]>> = {
 }
 
 let introPlayed=false
-function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, modelScale=1, overhead }: Pick<SceneProps,'selected'|'region'|'reset'|'zoom'|'onReady'|'editMode'|'layout'|'modelScale'|'overhead'>) {
+function CameraRig({ aerial, route, trail, selected, region, reset, zoom, onReady, editMode, layout, modelScale=1, overhead }: Pick<SceneProps,'selected'|'region'|'reset'|'zoom'|'onReady'|'editMode'|'layout'|'modelScale'|'overhead'|'route'|'aerial'> & {trail?:TrailGeometry}) {
   const controls = useRef<Controls>(null)
   const invalidate = useThree(state => state.invalidate)
   const {width,height} = useThree(state=>state.size)
@@ -427,10 +420,14 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
   const desiredPosition = useRef(new Vector3(123,246,274))
   const moving = useRef(true)
   const manualView=useRef(false)
+  const pause = route?.pause??aerial?.pause
+  const track=useMemo(()=>aerial?aerialTrack(aerial.ids,layout??{},modelScale):null,[aerial?.ids,layout,modelScale])
+  const trackAxis=useMemo(()=>new Vector3(),[])
   const takeControl=useCallback(()=>{
+    pause?.()
     moving.current=false
     manualView.current=true
-  },[])
+  },[pause])
   const cancel=useMapTouch(controls,takeControl,!!editMode)
   const flight=useRef({start:0,ms:0,origin:new Vector3(),from:new Spherical(),to:new Spherical(),now:new Spherical()})
   const lastCommand=useRef('')
@@ -443,7 +440,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     const home=homeView(aspect,modelScale)
     control.position0.copy(home.eye)
     control.target0.copy(home.center)
-    const command=[selected,region,reset,overhead,modelScale,point?.x,point?.z,point?.scaleX,point?.scaleZ,point?.rotation,focusShop?.x,focusShop?.z,focusShop?.range].join('/')
+    const command=[route?.plan.ids.join(","),route?.plan.bike,route?.stop,selected,region,reset,overhead,modelScale,point?.x,point?.z,point?.scaleX,point?.scaleZ,point?.rotation,focusShop?.x,focusShop?.z,focusShop?.range].join('/')
     // Refit presets after rotation, but keep a user's own framing across resizes.
     const frame={aspect,isMobile}
     if(lastCommand.current===command && !shouldRefit(lastFrame.current,frame,manualView.current))return
@@ -459,7 +456,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     else if (point) {target.current.x=point.x;target.current.z=point.z}
     if(place)target.current.y=place.id==='south'?1.6:2.5
     target.current.multiplyScalar(modelScale)
-    const overview = !place && region==='all'
+    const overview = !route && !place && region==='all'
     const axis = overhead ? new Vector3(0,1,.002) : overview ? home.eye.clone().sub(home.center) : place?.id==='south'?new Vector3(.09,.21,1):
       place?.id==='lide'?new Vector3(-.35,.32,1):place?.id==='pavilion'?new Vector3(.23,.63,1): new Vector3(.27,.72,.94)
     axis.normalize()
@@ -505,6 +502,8 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
       const up=axis.clone().cross(right)
       target.current.addScaledVector(up,-Math.tan(16*Math.PI/180)*distance*modelScale*.24)
     }
+    if(aerial&&track)distance=track(aerial.progress.current,aspect,target.current,axis)
+    if(trail && route)distance=frameTrail(trail,route,target.current,axis,width,height)
     desiredPosition.current.copy(target.current).addScaledVector(axis,distance*modelScale)
     const shot=flight.current
     const intro=first&&!introPlayed&&overview&&!overhead
@@ -526,7 +525,7 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     shot.start=performance.now()
     moving.current=true
     invalidate()
-  },[focusShop?.x,focusShop?.z,focusShop?.range,selected,region,reset,width,height,overhead,modelScale,point?.x,point?.z,point?.rotation,point?.scaleX,point?.scaleZ,invalidate])
+  },[aerial,track,trail,route,focusShop?.x,focusShop?.z,focusShop?.range,selected,region,reset,width,height,overhead,modelScale,point?.x,point?.z,point?.rotation,point?.scaleX,point?.scaleZ,invalidate])
   useEffect(() => {
     const direction = zoom - previousZoom.current
     previousZoom.current = zoom
@@ -577,23 +576,47 @@ function CameraRig({ selected, region, reset, zoom, onReady, editMode, layout, m
     window.addEventListener('keyup', handleUp)
     return () => { window.clearInterval(timer); window.removeEventListener('blur', clearKeys); window.removeEventListener('keydown', handleDown); window.removeEventListener('keyup', handleUp) }
   }, [invalidate,takeControl])
-  useFrame(({camera})=>{
-    if(!moving.current || !controls.current)return
+  useFrame(({camera},dt)=>{
+    const control=controls.current
+    if(!control)return
+    if(!moving.current){
+      if(aerial?.playing && track && !manualView.current){
+        const count=aerial.ids.length-1
+        const prev=aerial.progress.current
+        const t=aerial.progress.current=Math.min(1,prev+Math.min(dt,.2)/(8*count))
+        const distance=track(t,width/height,control.target,trackAxis)
+        camera.position.copy(control.target).addScaledVector(trackAxis,distance*modelScale)
+        control.update()
+        if(Math.round(prev*count)!==Math.round(t*count))aerial.setStop(Math.round(t*count))
+        if(t===1)aerial.pause();else invalidate()
+        return
+      }
+      if(!route?.playing || !trail || manualView.current)return
+      const duration=Math.min(48,Math.max(8,route.plan.metres/85))
+      route.progress.current=Math.min(1,route.progress.current+Math.min(dt,.25)/duration)
+      trail.curve.getPoint(route.progress.current,target.current)
+      camera.position.sub(control.target).add(target.current)
+      control.target.copy(target.current)
+      control.update()
+      if(route.progress.current===1)route.pause()
+      else invalidate()
+      return
+    }
     const f=flight.current
     const t=f.ms?Math.min(1,(performance.now()-f.start)/f.ms):1
     const u=t*t*(3-2*t)
     const mix=(a:number,b:number)=>a+(b-a)*u
     f.now.set(mix(f.from.radius,f.to.radius),mix(f.from.phi,f.to.phi),mix(f.from.theta,f.to.theta))
-    controls.current.target.lerpVectors(f.origin,target.current,u)
-    camera.position.setFromSpherical(f.now).add(controls.current.target)
-    controls.current.update()
+    control.target.lerpVectors(f.origin,target.current,u)
+    camera.position.setFromSpherical(f.now).add(control.target)
+    control.update()
     if(t===1)moving.current=false
-    else invalidate()
+    if(t<1 || route?.playing || aerial?.playing)invalidate()
   },-.5)
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08} minDistance={12} maxDistance={2200} enableRotate={!editMode} enablePan={!editMode} maxPolarAngle={Math.PI/2.35} minPolarAngle={.001} onStart={takeControl}/>
 }
 
-function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMode, editSelectionId }: Pick<SceneProps,'modelScale'|'selected'|'region'|'onSelect'|'layout'|'editMode'|'editSelectionId'>) {
+function PlaceLabels({ filterIds, modelScale=1, selected, region, onSelect, layout, editMode, editSelectionId }: Pick<SceneProps,'filterIds'|'modelScale'|'selected'|'region'|'onSelect'|'layout'|'editMode'|'editSelectionId'>) {
   const [visible, setVisible] = useState<string[]>([])
   const previous = useRef('')
   const projected = useMemo(() => new Vector3(), [])
@@ -602,11 +625,11 @@ function PlaceLabels({ modelScale=1, selected, region, onSelect, layout, editMod
     return [t?.x??place.position[0],place.labelHeight??5.8,t?.z??place.position[2]]
   }
   const candidates = useMemo(() => places
-    .filter(place => selected ? place.id === selected : (region === 'all' ? ['north','east','south','lake','library','north-library','north-field','west-field','south-field','minghu','dorm8','sunlake'].includes(place.id) : place.region === region))
+    .filter(place => selected ? place.id === selected : filterIds ? filterIds.includes(place.id) : (region === 'all' ? ['north','east','south','lake','library','north-library','north-field','west-field','south-field','minghu','dorm8','sunlake'].includes(place.id) : place.region === region))
     .sort((a,b) => Number(b.id===selected)-Number(a.id===selected)
       || Number(b.id==='lake')-Number(a.id==='lake')
       || Number(!!b.overview)-Number(!!a.overview)),
-  [region,selected])
+  [region,selected,filterIds])
   useFrame(({camera,size}) => {
     camera.updateMatrixWorld()
     const rectangles: { x: number; y: number; width: number }[] = []
@@ -677,14 +700,16 @@ function BuildQueue({stage,advance}:{stage:number;advance:(n:number)=>void}){
   },[stage,advance])
   return null
 }
-export default function CampusScene(props: SceneProps & {walk:WalkSession|null}) {
+export default function CampusScene(props: SceneProps) {
+  const trail=useTrailGeometry(props.route?.plan)
   const editor = { editMode: !!props.editMode && !props.addModelKind, layout: props.layout ?? {}, onChange: props.onLayoutChange ?? (() => {}), onPick: props.onEditPick ?? (() => {}), onDragStart: props.onEditStart ?? (() => {}) }
   const [stage,setStage]=useState(0)
   const low=props.quality==='low'
   return <Canvas frameloop="demand" shadows dpr={props.quality==='high'?[1,1.75]:low?[.8,1]:[1,1.25]} camera={{position:homeView(window.innerWidth/window.innerHeight,1).eye.toArray(),fov:config.fov,near:.6,far:3600}} gl={{antialias:true,powerPreference:'high-performance'}}>
-    <DayNightController low={low} night={props.dusk} high={props.quality==='high'}>
-    <Atmosphere/>
-    {stage>=5&&!low&&!props.editMode&&<SeasonDrift dusk={props.dusk}/>}
+    <DayNightController low={low} weather={props.weather} period={props.period} high={props.quality==='high'}>
+    <Atmosphere weather={props.weather}/>
+    {(props.weather==='rain'||props.weather==='snow')&&<Precipitation key={props.weather} snow={props.weather==='snow'} low={low}/>}
+    {stage>=5&&props.weather==='season'&&!low&&!props.editMode&&<SeasonDrift dusk={props.dusk}/>}
     <BuildQueue stage={stage} advance={setStage}/>
     <StaticShadows live={stage<5||editor.editMode} layout={editor.layout} scale={props.modelScale} quality={props.quality}/>
     <group scale={props.modelScale ?? 1}>
@@ -704,13 +729,13 @@ export default function CampusScene(props: SceneProps & {walk:WalkSession|null})
     {stage>=2&&<Trees low={low} editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>}
     {stage>=5&&<StreetFurniture dusk={false} {...editor}/>}
     {stage>=2&&props.photos&&props.onAlbum&&<PhotoLayer layout={editor.layout} scale={props.modelScale} open={props.onAlbum}/>}
-    {stage>=2 && props.labels && <PlaceLabels modelScale={props.modelScale} selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
+    {stage>=2 && props.labels && <PlaceLabels filterIds={props.filterIds} modelScale={props.modelScale} selected={props.selected} region={props.region} onSelect={props.onSelect} layout={editor.layout} editMode={editor.editMode} editSelectionId={props.editSelectionId}/>}
     <AddableModels editMode={editor.editMode} layout={editor.layout} onChange={editor.onChange} onPick={editor.onPick} onDragStart={editor.onDragStart}/>
     {props.editMode && props.addModelKind && <mesh position={[0,0,0]} rotation={[-Math.PI/2,0,0]} onPointerDown={event=>{event.stopPropagation(); if(event.button!==0)return; const scale=props.modelScale??1; props.onAddModel?.(event.point.x/scale,event.point.z/scale,props.addModelKind!)}}> <planeGeometry args={[1000,1000]}/><meshBasicMaterial transparent opacity={0} depthWrite={false} side={DoubleSide}/></mesh>}
     </group>
-    <CaptureView photoRef={props.photoRef} walk={props.walk}/>
-    {props.walk?<WalkScene session={props.walk} ground={terrainHeight}/>:
-      <CameraRig layout={editor.layout} overhead={props.overhead} modelScale={props.modelScale} selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={props.editMode}/>}
+    <CaptureView photoRef={props.photoRef}/>
+    {trail && <TrailLine trail={trail}/>}
+    <CameraRig aerial={props.aerial} route={props.route} trail={trail} layout={editor.layout} overhead={props.overhead} modelScale={props.modelScale} selected={props.selected} region={props.region} reset={props.reset} zoom={props.zoom} onReady={props.onReady} editMode={props.editMode}/>
     </DayNightController>
   </Canvas>
 }

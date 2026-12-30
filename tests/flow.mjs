@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 Object.assign(process.env, {
   CV_TEST: '1',
+  CAMPUS_AI_ENDPOINT: '',
   CV_TEST_DIR: mkdtempSync(join(tmpdir(), 'cv-test-')),
   PORT: '0',
   NODE_ENV: 'test',
@@ -83,6 +84,9 @@ try {
   await a('review/auth', info('alice'), 403)
   await b('review/desk', null, 403)
   assert.equal((await c('me')).role, undefined)
+  assert.equal((await a('me')).assistant,false)
+  await visitor('assistant',{question:'查课'},401)
+  await a('assistant',{question:'查课'},503)
   const { id: photo } = await a('upload', await image('blue'))
   await a('upload', await image('blue'), 409)
   assert.equal((await a('photos?mode=mine')).total, 1)

@@ -123,7 +123,7 @@ export const housingBlocks:HousingBlock[]=Object.entries(compounds).flatMap(([id
 export function insidePolygon(x:number,z:number,polygon:Point[]){
   let inside=false
   for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
-    const [xi,zi]=polygon[i], [xj,zj]=polygon[j]
+    const xi=polygon[i][0], zi=polygon[i][1], xj=polygon[j][0], zj=polygon[j][1]
     if((zi>z)!==(zj>z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) inside=!inside
   }
   return inside

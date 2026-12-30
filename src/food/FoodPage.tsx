@@ -1,10 +1,15 @@
+import {useProfile} from '../guide/useProfile'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Check, Copy, CupSoda, Dice5, Heart, MapPin, Navigation, Sandwich, Search, Soup, Store, Users, Utensils, X } from 'lucide-react'
 import { places, regions } from '../scene/campus'
 import { readLayout } from '../scene/mapSettings'
 import { categories, drawFood, filterFood, foodChoices, foodSources, matchedDish, nearbyFood, pointOf, type Category, type FoodPick, type Recommendation } from './food'
 import './food.css'
+import { useLocalList } from '../guide/useLocalList'
+import { todayNumber } from '../guide/directory'
+import { MealPlan } from './MealPlan'
+import { filterDishes } from './menu'
 
 const favoritesKey = 'campusverse-food-favorites-v1'
 function readFavorites(): string[] {
@@ -84,20 +89,34 @@ function FoodCard({spot, match, saved, onSave}: {spot: Recommendation; match?: s
 
 export default function FoodPage() {
   const [params, setParams] = useSearchParams()
-  const origin = places.find(p => p.id === params.get('place')) ?? places.find(p => p.id === 'lake')!
+  const {profile}=useProfile()
+  const origin = places.find(p => p.id === (params.get('place')||profile.origin)) ?? places.find(p => p.id === 'lake')!
   const [layout] = useState(readLayout)
   const [category, setCategory] = useState<Category>('全部')
-  const [query, setQuery] = useState('')
+  const navigate=useNavigate()
+  const query=params.get('q') ?? ''
+  const setQuery=(q:string)=>setParams(q?{place:origin.id,q}:{place:origin.id},{replace:true})
+  const [tag,setTag]=useState(()=>!query&&!params.has('place')?profile.dish:'不限')
   const [favorites, setFavorites] = useState(readFavorites)
   const [onlySaved, setOnlySaved] = useState(false)
   const [temporary, setTemporary] = useState(false)
   const [history, setHistory] = useState<FoodPick[]>([])
-  const results = filterFood(nearbyFood(pointOf(origin,layout),layout), category, query, onlySaved ? favorites : undefined)
+  const spots=nearbyFood(pointOf(origin,layout),layout)
+  const results = filterFood(filterDishes(spots,tag), category, query, onlySaved ? favorites : undefined)
   const choices = foodChoices(results, query)
+  const daily=useLocalList('cv-daily-dishes-v1')
+  const day=todayNumber()+'|'
+  const drawn=daily.items.filter(item=>item.startsWith(day))
+  const fresh=choices.filter(c=>!drawn.includes(day+c.dish))
+  function draw() {
+    const next=drawFood(fresh.length?fresh:choices,history)
+    setHistory(next)
+    if(next.length && fresh.length) daily.save([...drawn,day+next[0].dish])
+  }
   const pick = history[0]
   const chosen = results.find(spot => spot.id === pick?.id)
   useEffect(() => { window.scrollTo(0,0) }, [])
-  useEffect(() => { setHistory([]) }, [origin,category,query,onlySaved])
+  useEffect(() => { setHistory([]) }, [origin,category,query,onlySaved,tag])
 
   function toggle(id: string) {
     const next = favorites.includes(id) ? favorites.filter(f=>f!==id) : [...favorites,id]
@@ -112,13 +131,13 @@ export default function FoodPage() {
       <h1>今天吃什么？</h1>
       <div className="food-location">
         <label><MapPin size={18}/>从
-          <select aria-label="选择出发地标" value={origin.id} onChange={e=>setParams({place:e.target.value},{replace:true})}>
+          <select aria-label="选择出发地标" value={origin.id} onChange={e=>setParams({...Object.fromEntries(params),place:e.target.value},{replace:true})}>
             {regions.filter(r=>r.id!=='all').map(r=><optgroup key={r.id} label={r.name}>
               {places.filter(p=>p.region===r.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
             </optgroup>)}
           </select>
         </label>
-        <button onClick={()=>setHistory(drawFood(choices,history))} disabled={!choices.length || (!!chosen && choices.length === 1)}>
+        <button onClick={draw} disabled={!choices.length || (!!chosen && choices.length === 1)}>
           <Dice5 size={18}/>{chosen && choices.length > 1 ? '换一道' : '帮我选'}
         </button>
       </div>
@@ -130,11 +149,14 @@ export default function FoodPage() {
       </div>
       <label><Search size={17}/><input type="search" placeholder="搜店名、菜名或地点" aria-label="搜索美食" value={query} onChange={e=>setQuery(e.target.value)}/></label>
     </div>
+    <MealPlan origin={origin.id} choices={choices} spots={spots} tag={tag} change={setTag}/>
+    {!!drawn.length && !!choices.length && <p className="draw-count">{fresh.length?`优先抽取今天未选过的菜品 · 当前还剩 ${new Set(fresh.map(p=>p.dish)).size} 道`:'今天已抽完当前候选，再抽会重复。'}{daily.temporary?'（仅本页有效）':''}</p>}
     {chosen && <div role="status" className="food-choice">
       <span>去 <strong>{chosen.name}</strong> 试试 <strong>{pick.dish}</strong>
         <small>{[chosen.location, chosen.notes?.[pick.dish], chosen.brandMenu && '品牌点单参考'].filter(Boolean).join(' · ')}</small>
       </span>
       <Link to={`/map?place=${chosen.anchor}`}>看{chosen.approximate?'集合点':'地图'}<ArrowUpRight size={16}/></Link>
+      {origin.id!==chosen.anchor && <button onClick={()=>navigate(`/route?from=${origin.id}&to=${chosen.anchor}${profile.bike?'&mode=bike':''}`)}>规划路线</button>}
       <button aria-label="关闭推荐" onClick={()=>setHistory([])}><X size={16}/></button>
     </div>}
     <div className="food-summary">
@@ -145,12 +167,12 @@ export default function FoodPage() {
     <section className="food-grid" aria-label="附近推荐">
       {results.map(spot=>{
         const match = spot === chosen ? pick.dish : matchedDish(spot,query)
-        return <FoodCard key={`${spot.id}-${match ?? ''}`} spot={spot} match={match} saved={favorites.includes(spot.id)} onSave={()=>toggle(spot.id)}/>
+        return <FoodCard key={`${spot.id}-${tag}-${match ?? ''}`} spot={spot} match={match} saved={favorites.includes(spot.id)} onSave={()=>toggle(spot.id)}/>
       })}
     </section>
     {!results.length && <div className="food-empty" role="status">
       {onlySaved && !favorites.length ? '还没有收藏，点美食卡片上的爱心就能保存在本机。' : '没有符合条件的美食，换个关键词试试。'}
-      <button onClick={()=>{setOnlySaved(false);setCategory('全部');setQuery('')}}>查看全部</button>
+      <button onClick={()=>{setOnlySaved(false);setCategory('全部');setTag('不限');setQuery('')}}>查看全部</button>
     </div>}
     <div className="food-source">
       <p>店名和菜品来自往期公开资料。美团搜索词供自行查询，菜单和营业情况以现场为准。</p>

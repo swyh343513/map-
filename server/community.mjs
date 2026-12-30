@@ -1,3 +1,4 @@
+import { aiEnabled, understand } from './assistant.mjs'
 import express from 'express'
 import multer from 'multer'
 import sharp from 'sharp'
@@ -20,6 +21,7 @@ app.disable('x-powered-by')
 if (env.GALLERY_PROXY === 'loopback') app.set('trust proxy', 'loopback')
 app.use('/api', api)
 const limits = {
+  assistant: 6,
   minute: 10,
   hour: 30,
   day: 100,
@@ -84,6 +86,16 @@ api.use(express.json({ limit: '20kb' }), async (q, r, next) => {
     await tx((d) => rate(d, q.uid + q.path, limits[q.path.slice(1)] || 60))
   }
   next()
+})
+api.post('/assistant', async (q, r) => {
+  check(aiEnabled(env), '未配置在线助手', 503)
+  const question = field(q.body?.question, 80, 1)
+  await tx(d => rate(d, 'assistant-day:' + q.uid, 60, 86400))
+  try {
+    r.json({ query: await understand(question, env) })
+  } catch {
+    r.status(503).json({ error: '在线助手暂不可用' })
+  }
 })
 api.post(['/auth', '/review/auth'], async (q, r) => {
   const b = q.body
@@ -212,6 +224,7 @@ get('/me', async (d, q, b, id) => {
   const { nickname: name, avatar, bio, created_at } = q.member
   return {
     isolated,
+    assistant: aiEnabled(env),
     name,
     id,
     avatar,

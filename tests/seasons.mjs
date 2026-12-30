@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { campusSeason, scenery, validMode } from '../src/seasons.ts'
 import { places } from '../src/scene/campus.ts'
-import { stamps } from '../src/scene/walk.ts'
+import { stamps } from '../src/guide/stamps.ts'
 
 const expected = [
   'winter',

@@ -3,7 +3,6 @@ import { createReadStream, readdirSync, statSync } from 'node:fs'
 import { extname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { networkInterfaces } from 'node:os'
-import { attachLive } from './live.mjs'
 
 const base=fileURLToPath(new URL('../dist/',import.meta.url))
 const files=new Map()
@@ -23,13 +22,11 @@ const server=createServer((req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
   createReadStream(file).on('error',()=>res.destroy()).pipe(res)
 })
-attachLive(server)
-server.on('upgrade',(req,socket)=>{if(req.url!=='/campus-live')socket.destroy()})
 const lan=process.argv.includes('--lan')
 const port=Number(process.env.PORT??4173)
 server.listen(port,lan?'0.0.0.0':'127.0.0.1',()=>{
-  console.log(`CampusVerse  http://127.0.0.1:${port}/#/map`)
+  console.log(`CampusVerse  http://127.0.0.1:${port}/#/`)
   if(lan)for(const nic of Object.values(networkInterfaces()).flat()){
-    if(nic?.family==='IPv4'&&!nic.internal)console.log(`LAN  http://${nic.address}:${port}/#/map`)
+    if(nic?.family==='IPv4'&&!nic.internal)console.log(`LAN  http://${nic.address}:${port}/#/`)
   }
 })

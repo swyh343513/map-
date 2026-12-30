@@ -9,16 +9,21 @@
     "test:flow": "node tests/flow.mjs",
     "test:browser": "node tests/community-browser.mjs",
     "test:seasons": "node tests/seasons-browser.mjs",
+    "test:journey": "node tests/journey-browser.mjs",
+    "test:companion": "node tests/companion-browser.mjs",
+    "test:study": "node tests/study-browser.mjs",
+    "test:navigation": "node tests/navigation-browser.mjs",
+    "test:guide": "node tests/guide-browser.mjs",
     "test:food": "node tests/food-browser.mjs",
     "test:cats": "node tests/cats-browser.mjs",
     "test:community": "node tests/community.mjs",
     "models": "node scripts/landmarks.mjs",
-    "test": "node tests/layout.mjs && node tests/seasons.mjs && node tests/food.mjs && node tests/landmarks.mjs && node tests/lighting.mjs && node tests/mapCamera.mjs && node tests/live.mjs",
+    "test": "node tests/layout.mjs && node tests/campus-services.mjs && node tests/study.mjs && node tests/companion.mjs && node tests/seasons.mjs && node tests/food.mjs && node tests/landmarks.mjs && node tests/lighting.mjs && node tests/mapCamera.mjs && node tests/guide.mjs",
     "standalone": "node scripts/standalone.mjs",
     "dev": "vite --configLoader native",
     "build": "tsc -b && vite build --configLoader native",
     "preview": "vite preview --configLoader native",
-    "walk": "node server/start.mjs",
+    "serve": "node server/start.mjs",
     "lan": "node server/start.mjs --lan"
   },
   "dependencies": {
@@ -35,9 +40,7 @@
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.10.1",
     "sharp": "^0.34.5",
-    "three": "^0.182.0",
-    "@vladmandic/face-api": "^1.7.15",
-    "ws": "^8.23.4"
+    "three": "^0.182.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.7",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import layout from '../public/campus-layout.json' with { type: 'json' }
 import { places } from '../src/scene/campus.ts'
-import { buildWorld } from '../src/scene/walk.ts'
+import { buildWorld } from '../src/scene/geometry.ts'
 import { drawFood, filterFood, foodChoices, matchedDish, nearbyFood, nearestAreas, pointOf } from '../src/food/food.ts'
 
 const at = (id, map = layout) => nearbyFood(pointOf(places.find(p => p.id === id), map), map)
@@ -48,7 +48,7 @@ assert.notEqual(drawFood(canteen, history)[0].dish, history[0].dish)
 const twoShops = options('小炒黄牛肉拌饭')
 assert.equal(twoShops.length, 2)
 assert.equal(drawFood(twoShops, twoShops)[0].id, twoShops[1].id)
-const world = buildWorld(layout, [])
+const world = buildWorld(layout)
 for (const spot of list) {
   assert.equal(new Set(spot.dishes).size, spot.dishes.length)
   for (const dish of Object.keys(spot.notes ?? {})) assert.ok(spot.dishes.includes(dish))

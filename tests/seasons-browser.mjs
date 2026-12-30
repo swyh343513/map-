@@ -30,7 +30,7 @@ try {
   assert.equal(await film.locator('img').count(), 6)
   await film.locator('img').evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
   await film.locator('a[href*="place=library"]').click()
-  await page.locator('.walk-entry:enabled').waitFor()
+  await page.locator('.scenic-open:enabled').waitFor()
   assert.equal(await map.getAttribute('data-season'), 'summer')
   assert.equal(await map.getAttribute('data-night'), 'true')
   assert.equal(await storage('campus-season-v1'), 'spring')
@@ -41,11 +41,14 @@ try {
   await page.locator('.scenic-open').click()
   for (const season of ['autumn', 'spring', 'summer', 'winter']) {
     await picker.selectOption(season)
+    // Clearing a film preview updates the URL in a React Router transition.
+    await page.locator(`.campus-map[data-season="${season}"]`).waitFor({timeout:5000})
     assert.equal(await map.getAttribute('data-season'), season)
     assert.equal(await map.getAttribute('data-night'), 'true')
   }
   await page.keyboard.press('Escape')
   await page.locator('.map-environment .time-toggle').click()
+  await page.locator('.campus-map[data-night="false"]').waitFor({timeout:5000})
   assert.equal(await page.locator('.map-detail').count(), 0)
   await page.reload()
   assert.equal(await map.getAttribute('data-season'), 'winter')
@@ -58,7 +61,7 @@ try {
     await page.setViewportSize({ width, height: 820 })
     const overlap = await page.evaluate(() => {
       const controls = document.querySelectorAll(
-        '.map-heading,.map-regions,.map-search,.map-environment,.season-picker,.walk-entry,.map-tour-button,.map-editor-toggle',
+        '.map-heading,.map-regions,.map-search,.map-environment,.season-picker,.passport-link,.map-tour-button,.map-editor-toggle',
       )
       const boxes = [...controls].map((el) => el.getBoundingClientRect())
       for (const [i, a] of boxes.entries()) {

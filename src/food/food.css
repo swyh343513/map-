@@ -1,6 +1,5 @@
 .food-page{width:min(1100px,90%);margin:30px auto 0;padding-bottom:105px;min-height:70vh;--green:#23674e;--line:#dee8df}
 #root:has(.food-page){position:relative}
-#root:has(.food-page) .global-music-player:not([style]){position:absolute}
 .food-page button,.food-page select,.food-page input{border:0;color:inherit;background:none;font:inherit}
 .food-page button,.food-page label,.food-page a,.food-page h2{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .food-page button{padding:0;border-radius:12px;transition:background .2s}
@@ -80,3 +79,14 @@
 .food-page .food-symbol svg{width:18px;height:18px}
 .food-page .food-symbol::after{content:counter(menu,decimal-leading-zero);font:11px/1 monospace;letter-spacing:.1em}
 @media(max-width:680px){.food-page .food-hero h1{font-size:clamp(25px,7.7vw,38px);letter-spacing:0}.food-page .food-card h3{font-size:21px}}
+.meal-plan{margin:-4px 0 18px;font-size:14px}
+.dish-tags,.menu-paper>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dish-tags button{padding:8px 12px;background:#efece2;color:#70492a}
+.dish-tags button[aria-pressed=true]{background:#854426;color:white}
+.dish-tags button:last-child{margin-left:auto;background:#ffe2ad;font-weight:600}
+.menu-paper{background:#fff6df;border-left:4px solid #cf844a;padding:15px 4%;margin-top:12px;color:#674026}
+.menu-paper>div{padding:10px 0;border-bottom:1px dashed #e7c99e}
+.menu-paper :is(a,button){color:#23674e;margin-left:auto;padding:5px;font-weight:600}
+.menu-paper small{display:block;margin-top:10px;line-height:1.7}
+@media(max-width:520px){.dish-tags{gap:5px}.dish-tags button{font-size:13px;padding:9px}.menu-paper span{max-width:55%}}
+.draw-count{color:#52695c;font-size:13px;margin:0 0 12px}
