@@ -1,9 +1,11 @@
 import { aiEnabled, understand } from './assistant.mjs'
+import { decodeSnapshot } from '../src/guide/personal.ts'
 import express from 'express'
 import multer from 'multer'
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import { petNameOf, pets, nameHint } from '../src/cats/names.ts'
+import { petNames, petUpdates } from './pet-updates.mjs'
 import {
   tx,
   digest,
@@ -21,6 +23,7 @@ app.disable('x-powered-by')
 if (env.GALLERY_PROXY === 'loopback') app.set('trust proxy', 'loopback')
 app.use('/api', api)
 const limits = {
+  personal: 30,
   assistant: 6,
   minute: 10,
   hour: 30,
@@ -55,7 +58,8 @@ const tell = (d, uid, body, photo = null) =>
     photo,
   )
 const staffRole = (m) => m && ['reviewer', 'admin'].includes(m.role)
-api.use(express.json({ limit: '20kb' }), async (q, r, next) => {
+const smallBody = express.json({ limit: '20kb' })
+api.use((q, r, next) => q.path === '/personal' ? next() : smallBody(q, r, next), async (q, r, next) => {
   r.set('Cache-Control', 'private,no-store')
   q.staff = q.path.startsWith('/review/')
   q.key = q.staff ? 'cv_staff' : 'cv_student'
@@ -86,6 +90,34 @@ api.use(express.json({ limit: '20kb' }), async (q, r, next) => {
     await tx((d) => rate(d, q.uid + q.path, limits[q.path.slice(1)] || 60))
   }
   next()
+})
+// Require a student session even for reads. Never use the submitted owner to
+// select a row; it only guards against switching accounts in another tab.
+api.get('/personal', async (q, r) => {
+  check(q.uid, '请先登录', 401)
+  const known = q.query.owner === q.uid ? String(q.query.version || '') : ''
+  const row = await tx(d => d.one(
+    `select version, updated, case when version::text <> $2 then snapshot end as snapshot
+       from personal_records where uid=$1`, q.uid, known,
+  ))
+  r.json({owner:q.uid, name:q.member.nickname, isolated, version:0, updated:null, snapshot:null, ...row})
+})
+api.post('/personal', express.json({limit: '2100kb'}), async (q, r) => {
+  const {owner, version, snapshot} = q.body ?? {}
+  check(owner === q.uid, '登录账号已变更，请刷新页面', 403)
+  check(Number.isSafeInteger(version) && version >= 0 && version < 2147483647, '版本无效', 400)
+  const clean = decodeSnapshot(snapshot)
+  check(clean, '个人记录格式不正确或课程时间冲突', 400)
+  const json = JSON.stringify(clean)
+  check(Buffer.byteLength(json) <= 2 * 1024 * 1024, '个人记录超过 2 MB', 413)
+  // Compare and write in one statement, including simultaneous first uploads.
+  const row = await tx(d => version === 0
+    ? d.one(`insert into personal_records(uid,version,snapshot) values($1,1,$2::jsonb)
+             on conflict (uid) do nothing returning version,updated`, q.uid, json)
+    : d.one(`update personal_records set snapshot=$2::jsonb,version=version+1,updated=now()
+             where uid=$1 and version=$3 returning version,updated`, q.uid, json, version))
+  check(row, '其他设备已更新，请先核对两个版本', 409)
+  r.json({owner:q.uid,...row})
 })
 api.post('/assistant', async (q, r) => {
   check(aiEnabled(env), '未配置在线助手', 503)
@@ -309,7 +341,8 @@ api.post(
     check(
       !taken ||
         (/^\d{4}-\d\d-\d\d$/.test(taken) &&
-          Date.parse(taken) <= Date.now() + 28800000),
+          Date.parse(taken) <= Date.now() + 28800000 &&
+          new Date(taken).toISOString().slice(0, 10) === taken),
       '拍摄日期不正确',
       400,
     )
@@ -409,6 +442,7 @@ get('/stats', (d) =>
     "select place,count(*)::int total,(array_agg(id order by likes desc,id))[1] cover from cards where status='approved' group by place",
   ),
 )
+get('/pet-updates', d => d.all(petUpdates(i => '$' + i), ...petNames))
 get('/photos', async (d, q, b, id) => {
   const args = [id],
     where = []
@@ -453,11 +487,12 @@ get('/photos', async (d, q, b, id) => {
     if (b[field]) add(`"${field}"=`, petNameOf(b[field]))
   }
   const sql = from + where.join(' and ')
+  const journal = groups && b.sort === '偶遇' && !b.mode
   const items = await d.all(
     'select *' +
       sql +
       ' order by ' +
-      order +
+      (journal ? 'taken desc,' : order) +
       ' time desc,id limit 16 offset ' +
       offset(b.offset),
     ...args,
@@ -473,6 +508,7 @@ get('/photos', async (d, q, b, id) => {
       : null,
     ...(await d.one(
       'select count(*)::int total,coalesce(sum(likes),0)::int "totalLikes"' +
+        (journal ? ',count(distinct uid)::int contributors,max(taken) latest' : '') +
         sql,
       ...args,
     )),

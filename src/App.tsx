@@ -1,9 +1,10 @@
 import {useGuest,useGuestMode} from './gallery/guest'
 import {Entry} from './gallery/Access'
 import {managed} from './gallery/mode'
+import { startPersonalSync, useRecordOwner } from './guide/personalSync'
 import Gallery from './gallery/Album'
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Sparkles, Map, Mountain, UserRound, SkipBack, SkipForward, Play, Pause, Music2, Utensils, House, Signpost, CalendarDays } from 'lucide-react'
 import { Preferences } from './guide/Preferences'
 import {db} from './db'
@@ -15,6 +16,7 @@ const MapPage=lazy(()=>import('./scene/MapPage'))
 const Chat=lazy(()=>import('./guide/ChatPage'))
 const Schedule=lazy(()=>import('./guide/Schedule'))
 const RoutePage=lazy(()=>import('./guide/RoutePage'))
+const PersonalBook=lazy(()=>import('./guide/PersonalBook'))
 
 const FoodPage=lazy(()=>import('./food/FoodPage'))
 const PetPage=lazy(()=>import('./cats/PetPage'))
@@ -55,6 +57,19 @@ function Header() {
 
 function Photos(){return <Suspense><Gallery/></Suspense>}
 function Account() {
+  const [params] = useSearchParams()
+  const guest = useGuestMode()
+  const tab = params.get('view')
+  const album = tab === 'album' || (!tab && (guest || managed || !!db))
+  return <>
+    <nav className="account-tabs" aria-label="个人中心栏目">
+      <Link aria-current={!album ? 'page' : undefined} to="/account?view=local">{managed && !guest ? '记录与同步' : '本机记录'}</Link>
+      <Link aria-current={album ? 'page' : undefined} to="/account?view=album">{guest ? '游客资料与作品' : '相册与账号'}</Link>
+    </nav>
+    {album ? <AlbumAccount/> : <PersonalBook/>}
+  </>
+}
+function AlbumAccount() {
   const guest=useGuestMode()
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
@@ -163,11 +178,14 @@ function GlobalMusicPlayer(){
 }
 function Site() {
   const {pathname}=useLocation()
+  const guest=useGuestMode()
+  const owner=useRecordOwner()
+  useEffect(()=>{if(!guest) return startPersonalSync()},[guest])
   useEffect(()=>{window.scrollTo(0,0)},[pathname])
   return <SeasonProvider>
-    <Header/>
+    <Header key={owner}/>
     <Suspense fallback={<main className="inner" role="status">正在打开校园…</main>}>
-      <Routes>
+      <Routes key={owner}>
         <Route path="/" element={<Home/>}/>
         <Route path="/map" element={<MapPage/>}/>
         <Route path="/assistant" element={<Chat/>}/>

@@ -173,7 +173,7 @@ export function Explore() {
         </Link>
         <div className="stamp-count">
           <strong>{collected.size}</strong> / {stamps.length}
-          <small>{temporary ? '本次已收集' : '本机已收集'}</small>
+          <small>{temporary ? '本次已收集' : '已收集'}</small>
         </div>
       </section>
       <TripBook />

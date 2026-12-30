@@ -2,7 +2,9 @@ import { useStudio, periods, weatherTypes } from './Studio'
 import { useMemo } from 'react'
 import { itinerary } from '../guide/itinerary'
 import { readRoute } from '../guide/journey'
-import { mapLayers } from '../guide/directory'
+import { findPlaces, mapLayers, normalizeBuildings } from '../guide/directory'
+import { signs } from './wayfinding'
+import { useRecord } from '../guide/useJournal'
 import { TrailPanel, useFlight } from './TrailPanel'
 import { makePostcard } from './postcard'
 import { PlaceActions } from '../guide/TripBook'
@@ -102,11 +104,14 @@ export default function MapPage() {
     }catch{setPhotoError(true)}finally{setSaving(false)}
   }
   const [labels, setLabels] = useState(true)
-  const [quality, setQuality] = useState<'low'|'standard'|'high'>(()=>{
+  const setting = useRecord('cv-map-quality-v1')
+  const preference = setting.value === 'low' || setting.value === 'standard' || setting.value === 'high' ? setting.value : 'auto'
+  const [automatic] = useState<'low'|'standard'>(()=>{
     const cores=navigator.hardwareConcurrency||4
     const memory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory??8
     return cores<=4||memory<=4||matchMedia('(max-width: 600px)').matches?'low':'standard'
   })
+  const quality = preference === 'auto' ? automatic : preference
   const [ready, setReady] = useState(false)
   const [fullscreenError, setFullscreenError] = useState('')
   const [tourOpen, setTourOpen] = useState(false)
@@ -139,8 +144,29 @@ export default function MapPage() {
   const tourScenes = officialScenes.filter(scene => (!tourCategory || scene.category === tourCategory) && scene.name.includes(tourSearch.trim()))
   const [themeLayer,setThemeLayer]=useState('')
   const group = mapLayers.find(g=>g.name===themeLayer)
-  const visiblePlaces = places.filter(item => (!group || group.ids.includes(item.id)) &&
-    (region === 'all' || item.region === region) && [item.name,item.category,...(item.aliases??[])].join(" ").includes(search.trim()))
+  const visiblePlaces = useMemo(()=>findPlaces(search, places.filter(item =>
+    (!group || group.ids.includes(item.id)) && (region === 'all' || item.region === region)
+  )),[search,group,region])
+  const filterIds = useMemo(()=>group || search.trim() ? visiblePlaces.map(p=>p.id) : undefined,[group,search,visiblePlaces])
+  const list = useRef<HTMLElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const searching = !!search.trim() && !place && !tourOpen && !editMode && !scenic
+  const canExpand = searching && !visiblePlaces.length && (group || region !== 'all') && findPlaces(search).length > 0
+  useEffect(()=>{list.current?.scrollTo(0,0)},[visiblePlaces,searching])
+  function updateSearch(value:string) {
+    setSearch(value)
+    setSelected(null)
+    setTourOpen(false)
+  }
+  function submitSearch() {
+    const term = normalizeBuildings(search.trim())
+    if (!term) return
+    const exact = visiblePlaces.filter(p => [p.name, ...p.name.split(' · ')]
+      .some(name => normalizeBuildings(name) === term))
+    if (exact.length === 1) selectPlace(exact[0].id)
+    else if (visiblePlaces.length === 1) selectPlace(visiblePlaces[0].id)
+    else input.current?.blur()
+  }
 
   const plan=useMemo(()=>params.has('from') && params.has('to')? itinerary(readRoute(params),params.get('mode')==='bike'):null,[params])
   const {flight,play,setStop}=useFlight(plan)
@@ -158,6 +184,7 @@ export default function MapPage() {
     }
   },[requestedPlace])
   function selectPlace(id: string) {
+    input.current?.blur()
     setAlbum('');setPreview('')
     setTourOpen(false)
     if(editMode)setEditMode(false)
@@ -190,12 +217,23 @@ export default function MapPage() {
   }
 
   return <main data-weather={studio.weather} data-period={period} data-night={dusk} data-season={season} className={flight?'campus-map on-trail':scenic?'campus-map scenic':'campus-map'}>
-    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载地图引擎…</div>}><CampusScene period={period} weather={studio.weather} aerial={studio.aerial} filterIds={group||search.trim()?visiblePlaces.map(p=>p.id):undefined} route={flight} photos={!flight&&!guest&&layer&&!editMode&&!scenic} onAlbum={(id,cover)=>{selectPlace(id);setAlbum(id);setPreview(cover||'')}} photoRef={capture} overhead={overhead} selected={editMode?null:selected} region={region} onSelect={flight||editMode||scenic ? ()=>{} : selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={!flight && labels && !editMode && !scenic} quality={quality} onReady={onReady} editMode={!flight && editMode} layout={flight?defaults:layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id} addModelKind={addModelKind} modelScale={modelScale} onAddModel={(x,z,kind)=>{beginEdit();const id='added-'+Date.now()+'-'+addedCount;setAddedCount(n=>n+1);setLayout(current=>({...current,[id]:{x,z,scaleX:1,scaleZ:1,rotation:0,kind}}));setEditTarget({id,title:'新建模型'});setAddModelKind(null)}}/></Suspense></SceneBoundary></div>
+    <div className="scene-canvas"><SceneBoundary><Suspense fallback={<div className="scene-message">正在加载地图引擎…</div>}><CampusScene period={period} weather={studio.weather} aerial={studio.aerial} filterIds={filterIds} route={flight} photos={!flight&&!guest&&layer&&!editMode&&!scenic} onAlbum={(id,cover)=>{selectPlace(id);setAlbum(id);setPreview(cover||'')}} photoRef={capture} overhead={overhead} selected={editMode?null:selected} region={region} onSelect={flight||editMode||scenic ? ()=>{} : selectPlace} reset={reset} zoom={zoom} dusk={dusk} labels={!flight && labels && !editMode && !scenic} quality={quality} onReady={onReady} editMode={!flight && editMode} layout={flight?defaults:layout} onLayoutChange={changeLayout} onEditPick={(id,title)=>setEditTarget({id,title})} onEditStart={beginEdit} editSelectionId={editTarget?.id} addModelKind={addModelKind} modelScale={modelScale} onAddModel={(x,z,kind)=>{beginEdit();const id='added-'+Date.now()+'-'+addedCount;setAddedCount(n=>n+1);setLayout(current=>({...current,[id]:{x,z,scaleX:1,scaleZ:1,rotation:0,kind}}));setEditTarget({id,title:'新建模型'});setAddModelKind(null)}}/></Suspense></SceneBoundary></div>
     {flight?<TrailPanel flight={flight} play={play} setStop={setStop} ready={ready} refit={()=>setReset(n=>n+1)}/>:<>
     {!scenic&&!editMode&&!place&&<Link className="passport-link" to="/explore">集章册</Link>}
     <div className="map-heading"><Link to="/" className="map-back" aria-label="返回首页"><ArrowLeft size={18}/></Link><div><span>HUNAN UNIVERSITY OF SCIENCE AND TECHNOLOGY</span><h1>湖南科技大学</h1><p>湘潭 · 主校区全景</p>{!editMode&&<p className="touch-hint">单指平移 · 双指缩放、旋转和调俯仰</p>}</div></div>
     <nav className="map-regions" aria-label="校园分区">{regions.map(item => <button key={item.id} aria-pressed={region===item.id} onClick={() => changeRegion(item.id)}>{item.name}</button>)}</nav>
-    <label className="map-search"><span className="sr-only">搜索校园地点</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索教学楼、生活区…" aria-label="搜索校园地点"/></label>
+    <div className="map-search">
+      <input ref={input} type="search" value={search} enterKeyHint="search" autoComplete="off"
+        onFocus={e=>{if(search && !editMode){e.target.select();updateSearch(search)}}}
+        onChange={event => updateSearch(event.target.value)}
+        onKeyDown={e=>{
+          if(e.nativeEvent.isComposing || e.keyCode===229)return
+          if(e.key==='Enter'){e.preventDefault();submitSearch()}
+          if(e.key==='Escape'){e.preventDefault();updateSearch('');e.currentTarget.blur()}
+        }}
+        placeholder="搜八教、南图、食堂…" aria-label="搜索校园地点"/>
+      {search && <button aria-label="清空地点搜索" onClick={()=>updateSearch('')}><X size={16}/></button>}
+    </div>
     {!editMode&&!scenic&&<button className="map-tour-button scenic-open" disabled={!ready} onClick={()=>{setTourOpen(false);setScenic(true);setPhotoError(false)}}><Camera size={15}/>观景</button>}
     <SeasonPicker/>
     {scenic&&studio.panel(period)}
@@ -206,12 +244,26 @@ export default function MapPage() {
       {photoError&&<span role="alert">无法保存，请重试或使用系统截图。</span>}
     </div>}
     <button className="map-tour-button" aria-expanded={tourOpen} aria-controls="official-tour-panel" onClick={() => { setEditMode(false);setTourOpen(value => !value); setSelected(null) }}><Globe2 size={15}/>官网全景</button>
-    <aside className="map-places" aria-label="校园地点"><select className="theme-layer" aria-label="校园主题图层" value={themeLayer} onChange={e=>{setThemeLayer(e.target.value);setSelected(null);setSearch('');e.currentTarget.parentElement?.scrollTo(0,0)}}>
+    <aside ref={list} className={searching?'map-places searching':'map-places'} aria-label="校园地点"><select className="theme-layer" aria-label="校园主题图层" value={themeLayer} onChange={e=>{setThemeLayer(e.target.value);updateSearch('')}}>
       <option value="">全部图层</option>{mapLayers.map(g=><option key={g.name}>{g.name}</option>)}
-    </select><div className="map-places-title"><MapPin size={16}/><h2>校园地点 · {visiblePlaces.length}</h2></div>{visiblePlaces.map(item => <button key={item.id} className={selected === item.id ? 'place-button active' : 'place-button'} onClick={() => selectPlace(item.id)}><span><strong>{item.name}</strong><small>{item.category}</small></span><ChevronRight size={15}/></button>)}{visiblePlaces.length===0 && <p className="map-no-results" role="status">没有找到这个地点，试试其他名称。</p>}</aside>
+    </select>
+      <div className="map-places-title"><MapPin size={16}/><h2 aria-live="polite">{searching?'搜索结果':'校园地点'} · {visiblePlaces.length}</h2></div>
+      {visiblePlaces.map(item => {
+        const sign = signs[item.id]
+        return <button key={item.id} data-kind={sign.kind} className={selected === item.id ? 'place-button active' : 'place-button'} onClick={() => selectPlace(item.id)}>
+          <sign.Icon size={16} aria-hidden/>
+          <span><strong>{item.name}</strong><small>{sign.subtitle}</small></span>
+          <ChevronRight size={15}/>
+        </button>
+      })}
+      {visiblePlaces.length===0 && <div className="map-no-results" role="status">
+        {canExpand ? <>当前范围内没有匹配地点。<button onClick={()=>{setThemeLayer('');setRegion('all');input.current?.blur()}}>搜全校</button></> :
+          search.trim() ? '未找到地点，试试楼名或简称。' : '本区暂无这类地点。'}
+      </div>}
+    </aside>
     {place && <aside key={place.id} className="map-detail" aria-live="polite">
       <button className="detail-close" aria-label="关闭地点详情" onClick={() => setSelected(null)}><X size={17}/></button>
-      <span className="detail-category">{place.category}</span><h2>{place.name}</h2>
+      <span className="detail-category">{signs[place.id].subtitle}</span><h2>{place.name}</h2>
       <PlaceActions id={place.id} select={selectPlace}/>
       <div className="route-links"><Link to={`/route?to=${place.id}`}>到这里 →</Link><Link to={`/route?from=${place.id}`}>从这里出发 ↗</Link></div>
       <NearbyFood place={place} layout={layout}/>
@@ -248,7 +300,7 @@ export default function MapPage() {
       <div className="detail-status">公开目录核对于2026年12月6日。全景在新标签页打开，标有定位按钮的条目可返回三维场景中的对应地点。</div>
     </aside>}
     <div className="map-tools">{!editMode&&<MapAccount/>}{!guest&&!previewOnly&&!editMode&&<button title="照片图层" aria-label="照片图层" aria-pressed={layer} onClick={()=>setLayer(!layer)}><Camera size={17}/></button>}<button aria-label={overhead?"恢复鸟瞰":"正上方俯视"} title={overhead?"恢复鸟瞰":"正上方俯视"} aria-pressed={overhead} onClick={()=>setOverhead(value=>!value)}><MapView size={18}/></button><button onClick={() => setZoom(value => value + 1)} aria-label="放大" title="放大"><Plus size={18}/></button><button onClick={() => setZoom(value => value - 1)} aria-label="缩小" title="缩小"><Minus size={18}/></button><span/><button onClick={resetView} aria-label="重置视角" title="重置视角"><RotateCcw size={17}/></button><button onClick={() => setLabels(value => !value)} aria-label={labels ? '隐藏地点标签' : '显示地点标签'} title="地点标签" aria-pressed={labels}>{labels ? <Eye size={17}/> : <EyeOff size={17}/>}</button><button onClick={toggleFullscreen} aria-label="切换全屏" title="全屏"><Maximize size={17}/></button></div>
-    <div className="map-environment"><button className="time-toggle" aria-keyshortcuts="N" title="切换昼夜 (N)" onClick={toggleTime} aria-pressed={dusk}>{dusk ? <Moon size={16}/> : <Sun size={16}/>} {dusk ? '夜晚' : '白天'}</button><select aria-label="画质" value={quality} onChange={event => setQuality(event.target.value as 'low'|'standard'|'high')}><option value="low">节能画质</option><option value="standard">均衡画质</option><option value="high">精细画质</option></select></div>
+    <div className="map-environment"><button className="time-toggle" aria-keyshortcuts="N" title="切换昼夜 (N)" onClick={toggleTime} aria-pressed={dusk}>{dusk ? <Moon size={16}/> : <Sun size={16}/>} {dusk ? '夜晚' : '白天'}</button><select aria-label="画质" value={preference} onChange={event => setting.save(event.target.value)}><option value="auto">自动画质</option><option value="low">节能画质</option><option value="standard">均衡画质</option><option value="high">精细画质</option></select></div>
     <button className="map-editor-toggle" aria-pressed={editMode} onClick={() => {setEditMode(value=>!value);setTourOpen(false);setSelected(null);setAddModelKind(null)}}><Pencil size={15}/>{editMode?'退出编辑':'编辑地图'}</button>
     {editMode && <aside className="map-editor-panel"><strong>{editTarget?.title ?? '编辑模式'}</strong><p>选模型后在地图上点击放置；拖动物件可移动。</p><label>添加模型<select value={addModelKind??''} onChange={e=>setAddModelKind(e.target.value||null)}><option value="">选择后点击地图</option><option value="tree">树木</option>{places.filter((place,index,list)=>place.model && list.findIndex(item=>item.model===place.model)===index).map(place=><option key={place.model} value={`building:${place.model}`}>{place.name}</option>)}<option value="lamp">路灯</option><option value="pavilion">涵虚阁</option><option value="crown-pavilion">六角亭</option><option value="bridge">桥梁</option></select></label><label>预览比例 <input type="range" min="0.6" max="1.8" step="0.05" value={modelScale} onChange={e=>setModelScale(Number(e.target.value))}/>{Math.round(modelScale*100)}%</label>{editTarget && <><label>横向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleX??1} onChange={e=>adjustLayout({scaleX:Number(e.target.value)})}/></label><label>纵向尺寸 <input type="range" min="0.35" max="2.5" step="0.05" value={layout[editTarget.id]?.scaleZ??1} onChange={e=>adjustLayout({scaleZ:Number(e.target.value)})}/></label><label>方向 <input type="range" min={-3.14} max={3.14} step="0.05" value={layout[editTarget.id]?.rotation??0} onChange={e=>adjustLayout({rotation:Number(e.target.value)})}/></label></>}<div className="editor-actions"><button onClick={()=>{undoEdit();setEditTarget(null)}} disabled={!history.current.length}><Undo2 size={14}/>撤销</button><button onClick={redoEdit} disabled={!redoStack.current.length}>重做</button><button onClick={exportLayout}><Download size={14}/>导出布局</button><label className="editor-import">导入布局<input type="file" accept="application/json,.json" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value=''}}/></label></div><small>{storageError?'本机存储不可用，请导出备份。':'物件修改自动保存在本机。预览比例仅本次有效。'}导出后提交 campus-layout.json 才能让访客看到。</small></aside>}
     <div className="map-bottom"><span className="map-ready"><i/>{ready ? '3D实时场景' : '场景加载中'}</span><span className="map-instructions">拖动旋转 · 滚轮缩放 · 右键平移<span>单指平移 · 双指捏合缩放 · 双指横滑旋转、竖滑调俯仰</span></span><span className="model-note">校方索引图与鸟瞰图 · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap 贡献者</a></span></div>

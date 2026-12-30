@@ -1,4 +1,5 @@
-import { readRoute, routeParams, maxStops } from './journey'
+import { bestOrder, readRoute, routeParams, maxStops } from './journey'
+import { DateRoute } from './DateRoute'
 import { useTrip } from './useJournal'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -154,15 +155,31 @@ export default function RoutePage() {
   const ids = useMemo(() => readRoute(params), [params])
   const bike = params.get('mode') === 'bike'
   const [copy, setCopy] = useState('')
+  const [ordering, setOrdering] = useState<{ previous?: string[]; text: string }>()
   const trip = useTrip()
   const saved = trip.stops.join(',') === ids.join(',')
   const to = placeById(ids[ids.length - 1])
   const result = useMemo(() => itinerary(ids, bike), [ids, bike])
+  const other = useMemo(() => itinerary(ids, !bike), [ids, bike])
   const metres = result?.metres ?? 0
   const current = routeParams(ids, bike)
   function change(next: string[], cycling = bike) {
-    setParams(routeParams(next, cycling), { replace: true })
+    const date = params.get('date')
+    setParams({ ...routeParams(next, cycling), ...(date ? { date } : {}) }, { replace: true })
     setCopy('')
+    setOrdering(undefined)
+  }
+  function optimize() {
+    const best = bestOrder(ids, (a, b) => itinerary([a, b], bike)?.metres ?? Infinity)
+    if (!best || metres - best.metres < 1) {
+      setOrdering({ text: '固定起终点后，当前顺序已是最短路线之一。' })
+      return
+    }
+    change(best.ids)
+    setOrdering({
+      previous: ids,
+      text: `已调整途经顺序，起终点不变，少走约 ${Math.round(metres - best.metres)} 米。`,
+    })
   }
   function changeStop(index: number, id: string) {
     const next = ids.slice()
@@ -247,10 +264,18 @@ export default function RoutePage() {
                 ))}
             </select>
           )}
+          {ids.length >= 4 && metres > 0 && new Set(ids).size === ids.length && (
+            <button
+              className="sort-route"
+              onClick={ordering?.previous ? () => change(ordering.previous!) : optimize}
+            >
+              {ordering?.previous ? '撤销排序' : '优化途经顺序'}
+            </button>
+          )}
           <button
             disabled={!metres || saved || new Set(ids).size !== ids.length}
             onClick={() => {
-              if (!trip.stops.length || window.confirm('用当前路线替换本机已保存的行程？'))
+              if (!trip.stops.length || window.confirm('用当前路线替换已保存的行程？'))
                 trip.save(ids)
             }}
           >
@@ -258,6 +283,11 @@ export default function RoutePage() {
           </button>
           <Link to="/explore">我的行程 ↗</Link>
         </div>
+        {ordering && (
+          <small className="ordering-note" role="status">
+            {ordering.text}
+          </small>
+        )}
         {trip.temporary && <p role="status">未获浏览器存储权限，仅在本次打开期间保留。</p>}
         {metres > 0 && new Set(ids).size !== ids.length && (
           <p role="status">有重复地点，调整为不同地标后即可保存行程。</p>
@@ -293,6 +323,12 @@ export default function RoutePage() {
             <>
               <strong>约 {Math.max(10, Math.round(metres / 10) * 10)} 米</strong> ·{' '}
               {bike ? '骑行' : '步行'}约 {result?.minutes} 分钟
+              {other && (
+                <small className="other-mode">
+                  同一顺序 · {bike ? '步行' : '骑行'}约 {other.minutes} 分钟（约{' '}
+                  {Math.round(other.metres / 10) * 10} 米）
+                </small>
+              )}
               <p>
                 {bike ? '优先主路，未核实禁骑路段' : '优先主路和步道'} · 按时速{' '}
                 {bike ? '12' : '4.5'} 公里估算。
@@ -300,6 +336,9 @@ export default function RoutePage() {
             </>
           )}
         </div>
+        {result && metres > 0 && new Set(ids).size === ids.length && (
+          <DateRoute key={params.get('date')} plan={result} initial={params.get('date')} />
+        )}
         {!!metres && (
           <Link className="ink-link route-preview" to={`/map?${new URLSearchParams(current)}`}>
             <Route size={18} />

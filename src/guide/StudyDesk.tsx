@@ -4,7 +4,15 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Clock3 } from 'lucide-react'
 import { useSchedule } from './useSchedule'
-import { classesOn, minutes, nextClass, shift, weekday, weekdays } from './timetable'
+import {
+  afterClassMeal,
+  classesOn,
+  minutes,
+  nextClass,
+  shift,
+  weekday,
+  weekdays,
+} from './timetable'
 import { courseTravel } from './assistant'
 import { placeById } from './directory'
 
@@ -21,18 +29,33 @@ export function StudyDesk() {
     () => (date && c ? courseTravel(book, date, c, undefined, profile.bike, profile.origin) : null),
     [date, c, book, profile],
   )
-  if (!c && !due) return null
-  const count = classesOn(book, now.date).length
+  const day = classesOn(book, now.date)
+  const meal = afterClassMeal(day, now.time, profile.meal, today ? (travel?.minutes ?? 0) : 0)
+  const outing = book.outings
+    ?.filter((o) => o.date === now.date && o.start >= now.time)
+    .sort((a, b) => a.start.localeCompare(b.start))[0]
+  if (!c && !due && !meal && !outing) return null
   return (
     <section className="study-desk" aria-label="今日安排">
       <div className="tear-date">
         <b>{now.date.slice(8)}</b>
         <span>
           {Number(now.date.slice(5, 7))} 月 · 周{weekdays[weekday(now.date)]}
-          <small>今日 {count} 节课</small>
+          <small>今日 {day.length} 节课</small>
         </span>
       </div>
       <div className="next-lesson">
+        {outing && (
+          <Link className="meal-hint" to={'/schedule?section=calendar&date=' + now.date}>
+            {outing.start} 出发 · {placeById(outing.stops[0]).name} →{' '}
+            {placeById(outing.stops[outing.stops.length - 1]).name} ↗
+          </Link>
+        )}
+        {meal && !outing && (
+          <Link className="meal-hint" to={'/food?place=' + meal.place}>
+            {meal.label}时间 · 看看上节课地点{placeById(meal.place).name}附近的美食 ↗
+          </Link>
+        )}
         {c && (
           <Link to={'/schedule?date=' + date}>
             <small>

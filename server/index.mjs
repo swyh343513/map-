@@ -13,6 +13,7 @@ import { promisify } from 'node:util'
 import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { places } from '../src/scene/campus.ts'
 import { petNameOf, pets, nameHint } from '../src/cats/names.ts'
+import { petNames, petUpdates } from './pet-updates.mjs'
 import sharp from 'sharp'
 
 const env = process.env
@@ -299,6 +300,7 @@ api.get('/stats', (q, r) => {
     ),
   )
 })
+api.get('/pet-updates', (q, r) => r.json(all(petUpdates(() => '?'), ...petNames)))
 api.get('/photos', (q, r) => {
   const { place, author, tag, season, year, min, sort, mode, id } = q.query
   let where = "status='approved'",
@@ -361,8 +363,10 @@ api.get('/photos', (q, r) => {
       ['本周', 'weekly DESC,'],
     ]).get(sort) || ''
   const sql = from + where
+  const journal = groups && sort === '偶遇' && !mode
   const summary = one(
-    'SELECT count(*) total,coalesce(sum(likes),0) totalLikes' + sql,
+    'SELECT count(*) total,coalesce(sum(likes),0) totalLikes' +
+      (journal ? ',count(distinct uid) contributors,max(taken) latest' : '') + sql,
     ...args,
   )
   const reviews = one(
@@ -377,7 +381,7 @@ api.get('/photos', (q, r) => {
       'SELECT *' +
         sql +
         ' ORDER BY ' +
-        order +
+        (journal ? 'taken DESC,' : order) +
         ' time DESC,id LIMIT 16 OFFSET ?',
       ...args,
       offset(q.query.offset),

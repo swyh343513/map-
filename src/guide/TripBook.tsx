@@ -3,6 +3,7 @@ import { Bookmark, Check, Stamp, ArrowRight, Route } from 'lucide-react'
 import { placeById, trails } from './directory'
 import { maxStops, routeUrl } from './journey'
 import { useStamps, useTrip } from './useJournal'
+import { useRecordOwner } from './personalSync'
 import { stamps } from './stamps'
 import { useSeason } from '../Season'
 
@@ -58,6 +59,7 @@ export function PlaceActions({ id, select }: { id: string; select: (id: string) 
 }
 
 export function TripBook() {
+  const owner = useRecordOwner()
   const { stops, save, temporary } = useTrip()
   const { theme } = useSeason()
   const start = ['minghu', 'pavilion'].includes(theme.place) ? 'north-library' : 'east'
@@ -67,7 +69,7 @@ export function TripBook() {
       <header>
         <h2>我的行程</h2>
         <span>
-          {temporary ? '刷新后更改会丢失' : '仅保存在本机'} · {stops.length} / {maxStops} 站
+          {temporary ? '刷新后更改会丢失' : owner ? '账号行程' : '仅保存在本机'} · {stops.length} / {maxStops} 站
         </span>
       </header>
       {stops.length > 0 && (

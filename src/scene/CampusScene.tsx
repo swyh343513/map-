@@ -14,7 +14,9 @@ import { useSeason } from '../Season'
 import { SeasonDrift } from './SeasonDrift'
 import { reserved } from './groves'
 import { LocalLandmarks, conflictsWithSite } from './LocalLandmarks'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { buildRoadMesh } from './roadMesh'
+import { signs } from './wayfinding'
+import { Matrix4 } from 'three'
 import { DistrictLights } from './DistrictLights'
 import { Suspense } from 'react'
 import { DayNightController,useNight } from './DayNightController'
@@ -33,7 +35,7 @@ import { CampusBuildings, ReusableBuilding } from './CampusBuildings'
 import { CampusDistricts } from './CampusDistricts'
 import { CampusLandscapes, ReusablePavilion } from './CampusLandscapes'
 import { EditableGroup, type MapLayout } from './EditableGroup'
-import { campusOutline, contextOutline, perimeterRoads, roads, waters, walkingPaths, insidePolygon } from './campusLayout'
+import { campusOutline, contextOutline, waters, insidePolygon } from './campusLayout'
 
 
 export type PhotoCapture = () => Promise<Blob>
@@ -119,33 +121,10 @@ function Shore({points,center,onSelect,settings,ming}:{ming:boolean;settings?:Wa
   </group>
 }
 
-function Path({ routes, width = 1.5, color = '#e9ddbe', y = 0.04 }: { routes: Point[][]; width?: number; color?: string; y?: number }) {
-  const geometry = useMemo(() => {
-    const parts=routes.map(points=>{
-    const curve = new CatmullRomCurve3(points.map(([x,z]) => new Vector3(x,y,z)), false, 'catmullrom', 0.14)
-    const positions: number[] = []
-    const indices: number[] = []
-    curve.getPoints(80).forEach((point, index) => {
-      const tangent = curve.getTangent(index / 80)
-      const offset = new Vector3(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width / 2)
-      positions.push(point.x + offset.x, y, point.z + offset.z, point.x - offset.x, y, point.z - offset.z)
-      if (index < 80) {
-        const vertex = index * 2
-        indices.push(vertex, vertex + 2, vertex + 1, vertex + 1, vertex + 2, vertex + 3)
-      }
-    })
-    const result = new BufferGeometry()
-    result.setAttribute('position', new Float32BufferAttribute(positions, 3))
-    result.setIndex(indices)
-    result.computeVertexNormals()
-    return result
-    })
-    const merged=mergeGeometries(parts)
-    parts.forEach(g=>g.dispose())
-    return merged
-  }, [routes, width, y])
+function RoadSurface() {
+  const geometry = useMemo(buildRoadMesh, [])
   useEffect(() => () => geometry.dispose(), [geometry])
-  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color={color} side={DoubleSide} roughness={0.94}/></mesh>
+  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={0.94}/></mesh>
 }
 
 function Trees({ low,editMode, layout, onChange, onPick, onDragStart }: { low:boolean;editMode:boolean; layout:MapLayout; onChange:(id:string,value:MapLayout[string])=>void; onPick:(id:string,title:string)=>void; onDragStart:()=>void }) {
@@ -323,17 +302,12 @@ function CampusGround() {
   }, [])
   return <group>
     <ShapeSurface points={contextOutline} y={-0.08} color={theme.outside}/>
-    <Path routes={perimeterRoads} width={4.6} color="#dedecb" y={.012}/>
-    <Path routes={perimeterRoads} width={3.5} color="#b9c3b8" y={.019}/>
     <mesh position={[0,-1.75,0]} rotation={[-Math.PI/2,0,0]} receiveShadow castShadow>
       <extrudeGeometry args={[outline,{depth:1.6,bevelEnabled:true,bevelThickness:0.12,bevelSize:0.22,bevelSegments:2}]}/>
       <meshStandardMaterial color={theme.grass} roughness={1}/>
     </mesh>
     <ShapeSurface points={campusOutline} y={0} color={theme.grass}/><GroveRelief/>
-    <Path routes={roads} width={3.1} color="#ded8c6" y={.025}/>
-    <Path routes={roads} width={2.46} color="#c7c4af" y={.035}/>
-    <Path routes={roads} width={2.25} color="#9da6a0" y={.045}/>
-    <Path routes={walkingPaths} width={1.15} y={.058} color="#f6dfb6"/>
+    <RoadSurface/>
   </group>
 }
 
@@ -392,6 +366,12 @@ function StreetFurniture({ dusk, editMode, layout, onChange, onPick, onDragStart
 function Atmosphere({weather}:{weather:Weather}){
   const focus=new Vector3()
   useFrame(({camera,scene,controls})=>{
+    // Preserve depth precision between kerbs and asphalt in the high campus view.
+    const near = camera.position.y > 200 ? 16 : camera.position.y > 60 ? 4 : .6
+    if (camera.near !== near) {
+      camera.near = near
+      camera.updateProjectionMatrix()
+    }
     if(!scene.fog || !('near' in scene.fog))return
     const distance=camera.position.distanceTo((controls as Controls|null)?.target??focus)
     const haze=weather==='mist'?1:weather==='rain'?.45:weather==='snow'?.35:weather==='cloud'?.24:0
@@ -625,24 +605,39 @@ function PlaceLabels({ filterIds, modelScale=1, selected, region, onSelect, layo
     return [t?.x??place.position[0],place.labelHeight??5.8,t?.z??place.position[2]]
   }
   const candidates = useMemo(() => places
-    .filter(place => selected ? place.id === selected : filterIds ? filterIds.includes(place.id) : (region === 'all' ? ['north','east','south','lake','library','north-library','north-field','west-field','south-field','minghu','dorm8','sunlake'].includes(place.id) : place.region === region))
-    .sort((a,b) => Number(b.id===selected)-Number(a.id===selected)
+    .filter(place => selected ? place.id === selected : filterIds ? filterIds.includes(place.id) : region === 'all' || place.region === region)
+    .sort((a,b) => signs[a.id].priority - signs[b.id].priority
       || Number(b.id==='lake')-Number(a.id==='lake')
-      || Number(!!b.overview)-Number(!!a.overview)),
-  [region,selected,filterIds])
-  useFrame(({camera,size}) => {
+      || Number(!!b.overview)-Number(!!a.overview))
+    .map(place => ({place, position:anchor(place), sign:signs[place.id]})),
+  [region,selected,filterIds,layout])
+  const projection = useMemo(() => new Matrix4(), [])
+  const last = useMemo(() => ({matrix:new Matrix4(),width:0,height:0,level:-1}),[candidates,modelScale])
+  useFrame(({camera,size,controls}) => {
     camera.updateMatrixWorld()
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    const mobile = size.width <= 760
+    const range = controls ? camera.position.distanceTo((controls as Controls).target)/modelScale : Infinity
+    const level = selected || filterIds || region!=='all' || range < (mobile ? 410 : 285) ? 2 :
+      range < (mobile ? 620 : 380) ? 1 : 0
+    if(last.level===level && last.width===size.width && last.height===size.height && last.matrix.equals(projection)) return
+    last.matrix.copy(projection)
+    last.level=level
+    last.width=size.width
+    last.height=size.height
     const rectangles: { x: number; y: number; width: number }[] = []
     const next: string[] = []
-    for (const place of candidates) {
-      projected.set(...anchor(place)).multiplyScalar(modelScale).project(camera)
+    for (const {place,position,sign} of candidates) {
+      if (sign.priority>level || next.length >= (mobile ? 10 : 23)) break
+      projected.set(...position).multiplyScalar(modelScale).applyMatrix4(projection)
       if (Math.abs(projected.x)>0.95 || Math.abs(projected.y)>0.91 || Math.abs(projected.z)>1) continue
       const x = (projected.x+1)*size.width/2
       const y = (1-projected.y)*size.height/2
-      const width = place.name.length*12+24
-      if (size.width <= 760 ? (y < 195 || y > size.height-187 || x < width/2 || x > size.width-width/2-6) :
-        (x < 310+width/2 && y<230 || x < 246+width/2 && y>230 || x>size.width-248-width/2 && y<146)) continue
-      if (rectangles.some(rect => Math.abs(x-rect.x)<(width+rect.width)/2+8 && Math.abs(y-rect.y)<34)) continue
+      const width = sign.title.length*(mobile ? 11 : 12)+(mobile ? 34 : 40)
+      if (x < width/2+5 || x > size.width-width/2-5) continue
+      if (mobile ? (y < 211 || y > size.height-174) :
+        (x < 320+width/2 && y<230 || x < 246+width/2 && y>=230 || x>size.width-416-width/2 && y<146 || x>size.width-86-width/2 || y>size.height-54)) continue
+      if (rectangles.some(rect => Math.abs(x-rect.x)<(width+rect.width)/2+6 && Math.abs(y-rect.y)<38)) continue
       rectangles.push({x,y,width})
       next.push(place.id)
     }
@@ -652,11 +647,11 @@ function PlaceLabels({ filterIds, modelScale=1, selected, region, onSelect, layo
       setVisible(next)
     }
   })
-  return <>{candidates.filter(place => visible.includes(place.id)).map(place => {
+  return <>{candidates.filter(({place}) => visible.includes(place.id)).map(({place,position,sign}) => {
     const showIntro = editMode && editSelectionId === place.id
-    return <Html key={place.id} position={anchor(place)} eps={0.01} center zIndexRange={[20,0]}>
+    return <Html key={place.id} position={position} eps={0.01} center zIndexRange={[20,0]}>
       <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5,pointerEvents:'none'}}>
-        <button className={`scene-label ${selected===place.id?'selected':''}`} style={{pointerEvents:'auto'}} onClick={()=>onSelect(place.id)}>{place.name}</button>
+        <button data-kind={sign.kind} aria-label={place.name} title={sign.subtitle} className={`scene-label ${selected===place.id?'selected':''}`} style={{pointerEvents:'auto'}} onClick={()=>onSelect(place.id)}><sign.Icon size={14} aria-hidden/>{sign.title}</button>
         {showIntro && <div style={{width:230,maxWidth:'34vw',padding:'8px 10px',borderRadius:8,background:'rgba(15,24,25,.9)',color:'#f4f6ef',fontSize:12,lineHeight:1.5,textAlign:'left',boxShadow:'0 4px 16px #0005'}}>{place.description}</div>}
       </div>
     </Html>

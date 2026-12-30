@@ -4,14 +4,19 @@ import { invalid, overlaps, type Course } from './timetable.ts'
 // Preserve empty clipboard fields so room and teacher can be omitted.
 export function previewLessons(input: string, existing: Course[]) {
   const lines = input.split(/\r?\n/).filter((row) => row.trim())
+  const header = /^(课程名称|课程名|课程)\t(首次日期|首次上课日期|上课日期|日期)\t/.test(
+    lines[0]?.trim() ?? '',
+  )
+  if (header) lines.shift()
   const courses: Course[] = []
   const errors: string[] = []
-  if (lines.length > 80) return { courses, errors: ['一次最多粘贴 80 行。'] }
+  if (lines.length > 80) return { courses, errors: ['一次最多导入 80 行。'] }
+  if (header && !lines.length) return { courses, errors: ['只有表头，请在下一行填写课程。'] }
   for (const [i, row] of lines.entries()) {
     const fields = row.split('\t').map((cell) => cell.trim())
     const [name, date, start, end, location, room = '', teacher = '', frequency = '', until = ''] =
       fields
-    const error = (text: string) => errors.push(`第 ${i + 1} 行：${text}`)
+    const error = (text: string) => errors.push(`第 ${i + 1 + Number(header)} 行：${text}`)
     if (fields.length < 5 || fields.length > 9) {
       error('请按列顺序从表格复制 5 至 9 列。')
       continue

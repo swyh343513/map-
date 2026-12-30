@@ -94,12 +94,82 @@ try {
     assert.equal(await page.locator('.quick-hits a').first().getAttribute('href'), '#/' + url, term)
   }
   await search.press('Escape')
+  await search.click()
+  const hints = page.locator('.find-suggestions')
+  await hints.getByRole('button', { name: '清除记录' }).click()
+  assert.doesNotMatch(await hints.innerText(), /最近搜过/)
+  await search.fill('北区图书管')
+  await search.press('Enter')
+  assert.match(await page.locator('.quick-hits').innerText(), /可能是.*北区图书馆/s)
+  await search.fill('收藏')
+  await search.press('Enter')
+  await page.locator('.personal-book').waitFor()
+  await page.evaluate(() => {
+    localStorage.setItem('campusverse-food-favorites-v1', '["mixue"]')
+    localStorage.setItem('cv-pet-follows-v1', '["mei-mei"]')
+    localStorage.setItem('cv-trip-v1', '["east","lake"]')
+    localStorage.setItem('campus-stamps-v1', '[0,2]')
+    localStorage.setItem('other-test-record', 'not-for-export')
+  })
+  await page.reload()
+  const personal = page.locator('.personal-book')
+  for (const summary of ['美食收藏', '萌宠关注', '本机备份与恢复'])
+    await personal.locator('summary').filter({ hasText: summary }).click()
+  for (const width of [320, 390, 760, 1280]) {
+    await page.setViewportSize({ width, height: 890 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (width === 390 || width === 1280) await shot('Personal-' + width)
+  }
+  const getBackup = page.waitForEvent('download')
+  await personal.getByText('导出个人备份').click()
+  const { readFile } = await import('node:fs/promises')
+  const buffer = await readFile(await (await getBackup).path())
+  assert.doesNotMatch(buffer.toString(), /not-for-export|收藏/)
+  await page.getByLabel('取消关注妹妹').click()
+  await page.getByLabel('取消收藏蜜雪冰城').click()
+  const upload = (bytes) =>
+    page
+      .getByLabel('选择个人备份')
+      .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: bytes })
+  await upload(Buffer.from('{}'))
+  await personal.getByText(/文件无效/).waitFor()
+  page.once('dialog', (d) => d.dismiss())
+  await upload(buffer)
+  await personal.getByText('已取消恢复。').waitFor()
+  assert.equal(await page.getByLabel('取消关注妹妹').count(), 0)
+  const previous = await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'cv-pet-follows-v1') {
+        Storage.prototype.setItem = write
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      }
+      return write.call(this, key, value)
+    }
+    return { ...localStorage }
+  })
+  page.once('dialog', (d) => d.accept())
+  await upload(buffer)
+  await personal.getByText(/浏览器无法保存/).waitFor()
+  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), previous)
+  page.once('dialog', (d) => d.accept())
+  await upload(buffer)
+  await personal.getByText('个人备份已恢复。').waitFor()
+  await page.getByLabel('取消关注妹妹').waitFor()
+  await personal.getByRole('link', { name: /蜜雪冰城/ }).click()
+  await page.getByLabel('收藏蜜雪冰城').waitFor()
+  assert.equal(await page.getByLabel('收藏蜜雪冰城').getAttribute('aria-pressed'), 'true')
+  await page.goto(base + 'account?view=album')
+  await page.getByRole('link', { name: '本机记录' }).click()
+  await personal.waitFor()
+  await page.goto(base)
   await page.getByRole('link', { name: '问科小游' }).click()
   await page.locator('.chat-intro').waitFor()
   assert.equal(await page.getByRole('button', { name: '我的偏好' }).count(), 1)
   assert.deepEqual(errors, [])
   console.log(
-    'PASS unified navigation, visible targets on 6 widths, task jumps, feature search and pet switch',
+    'PASS unified navigation on 6 widths, task jumps, search, personal records, export, restore and rollback',
   )
 } finally {
   await browser?.close()

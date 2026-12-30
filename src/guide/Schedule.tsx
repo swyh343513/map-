@@ -1,4 +1,5 @@
 import { LearningNotes, StudyBackup } from './LearningNotes'
+import { OutingRow } from './DateRoute'
 import { useProfile } from './useProfile'
 import { previewLessons } from './importLessons'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -9,8 +10,11 @@ import { placeById } from './directory'
 import { itinerary } from './itinerary'
 import { routeUrl } from './journey'
 import { useSchedule } from './useSchedule'
+import { usePersonalSync } from './personalSync'
 import {
   classesOn,
+  calendarDays,
+  shiftMonth,
   minutes,
   shift,
   weekday,
@@ -212,6 +216,7 @@ function Transfer({ from, to, previous }: { from: string; to: Course; previous?:
 export default function Schedule() {
   const { profile } = useProfile()
   const { book, now, save, temporary } = useSchedule()
+  const sync = usePersonalSync()
   const [params, setParams] = useSearchParams()
   const section = params.get('section')
   useEffect(() => {
@@ -225,12 +230,26 @@ export default function Schedule() {
   }, [section])
   const chosen = params.get('date') || ''
   const date = validDate(chosen) ? chosen : now.date
-  const monday = shift(date, -((weekday(date) + 6) % 7))
-  const [paste, openPaste] = useState(false)
+  const month = section === 'calendar'
+  const [paste, openPaste] = useState(section === 'import')
+  function closeImport() {
+    openPaste(false)
+    if (section === 'import') choose(date)
+  }
   const [draft, edit] = useState<Course | null>(null)
   const lessons = classesOn(book, date)
+  const outings = (book.outings ?? []).filter((o) => o.date === date)
+  const entries = [
+    ...lessons.map((course, index) => ({ start: course.start, course, index })),
+    ...outings.map((outing) => ({ start: outing.start, outing })),
+  ].sort((a, b) => a.start.localeCompare(b.start))
+  const dayTasks = book.tasks?.filter((t) => t.date === date) ?? []
   function choose(day: string) {
-    if (validDate(day)) setParams(day === now.date ? {} : { date: day }, { replace: true })
+    if (validDate(day))
+      setParams(
+        { ...(day === now.date ? {} : { date: day }), ...(month ? { section: 'calendar' } : {}) },
+        { replace: true },
+      )
   }
   function submit(course: Course) {
     save({ ...book, courses: [...book.courses.filter((c) => c.id !== course.id), course] })
@@ -245,10 +264,13 @@ export default function Schedule() {
     <main className="handbook schedule">
       <div className="eyebrow">
         <CalendarDays size={17} />
-        学习日历 · 北京时间
+        校园生活日历 · 北京时间
       </div>
       <header>
         <h1>我的课表</h1>
+        <button className="paste-lessons" onClick={() => openPaste(true)}>
+          导入 Excel 或粘贴课表 ↗
+        </button>
         <button
           className="ink-link"
           onClick={() =>
@@ -273,7 +295,10 @@ export default function Schedule() {
       <div className="schedule-grid">
         <section>
           <div className="date-control">
-            <button aria-label="上一周" onClick={() => choose(shift(date, -7))}>
+            <button
+              aria-label={month ? '上一月' : '上一周'}
+              onClick={() => choose(month ? shiftMonth(date, -1) : shift(date, -7))}
+            >
               <ChevronLeft />
             </button>
             <input
@@ -284,25 +309,67 @@ export default function Schedule() {
               value={date}
               onChange={(e) => choose(e.target.value)}
             />
-            <button aria-label="下一周" onClick={() => choose(shift(date, 7))}>
+            <button
+              aria-label={month ? '下一月' : '下一周'}
+              onClick={() => choose(month ? shiftMonth(date, 1) : shift(date, 7))}
+            >
               <ChevronRight />
             </button>
             <button onClick={() => choose(now.date)}>今天</button>
           </div>
-          <nav aria-label="本周课表">
-            {Array.from({ length: 7 }, (_, i) => {
-              const d = shift(monday, i),
-                count = classesOn(book, d).length
+          <div className="calendar-tools">
+            <button
+              onClick={() =>
+                setParams(month ? { date } : { date, section: 'calendar' }, { replace: true })
+              }
+            >
+              {month ? '切换周视图' : '切换月视图'}
+            </button>
+            <span>
+              <i />
+              课程 <i />
+              考试与待办 <i />
+              行程
+            </span>
+          </div>
+          <nav
+            className={month ? 'month-days' : 'week-days'}
+            aria-label={month ? '本月日历' : '本周课表'}
+          >
+            {month && [...'一二三四五六日'].map((d) => <span key={d}>周{d}</span>)}
+            {calendarDays(date, month).map((d) => {
+              const count = classesOn(book, d).length
+              const tasks = book.tasks?.filter((t) => t.date === d && !t.done).length ?? 0
+              const trips = book.outings?.filter((o) => o.date === d).length ?? 0
               return (
-                <button key={d} aria-pressed={date === d} onClick={() => choose(d)}>
-                  周{weekdays[weekday(d)]}
-                  <b>{d.slice(-2)}</b>
-                  <small>{count ? `${count} 节` : '—'}</small>
+                <button
+                  key={d}
+                  aria-pressed={date === d}
+                  onClick={() => choose(d)}
+                  disabled={!validDate(d)}
+                  aria-current={d === now.date ? 'date' : undefined}
+                  data-outside={month && d.slice(0, 7) !== date.slice(0, 7)}
+                  aria-label={`${d} 周${weekdays[weekday(d)]}，${count} 节课，${tasks} 项待办，${trips} 条行程`}
+                >
+                  {!month && `周${weekdays[weekday(d)]}`}
+                  <b>{month ? Number(d.slice(-2)) : d.slice(-2)}</b>
+                  {!month && <small>{count ? `${count} 节` : '—'}</small>}
+                  <span className="calendar-dots">
+                    <i hidden={!count} />
+                    <i hidden={!tasks} />
+                    <i hidden={!trips} />
+                  </span>
                 </button>
               )
             })}
           </nav>
-          {!lessons.length && (
+          <div className="agenda-head">
+            <strong>
+              {Number(date.slice(5, 7))} 月 {Number(date.slice(8))} 日 · 周{weekdays[weekday(date)]}
+            </strong>
+            <Link to={'/route?date=' + date}>安排路线 ↗</Link>
+          </div>
+          {!entries.length && !dayTasks.length && (
             <div className="day-off">
               <CalendarDays size={38} />
               <h2>这一天还没有课</h2>
@@ -310,46 +377,55 @@ export default function Schedule() {
               <Link to="/explore">看看校园主题路线 →</Link>
             </div>
           )}
-          {lessons.map((c, i) => (
-            <article key={c.id}>
-              <Transfer
-                from={lessons[i - 1]?.place || book.origin || profile.origin}
-                to={c}
-                previous={lessons[i - 1]}
-              />
-              <div className="lesson">
-                <time>
-                  {c.start}
-                  <small>{c.end}</small>
-                </time>
-                <div>
-                  <small>
-                    {date === now.date && c.start <= now.time && now.time < c.end
-                      ? '上课中 · '
-                      : ''}
-                    {repeat[c.every]}
-                    {c.every !== 0 && ` · 至 ${c.until}`}
-                    {c.teacher && ` · ${c.teacher}`}
-                  </small>
-                  <h2>{c.name}</h2>
-                  <Link to={`/map?place=${c.place}`}>
-                    <MapPin size={14} /> {placeById(c.place).name} {c.room} ↗
-                  </Link>
-                  <div className="lesson-links">
-                    <Link to={`/food?place=${c.place}`}>附近吃什么</Link>
-                    <button onClick={() => edit(c)}>编辑</button>
-                    <button onClick={() => remove(c)}>删除</button>
+          {entries.map((entry) => {
+            if ('outing' in entry)
+              return (
+                <OutingRow
+                  key={'outing-' + entry.outing.id}
+                  item={entry.outing}
+                  book={book}
+                  save={save}
+                />
+              )
+            const { course: c, index: i } = entry
+            return (
+              <article key={c.id}>
+                <Transfer
+                  from={lessons[i - 1]?.place || book.origin || profile.origin}
+                  to={c}
+                  previous={lessons[i - 1]}
+                />
+                <div className="lesson">
+                  <time>
+                    {c.start}
+                    <small>{c.end}</small>
+                  </time>
+                  <div>
+                    <small>
+                      {date === now.date && c.start <= now.time && now.time < c.end
+                        ? '上课中 · '
+                        : ''}
+                      {repeat[c.every]}
+                      {c.every !== 0 && ` · 至 ${c.until}`}
+                      {c.teacher && ` · ${c.teacher}`}
+                    </small>
+                    <h2>{c.name}</h2>
+                    <Link to={`/map?place=${c.place}`}>
+                      <MapPin size={14} /> {placeById(c.place).name} {c.room} ↗
+                    </Link>
+                    <div className="lesson-links">
+                      <Link to={`/food?place=${c.place}`}>附近吃什么</Link>
+                      <button onClick={() => edit(c)}>编辑</button>
+                      <button onClick={() => remove(c)}>删除</button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            )
+          })}
           <LearningNotes date={date} choose={choose} book={book} today={now.date} save={save} />
         </section>
         <aside>
-          <button className="paste-lessons" onClick={() => openPaste(true)}>
-            从表格批量粘贴课表 ↗
-          </button>
           <h2>出发前</h2>
           <label>
             每天第一节课从哪里出发？
@@ -365,8 +441,9 @@ export default function Schedule() {
             时间。基于校园模型，不含楼内用时。
           </p>
           <p role="status">
-            {temporary
+            {temporary || sync.temporary
               ? '浏览器存储不可用，课表仅在本次打开期间保留。'
+              : sync.copy ? (sync.error || (sync.remote ? '同步有冲突，请到个人中心核对。' : sync.copy.dirty ? '课表已保存，等待同步。' : '课表已开启账号同步。'))
               : '仅保存在本机浏览器，不会上传。共用设备请留意个人信息。'}
           </p>
           {book.courses.length > 0 && (
@@ -389,7 +466,7 @@ export default function Schedule() {
       {paste && (
         <PasteForm
           all={book.courses}
-          close={() => openPaste(false)}
+          close={closeImport}
           submit={(items) => {
             save({ ...book, courses: [...book.courses, ...items] })
             choose(items[0].date)
@@ -421,32 +498,107 @@ function PasteForm({
     return () => el.close()
   }, [])
   const [raw, setRaw] = useState('')
+  const [reading, setReading] = useState(false)
+  const [fileError, setFileError] = useState('')
+  const [source, setSource] = useState('')
+  async function load(file?: File) {
+    if (!file || reading) return
+    if (raw.trim() && !confirm('替换当前预览内容？已保存的课程不会改变。')) return
+    setReading(true)
+    setFileError('')
+    try {
+      const { readExcel } = await import('./importExcel')
+      const result = await readExcel(file)
+      setRaw(result.text)
+      setSource(`已读取「${result.name}」，请核对下方预览。`)
+    } catch (error) {
+      setFileError(
+        error instanceof Error && /[\u4e00-\u9fff]/.test(error.message)
+          ? error.message
+          : '无法读取工作表，请检查文件是否损坏或加密，也可以直接粘贴。',
+      )
+    } finally {
+      setReading(false)
+    }
+  }
   const { courses, errors } = useMemo(() => previewLessons(raw, all), [raw, all])
   return (
     <dialog className="lesson-dialog" aria-label="批量添加课程" ref={dialog} onCancel={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (courses.length && !errors.length) submit(courses.map((c) => ({ ...c, id: makeId() })))
+          if (!reading && !fileError && courses.length && !errors.length)
+            submit(courses.map((c) => ({ ...c, id: makeId() })))
         }}
       >
         <header>
-          <h2>粘贴课表</h2>
+          <h2>批量导入课表</h2>
           <button type="button" aria-label="关闭表单" onClick={close}>
             <X />
           </button>
         </header>
         <p>
-          从表格复制，不含表头。前五列必填：课程名称、首次日期、开始时间、结束时间、上课地标。后四列可选：教室、教师、重复、截止日期。空列请保留。
+          选择 Excel 文件或直接粘贴，每行一门课。仅读取第一张工作表，最多 80 门，全程在本机处理。
         </p>
+        <label>
+          选择 Excel 课表
+          <input
+            type="file"
+            accept=".xlsx"
+            disabled={reading}
+            onClick={(e) => {
+              e.currentTarget.value = ''
+            }}
+            onChange={(e) => {
+              void load(e.currentTarget.files?.[0])
+            }}
+          />
+        </label>
+        <small>
+          前五列必填：课程名称、首次日期、开始时间、结束时间、上课地标。后四列可选：教室、教师、重复、截止日期。空列请保留。
+        </small>
+        {!raw && (
+          <button
+            type="button"
+            className="excel-example"
+            disabled={reading}
+            onClick={() => {
+              setRaw(
+                '课程名称\t首次日期\t开始时间\t结束时间\t上课地标\t教室\t教师\t重复\t截止日期\n高等数学\t2027-03-01\t08:00\t09:40\t八教\t302\t\t每周\t2027-06-14',
+              )
+              setSource('示例已填入，可复制到 Excel 或直接编辑。')
+              setFileError('')
+            }}
+          >
+            填入示例，查看列顺序
+          </button>
+        )}
+        {fileError ? (
+          <p role="alert">
+            {fileError}{' '}
+            {raw && (
+              <button type="button" onClick={() => setFileError('')}>
+                保留原预览
+              </button>
+            )}
+          </p>
+        ) : (
+          (reading || source) && <small role="status">{reading ? '正在读取…' : source}</small>
+        )}
         <label>
           课表内容
           <textarea
             rows={5}
+            wrap="off"
             value={raw}
+            disabled={reading}
             maxLength={30000}
             placeholder={'高数\t2027-03-01\t08:00\t09:40\t八教'}
-            onChange={(e) => setRaw(e.target.value)}
+            onChange={(e) => {
+              setRaw(e.target.value)
+              setFileError('')
+              setSource('')
+            }}
           />
         </label>
         <small>
@@ -464,7 +616,10 @@ function PasteForm({
             ))}
           </ol>
         )}
-        <button className="ink-link" disabled={!courses.length || !!errors.length}>
+        <button
+          className="ink-link"
+          disabled={reading || !!fileError || !courses.length || !!errors.length}
+        >
           确认添加 {courses.length} 门课
         </button>
       </form>

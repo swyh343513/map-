@@ -524,3 +524,210 @@
     width: 64px;
   }
 }
+
+/* 本机手记与相册分开；首页只在搜索框激活时展示快捷词。 */
+.account-tabs,
+.personal-book {
+  width: min(92%, 840px);
+  margin-inline: auto;
+  color: #214d40;
+}
+.account-tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 20px;
+  border-bottom: 1px solid #cad8cd;
+  font-size: 14px;
+}
+.account-tabs a {
+  padding: 12px 2px;
+}
+.account-tabs [aria-current] {
+  font-weight: 700;
+  border-bottom: 3px solid #296354;
+}
+.personal-book {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 110px;
+  min-height: 50vh;
+  overflow-wrap: anywhere;
+}
+.personal-book header,
+.personal-backup {
+  grid-column: 1/-1;
+}
+.personal-book header {
+  padding: 25px 0 10px;
+}
+.personal-book h1 {
+  margin: 0;
+  font: clamp(38px, 5vw, 54px)/1.25 var(--brush);
+}
+.personal-book p {
+  color: #5b7066;
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 8px 0 0;
+}
+.personal-book section,
+.personal-book details {
+  padding: 18px 22px;
+  background: #fffef9;
+  border: 1px solid #d6dfd2;
+  border-radius: 14px;
+}
+.personal-book section {
+  align-self: stretch;
+}
+.personal-book section:nth-of-type(2) {
+  background: #f6f1df;
+}
+.personal-book h2,
+.personal-book summary,
+.personal-book a,
+.personal-book details div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.personal-book h2,
+.personal-book summary {
+  margin: 0;
+  font: 600 21px/1.4 var(--song);
+}
+.personal-book svg {
+  flex: none;
+}
+.personal-book summary {
+  cursor: pointer;
+}
+.personal-book summary small {
+  font: 18px Georgia;
+}
+.personal-book summary::after {
+  content: '+';
+  margin-left: auto;
+  font: 22px Georgia;
+}
+.personal-book details[open] summary::after {
+  content: '−';
+}
+.personal-book a {
+  justify-content: space-between;
+  flex: 1;
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.personal-book a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.personal-book section a + a,
+.personal-book details div {
+  border-top: 1px dashed #c4cdbf;
+}
+.personal-book summary + div,
+.personal-book h2 {
+  margin-bottom: 6px;
+}
+.personal-book details[open] summary {
+  margin-bottom: 12px;
+}
+.personal-book button,
+.find-suggestions button {
+  background: #ecf2e7;
+  color: #275448;
+  border: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.personal-book button:hover,
+.find-suggestions button:hover {
+  background: #dfebda;
+}
+.personal-backup button {
+  margin: 12px 8px 0 0;
+}
+.personal-backup button:first-of-type {
+  background: #245948;
+  color: white;
+}
+.personal-book .record-sync {
+  grid-column: 1/-1;
+  padding: 18px 20px;
+  border-radius: 15px;
+  background: #edf4ec;
+  border: 1px solid #c7dcca;
+}
+.record-sync h2 { flex-wrap: wrap }
+.record-sync h2 small { font: 14px var(--font-ui); color: #47675d }
+.record-sync div { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px }
+.record-sync button { min-height:40px; background:#fffef9 }
+.record-sync button:first-child { background:#245948; color:white }
+.record-sync button:first-child:hover { background:#174638 }
+.record-sync button:disabled { opacity:.6; cursor:default }
+.record-sync p[role=status] { color:#29594b; font-weight:600 }
+.record-sync details.record-diff { padding:10px 14px; margin-top:12px; background:#fffdf6 }
+.record-sync .record-diff summary { font:600 14px/1.5 var(--font-ui) }
+.find-suggestions {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 9px;
+}
+.find-suggestions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.find-suggestions small {
+  font-size: 13px;
+  margin-right: 5px;
+}
+.meal-hint {
+  display: block;
+  margin: 5px 0 10px;
+  color: #835123;
+  font-weight: bold;
+  line-height: 1.65;
+}
+.plan-comparison {
+  margin-top: 12px;
+  border-top: 1px dashed #ccd8cc;
+  padding-top: 10px;
+}
+.plan-comparison summary {
+  cursor: pointer;
+  color: #215647;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plan-comparison a {
+  display: block;
+  margin-top: 7px;
+}
+@media (max-width: 650px) {
+  .personal-book {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .personal-book header {
+    padding: 12px 0 4px;
+  }
+  .personal-book section,
+  .personal-book details {
+    padding: 14px 16px;
+  }
+  .personal-book summary,
+  .personal-book h2 {
+    font-size: 19px;
+  }
+  .account-tabs {
+    margin-top: 8px;
+  }
+}

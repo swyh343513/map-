@@ -370,14 +370,31 @@
   border-radius: 6px;
   padding: 6px 10px;
 }
+.schedule > header {
+  flex-wrap: wrap;
+}
 .schedule .paste-lessons {
-  background: #fffef4;
-  border: 1px solid #c69c70;
-  border-radius: 9px;
-  width: 100%;
-  padding: 12px 6px;
-  margin-bottom: 21px;
+  margin-left: auto;
+  padding: 10px 4px;
+  color: #805031;
   font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 570px) {
+  .schedule > header {
+    gap: 4px 12px;
+    margin-bottom: 12px;
+  }
+  .schedule > header h1 {
+    margin: 10px 0;
+  }
+  .schedule .paste-lessons {
+    order: 3;
+    width: 100%;
+    text-align: left;
+    padding: 6px 0;
+  }
 }
 .lesson-dialog textarea {
   resize: vertical;
@@ -397,4 +414,217 @@
 .lesson-dialog button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.lesson-dialog input[type='file'] {
+  font-size: 13px;
+  max-width: 100%;
+}
+.lesson-dialog small {
+  line-height: 1.7;
+}
+.lesson-dialog .excel-example,
+.lesson-dialog p button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+  text-align: left;
+}
+.agenda-head,
+.calendar-tools,
+.learning-notes header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learning-notes header h2 {
+  margin: 0;
+}
+.learning-notes header button,
+.agenda-head a,
+.calendar-tools button {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.calendar-tools {
+  margin-top: 15px;
+}
+.calendar-tools span,
+.calendar-dots {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 5px;
+}
+.calendar-dots {
+  justify-content: center;
+  height: 6px;
+  gap: 3px;
+}
+.calendar-dots i,
+.calendar-tools i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #26785c;
+}
+.calendar-tools i + i {
+  margin-left: 6px;
+}
+.calendar-dots i:nth-child(2),
+.calendar-tools i:nth-child(2) {
+  background: #c45632;
+}
+.calendar-dots i:nth-child(3),
+.calendar-tools i:nth-child(3) {
+  background: #516dbb;
+}
+[aria-pressed='true'] .calendar-dots i {
+  box-shadow: 0 0 0 1px #fff;
+}
+.schedule-grid nav {
+  margin: 12px 0 16px;
+}
+.schedule-grid nav button[aria-current='date'] {
+  box-shadow: inset 0 0 0 2px #b08a46;
+}
+.schedule-grid .month-days {
+  text-align: center;
+  font-size: 12px;
+}
+.schedule-grid .month-days > span {
+  padding: 6px 0;
+}
+.schedule-grid .month-days button {
+  gap: 4px;
+  border-radius: 8px;
+  padding: 7px 0;
+  background: #e8efe6;
+}
+.schedule-grid .month-days button[aria-pressed='true'] {
+  background: #205949;
+}
+.schedule-grid .month-days b {
+  font: 18px/1.15 Georgia;
+}
+.month-days button[data-outside='true'] {
+  opacity: 0.5;
+}
+.agenda-head {
+  margin: 18px 0 12px;
+}
+.agenda-head strong {
+  font: 600 19px var(--song);
+}
+.outing-row {
+  margin: 16px 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  background: #f2f6ff;
+  border-left: 5px solid #516dbb;
+  padding: 16px 20px;
+  line-height: 1.8;
+  color: #254673;
+  overflow-wrap: anywhere;
+}
+.outing-row time {
+  font: 22px Georgia;
+}
+.outing-row small,
+.other-mode,
+.ordering-note {
+  display: block;
+  font-size: 13px;
+}
+.outing-row button {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.outing-row [role='alert'],
+.date-route [role='alert'] {
+  color: #a13419;
+}
+.route-choices .sort-route,
+.ordering-note {
+  color: #9a4923;
+  font-weight: 600;
+}
+.ordering-note {
+  line-height: 1.6;
+  margin-top: 8px;
+}
+.date-route {
+  margin: 12px 0;
+}
+.date-route summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.date-route summary::after {
+  content: '＋';
+  margin-left: auto;
+}
+.date-route[open] summary::after {
+  content: '−';
+}
+.date-route form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  background: #f6f0e2;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.date-route form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  display: block;
+  font: inherit;
+  color: inherit;
+  padding: 6px 4px;
+  border: 1px solid #c7c6b4;
+  border-radius: 6px;
+  background: white;
+  margin-top: 7px;
+}
+.date-route form label {
+  min-width: 0;
+}
+.date-route form :is(small, a, button) {
+  grid-column: 1/-1;
+  justify-content: center;
+  text-align: center;
+}
+.date-route form a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 480px) {
+  .outing-row {
+    padding: 12px 10px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .outing-row time {
+    font-size: 18px;
+  }
+  .date-route form {
+    padding: 12px;
+    gap: 8px;
+  }
+  .date-control input {
+    flex: 1;
+    min-width: 0;
+  }
 }

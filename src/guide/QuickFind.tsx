@@ -7,9 +7,19 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, MessagesSquare, Search, X } from 'lucide-react'
 import { useGuestMode } from '../gallery/guest'
+import { publicTerms } from './directory'
+import { useLocalList } from './useLocalList'
 
 export function QuickFind() {
   const [query, change] = useState('')
+  const [focused, focus] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+  const recent = useLocalList('cv-recent-terms-v1')
+  const terms = recent.items.filter((t) => publicTerms.has(t)).slice(0, 5)
+  function remember(title: string) {
+    const word = publicTerms.has(query.trim()) ? query.trim() : title
+    if (publicTerms.has(word)) recent.save([word, ...terms.filter((t) => t !== word)].slice(0, 5))
+  }
   const guest = useGuestMode()
   const [enabled, enable] = useState(false)
   const [intent, understand] = useState('')
@@ -64,32 +74,60 @@ export function QuickFind() {
     [active, intent, query, book, profile, now.date, now.time],
   )
   return (
-    <section className="quick-find" aria-label="校园助手">
+    <section
+      className="quick-find"
+      aria-label="校园助手"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) focus(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+          setQuery('')
+          field.current?.focus()
+          focus(false)
+        }
+      }}
+    >
       <div>
         <form
           role="search"
           onSubmit={(e) => {
             e.preventDefault()
-            if (hits[0]) navigate(hits[0].url)
+            if (hits[0] && hits[0].type !== '可能是') {
+              remember(hits[0].title)
+              navigate(hits[0].url)
+            }
           }}
         >
           <Search size={20} />
           <input
             aria-label="校园搜索"
+            ref={field}
+            autoComplete="off"
+            onFocus={() => focus(true)}
+            onClick={() => focus(true)}
             placeholder="搜地点、功能或菜名"
             value={query}
             maxLength={80}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setQuery('')
-            }}
           />
           {query && (
-            <button type="button" aria-label="清空搜索" onClick={() => setQuery('')}>
+            <button
+              type="button"
+              aria-label="清空搜索"
+              onClick={() => {
+                setQuery('')
+                field.current?.focus()
+              }}
+            >
               <X size={16} />
             </button>
           )}
-          <button type="submit" aria-label="搜索" disabled={!hits.length}>
+          <button
+            type="submit"
+            aria-label="搜索"
+            disabled={!hits.length || hits[0].type === '可能是'}
+          >
             <ArrowRight size={18} />
           </button>
         </form>
@@ -98,6 +136,45 @@ export function QuickFind() {
         <MessagesSquare size={20} />
         <span>问科小游</span>
       </Link>
+      {focused && !query.trim() && (
+        <div className="find-suggestions" onMouseDown={(e) => e.preventDefault()}>
+          {[
+            { label: '最近搜过', words: terms },
+            {
+              label: '常用',
+              words: ['下一节课', '考试', '自习', '拍照', '收藏'].filter((t) => !terms.includes(t)),
+            },
+          ].map(
+            ({ label, words }) =>
+              words.length > 0 && (
+                <div key={label}>
+                  <small>{label}</small>
+                  {words.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => {
+                        field.current?.focus()
+                        setQuery(t)
+                      }}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                  {label === '最近搜过' && (
+                    <button
+                      onClick={() => {
+                        field.current?.focus()
+                        recent.save([])
+                      }}
+                    >
+                      清除记录
+                    </button>
+                  )}
+                </div>
+              ),
+          )}
+        </div>
+      )}
       {query.trim() && (
         <div className="quick-hits" aria-live="polite">
           {active && (
@@ -116,7 +193,7 @@ export function QuickFind() {
           )}
           {hits.length === 0 && <p>没有找到匹配项。试试“八教”“考试”“航拍”或“妹妹”。</p>}
           {hits.map((h) => (
-            <Link key={h.url} to={h.url}>
+            <Link key={h.url} to={h.url} onClick={() => remember(h.title)}>
               <small>{h.type}</small>
               {h.title}
               <ArrowRight size={16} />

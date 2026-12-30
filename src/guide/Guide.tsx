@@ -2,7 +2,7 @@ import { routeUrl } from './journey'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Backpack, MapPin, Route, Search } from 'lucide-react'
-import { placeById, services, trails } from './directory'
+import { findPlaces, placeById, services, trails } from './directory'
 import { useLocalList } from './useLocalList'
 
 const tasks = [
@@ -74,9 +74,18 @@ export function Services() {
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const group = services.find((g) => g.name === params.get('group'))
-  const list = (group ? [group] : services)
-    .flatMap((g) => g.ids.map((id) => ({ place: placeById(id), name: g.name })))
-    .filter(({ place, name }) => (place.name + name).includes(query.trim()))
+  const available = (group ? [group] : services).flatMap((g) =>
+    g.ids.map((id) => ({ place: placeById(id), name: g.name })),
+  )
+  const matches = new Set(
+    findPlaces(
+      query,
+      available.map((v) => v.place),
+    ),
+  )
+  const list = available.filter(
+    ({ place, name }) => matches.has(place) || name.includes(query.trim()),
+  )
   return (
     <main className="handbook">
       <div className="eyebrow">

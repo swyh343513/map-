@@ -15,6 +15,7 @@ export type PetPhoto = {
   taken?: string
   label: string
   localId?: number
+  published?: boolean
   wide?: boolean
 }
 
@@ -44,13 +45,15 @@ export function countPets(photos: { names: string[] }[], extra: PetCount[] = [])
   return Array.from(counts, ([name, count]) => ({ name, count }))
 }
 
-type Submission = Pick<PetPhoto, 'id' | 'title' | 'place' | 'description' | 'taken'> & {
+export type Submission = Pick<PetPhoto, 'id' | 'title' | 'place' | 'description' | 'taken'> & {
   catName: string | null
   dogName: string | null
   name: string
   status: 'approved' | 'pending' | 'rejected' | 'hidden'
 }
-export type AlbumResult = {
+export type Journal = { contributors?: number; latest?: string }
+export type PetUpdate = Submission & { posted: number | string }
+export type AlbumResult = Journal & {
   items: Submission[]
   groups: { catName?: string; dogName?: string; count: number }[]
 }
@@ -58,7 +61,7 @@ const states = { approved: '已发布', pending: '待审核', rejected: '已退�
 export function submission(p: Submission, kind: Species): PetPhoto {
   return {
     id: p.id, names: [p[pets[kind].field]!], title: p.title, description: p.description, place: p.place, taken: p.taken,
-    src: image(p.id), full: image(p.id, true), label: `${p.name} · ${states[p.status]}`,
+    src: image(p.id), full: image(p.id, true), label: `${p.name} · ${states[p.status]}`, published: p.status === 'approved',
   }
 }
 

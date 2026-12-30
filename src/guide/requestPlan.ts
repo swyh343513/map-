@@ -19,12 +19,13 @@ export type RequestPlan = {
 export type Now = { date: string; time: string }
 const hours = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二']
 const clockPattern =
-  /(凌晨|早上|上午|中午|下午|晚上|傍晚)?\s*(\d{1,2}|[一二三四五六七八九十两]{1,2})\s*(?:[：:](\d{2})|[点时](半|\d{1,2}分?)?)/
+  /(凌晨|早上|上午|中午|下午|晚上|傍晚)?\s*(\d{1,2}|[一二三四五六七八九十两]{1,2})\s*(?:[：:](\d{2})|[点时](半|[一三]刻|\d{1,2}分?)?)/
 export function deadline(text: string) {
   const m = text.match(clockPattern)
   if (!m) return ''
   let h = /^\d/.test(m[2]) ? Number(m[2]) : hours.indexOf(m[2].replace('两', '二'))
-  const min = m[4] === '半' ? 30 : Number(m[3] || m[4]?.replace('分', '') || 0)
+  const fraction: Record<string, number> = { 一刻: 15, 半: 30, 三刻: 45 }
+  const min = fraction[m[4]] ?? Number(m[3] || m[4]?.replace('分', '') || 0)
   if (h < 0 || h > 23 || min > 59) return null
   if ((/下午|晚上|傍晚/.test(m[1]) && h < 12) || (m[1] === '中午' && h < 6)) h += 12
   if (m[1] === '凌晨' && h === 12) h = 0
@@ -49,7 +50,7 @@ export function parseRequest(
   const dish =
     tags.find((t) => q.includes(t)) ?? (/米粉|面条|吃面|吃粉/.test(q) ? '粉面' : undefined)
   const at = deadline(q)
-  const next = /下一[节堂]课|下节课/.test(q)
+  const next = /下一?[节堂]课/.test(q)
   const when = /后天/.test(q)
     ? shift(now.date, 2)
     : /明[天日]/.test(q)

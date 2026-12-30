@@ -178,7 +178,7 @@ export default function Upload({
         />
         <label>
           拍摄日期（选填）
-          <input type="date" name="taken" />
+          <input type="date" name="taken" max={new Date(Date.now() + 28800000).toISOString().slice(0, 10)} />
         </label>
         {!album && <div className="cv-row">
           {tags.map(t => {

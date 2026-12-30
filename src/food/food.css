@@ -90,3 +90,9 @@
 .menu-paper small{display:block;margin-top:10px;line-height:1.7}
 @media(max-width:520px){.dish-tags{gap:5px}.dish-tags button{font-size:13px;padding:9px}.menu-paper span{max-width:55%}}
 .draw-count{color:#52695c;font-size:13px;margin:0 0 12px}
+.food-card .food-price{margin-bottom:12px;color:#804823;line-height:1.6}
+.food-card .food-evidence{align-self:flex-start;color:#536b5e;font-size:12px;text-decoration:underline;text-underline-offset:3px;margin-top:9px}
+.food-archive{margin-top:20px;border-top:1px dashed #d5b890;padding-top:14px}
+.food-archive summary{cursor:pointer;color:#784526;font-weight:600;font-size:15px;padding:8px 0}
+.food-archive p{font-size:13px;line-height:1.7;color:#705a4c;margin:4px 0 16px}
+.food-archive .food-card{background:#fffdf7}

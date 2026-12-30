@@ -42,7 +42,7 @@ function ProfileEditor({
             <X size={19} />
           </button>
         </div>
-        <small>可跳过，随时修改。仅本机使用，影响首页推荐、科小游、课表出行和选餐。</small>
+        <small>可跳过，随时修改。偏好会影响首页推荐、科小游、课表出行和选餐。</small>
         <fieldset>
           <legend>我来科大</legend>
           {identities.map((x) => (

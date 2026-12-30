@@ -1,7 +1,11 @@
 import { previewLessons } from '../src/guide/importLessons.ts'
+import { bestOrder } from '../src/guide/journey.ts'
+import { decodeStudyFile } from '../src/guide/assignments.ts'
 import assert from 'node:assert/strict'
 import {
   campusNow,
+  calendarDays,
+  shiftMonth,
   classesOn,
   invalid,
   nextClass,
@@ -35,6 +39,42 @@ assert.equal(previewLessons(row, []).courses[0].place, 'teaching8')
 assert.equal(previewLessons(row, [c]).errors.length, 1)
 assert.equal(previewLessons(row + '\n' + row, []).errors.length, 1)
 assert.equal(previewLessons('bad row', []).errors.length, 1)
+assert.equal(
+  previewLessons('课程名称\t首次日期\t开始时间\t结束时间\t上课地标\n' + row, []).courses.length,
+  1,
+)
+assert.equal(previewLessons(Array(81).fill(row).join('\n'), []).courses.length, 0)
+assert.equal(shiftMonth('2028-01-31', 1), '2028-02-29')
+assert.equal(shiftMonth('2027-03-31', -1), '2027-02-28')
+assert.equal(shiftMonth('2026-12-31', 1), '2027-01-31')
+assert.equal(calendarDays('2027-01-01', false)[0], '2026-12-28')
+assert.equal(calendarDays('2027-02-12', true).length, 28)
+assert.equal(calendarDays('2027-05-31', true).length, 42)
+const outing = {
+  id: 'trip1',
+  date: '2027-03-01',
+  start: '11:00',
+  stops: ['east', 'south'],
+  bike: true,
+}
+const decode = (outings) =>
+  decodeStudyFile({
+    format: 'campus-study-1',
+    book: { courses: [], tasks: [], origin: '', outings },
+  })
+assert.deepEqual(decode([outing]).outings, [outing])
+assert.equal(decode([outing, outing]), null)
+assert.equal(decode([{ ...outing, stops: ['east', 'unknown'] }]), null)
+assert.equal(decode([{ ...outing, start: '25:00' }]), null)
+const ids = ['a', 'd', 'e', 'c', 'b', 'f']
+const order = bestOrder(ids, (a, b) => Math.abs(a.charCodeAt(0) - b.charCodeAt(0)))
+assert.equal(order.ids.join(''), 'abcdef')
+assert.equal(order.metres, 5)
+assert.deepEqual(bestOrder(ids, () => 1).ids, ids)
+assert.equal(
+  bestOrder(ids, () => Infinity),
+  null,
+)
 const b = { ...c, id: 'b', date: shift(c.date, 7) }
 assert.ok(!overlaps(c, b))
 assert.ok(overlaps(c, { ...b, every: 1 }))

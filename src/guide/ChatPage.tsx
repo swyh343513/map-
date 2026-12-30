@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUp, ArrowUpRight, BookOpen, Camera, MapPinned, Trash2, Utensils } from 'lucide-react'
 import { useSchedule } from './useSchedule'
+import { useLocalList } from './useLocalList'
 import { useProfile } from './useProfile'
 import { reply, type Reply } from './chat'
+import { activeOwner } from './personalSync'
 import { campusNow } from './timetable'
 import { placeById } from './directory'
 import lake from '../gallery/stills/lake.webp'
@@ -20,10 +22,12 @@ const prompts = [
 ]
 // Keep answers across internal navigation only. No question or class data is sent or persisted.
 let history: { q: string; answer: Reply; time: string }[] = []
+let historyOwner = ''
 export default function Chat() {
   const { profile } = useProfile()
   const { book } = useSchedule()
-  const [messages, setMessages] = useState(history)
+  const stars = useLocalList('campusverse-food-favorites-v1')
+  const [messages, setMessages] = useState(() => historyOwner === activeOwner() ? history : [])
   const [input, setInput] = useState('')
   const last = messages.at(-1)?.answer
   const feed = useRef<HTMLDivElement>(null)
@@ -41,7 +45,8 @@ export default function Chat() {
     const q = raw.trim()
     if (!q) return
     const now = campusNow()
-    const answer = reply(q, last?.request, profile, book, now)
+    const answer = reply(q, last?.request, profile, book, now, stars.items, last?.nearby)
+    historyOwner = activeOwner()
     history = [...messages.slice(-11), { q, answer, time: now.time }]
     setMessages(history)
     setInput('')
@@ -121,6 +126,17 @@ export default function Chat() {
                     </Link>
                   ))}
                 </div>
+                {!!a.comparisons?.length && (
+                  <details className="plan-comparison">
+                    <summary>比较直达和用餐方案</summary>
+                    <small>总时间含路程、所选用餐时长及提前到达的 5 分钟。点选方案查看路线。</small>
+                    {a.comparisons.map((item) => (
+                      <Link key={item.url} to={item.url}>
+                        {item.title} ↗
+                      </Link>
+                    ))}
+                  </details>
+                )}
                 {a.note && <small>{a.note}</small>}
               </div>
             </article>
@@ -145,7 +161,7 @@ export default function Chat() {
             <input
               aria-label="给科小游发消息"
               value={input}
-              placeholder={last?.request ? '继续问，或换个目的地…' : '例如：从八区到八教怎么走？'}
+              placeholder={last?.request || last?.nearby ? '继续问，或换个目的地…' : '例如：八教附近哪个食堂最近？'}
               maxLength={160}
               onChange={(e) => setInput(e.target.value)}
             />

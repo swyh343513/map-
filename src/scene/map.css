@@ -222,3 +222,62 @@
 .studio-tools select,.studio-tools button{padding:6px}
 .studio-tools small{font-size:11px}
 }
+
+/* Match map markers to their directory entries without relying on colour alone. */
+.campus-map [data-kind] { --pin:#286f65 }
+.campus-map :is([data-kind="图书馆"],[data-kind="教学科研"]) { --pin:#285e99 }
+.campus-map :is([data-kind="宿舍"],[data-kind="住宅"]) { --pin:#78529c }
+.campus-map [data-kind="餐饮"] { --pin:#b0511a }
+.campus-map [data-kind="医疗"] { --pin:#ad3647 }
+.campus-map [data-kind="运动"] { --pin:#9d5f24 }
+.campus-map [data-kind="风景"] { --pin:#34733a }
+.campus-map [data-kind]>svg:first-child { color:var(--pin); flex:none }
+.campus-map[data-night=true] [data-kind]>svg:first-child { color:color-mix(in srgb,var(--pin),white 64%) }
+.campus-map .scene-label[data-kind] {
+  display:inline-flex; align-items:center; gap:5px; border-radius:10px;
+  padding:5px 9px; min-height:30px; font-size:12px; font-weight:600;
+  box-shadow:0 2px 7px #142d3533; border:1px solid #ffffffad
+}
+.campus-map .scene-label[data-kind]:is(:hover,.selected) { background:var(--pin); color:white }
+.campus-map .scene-label[data-kind]:is(:hover,.selected)>svg { color:inherit }
+.campus-map .place-button { gap:8px; padding:11px 6px }
+.campus-map .place-button span { flex:1 }
+.campus-map .place-button small { font-size:11px }
+.campus-map .map-search input { font-size:14px; height:41px }
+.campus-map .map-search { border-radius:10px }
+.campus-map .map-search input::-webkit-search-cancel-button { appearance:none }
+.campus-map .map-search:has(button) input { padding-right:35px }
+.campus-map .map-search button {
+  position:absolute; right:0; top:0; width:35px; height:100%; display:grid; place-items:center;
+  background:none; color:#426052; border:none; border-radius:10px
+}
+.campus-map .map-no-results { padding:10px; font-size:13px; line-height:1.7 }
+.campus-map .map-no-results button { display:block; margin:8px auto 0; padding:8px 18px; border:0; border-radius:10px; background:#265d50; color:white }
+.campus-map .map-places { overscroll-behavior:contain }
+@media(max-width:760px) {
+  .campus-map .scene-label[data-kind] { font-size:11px; min-height:27px; padding:4px 6px; gap:3px }
+  .campus-map .map-search { width:calc(100% - 176px) }
+  .campus-map .map-search input { font-size:16px; height:35px; padding:5px 9px }
+  .campus-map .map-search input::placeholder { font-size:12px }
+  .campus-map .map-places .place-button { padding:5px 9px }
+  .campus-map .map-places .place-button strong { font-size:13px }
+  .campus-map .map-places .place-button small { font-size:10px }
+  .campus-map .map-places.searching {
+    display:block; top:158px; bottom:auto; max-height:min(42dvh,340px,calc(100% - 245px));
+    overflow:auto; z-index:3; padding:8px 12px
+  }
+  .campus-map .map-places.searching .theme-layer { width:100%; margin-bottom:5px; font-size:13px }
+  .campus-map .map-places.searching .place-button { width:100%; min-height:54px; padding:7px }
+  .campus-map .map-places.searching .place-button svg { display:block }
+  .campus-map:has(.map-places.searching) :is(.passport-link,.map-tour-button,.map-editor-toggle) { display:none }
+}
+@media(max-width:760px) and (min-height:541px) {
+  .campus-map:not(.scenic):not(.on-trail):not(:has(.map-editor-panel)) { min-height:460px }
+  .campus-map:not(.scenic):not(:has(.map-editor-panel)) .map-tools {
+    top:auto; bottom:28px; left:12px; right:12px; width:auto;
+    grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr;
+    gap:3px; padding:5px; transform:none
+  }
+  .campus-map .map-tools button { height:38px }
+  .campus-map .map-places:not(.searching) { bottom:86px }
+}

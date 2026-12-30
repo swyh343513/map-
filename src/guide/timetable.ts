@@ -1,4 +1,5 @@
 import { places } from '../scene/campus.ts'
+import { validStops } from './journey.ts'
 
 export type Course = {
   id: string
@@ -38,7 +39,14 @@ export function readTasks(input: unknown): Assignment[] {
     )
     .map(({ id, kind, title, date, done }) => ({ id, kind, title, date, done }))
 }
-export type Book = { courses: Course[]; origin: string; tasks?: Assignment[] }
+export type Outing = {
+  id: string
+  date: string
+  start: string
+  stops: string[]
+  bike: boolean
+}
+export type Book = { courses: Course[]; origin: string; tasks?: Assignment[]; outings?: Outing[] }
 const dayMs = 86400000
 const known = (id: unknown) => places.some((p) => p.id === id)
 export const weekdays = '日一二三四五六'
@@ -86,11 +94,48 @@ export function readBook(input: unknown): Book {
   const b = input as Partial<Book> | null
   const courses = Array.isArray(b?.courses) ? b.courses.filter((c) => c && !invalid(c)) : []
   const tasks = readTasks(b?.tasks)
+  const outings: Outing[] = Array.isArray(b?.outings)
+    ? b.outings
+        .filter(
+          (o) =>
+            o &&
+            typeof o.id === 'string' &&
+            o.id.length > 0 &&
+            o.id.length <= 64 &&
+            typeof o.date === 'string' &&
+            validDate(o.date) &&
+            typeof o.start === 'string' &&
+            validClock(o.start) &&
+            typeof o.bike === 'boolean' &&
+            Array.isArray(o.stops) &&
+            o.stops.length >= 2 &&
+            validStops(o.stops).length === o.stops.length,
+        )
+        .map(({ id, date, start, stops, bike }) => ({ id, date, start, stops, bike }))
+    : []
   return {
     courses,
     ...(tasks.length ? { tasks } : {}),
+    ...(outings.length ? { outings } : {}),
     origin: b?.origin && known(b.origin) ? b.origin : '',
   }
+}
+
+export function shiftMonth(date: string, delta: number) {
+  const d = new Date(date)
+  const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + delta, 1))
+  const last = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0))
+  next.setUTCDate(Math.min(d.getUTCDate(), last.getUTCDate()))
+  return next.toISOString().slice(0, 10)
+}
+export function calendarDays(date: string, month: boolean) {
+  const first = month ? date.slice(0, 8) + '01' : date
+  const offset = (weekday(first) + 6) % 7
+  const start = shift(first, -offset)
+  const length = month
+    ? Math.ceil((offset + Number(shift(shiftMonth(first, 1), -1).slice(-2))) / 7) * 7
+    : 7
+  return Array.from({ length }, (_, i) => shift(start, i))
 }
 const last = (c: Course) => (c.every ? c.until : c.date)
 export function occurs(c: Course, date: string) {
@@ -105,6 +150,18 @@ export function overlaps(a: Course, b: Course) {
 }
 export const classesOn = (book: Book, date: string) =>
   book.courses.filter((c) => occurs(c, date)).sort((a, b) => a.start.localeCompare(b.start))
+
+// The last classroom is a reference point, not the user's live location.
+export function afterClassMeal(day: Course[], time: string, meal: number, travel: number) {
+  const label =
+    time >= '11:00' && time < '13:30' ? '午餐' : time >= '17:00' && time < '19:30' ? '晚餐' : ''
+  if (!label) return
+  const previous = day.filter((c) => c.end <= time).at(-1)
+  const next = day.find((c) => c.end > time)
+  if (!previous || minutes(time) - minutes(previous.end) > 60) return
+  if (next && minutes(next.start) - minutes(time) < meal + travel + 15) return
+  return { label, place: previous.place }
+}
 export function nextClass(book: Book, now: ReturnType<typeof campusNow>, upcomingOnly = false) {
   let result: { course: Course; date: string } | undefined
   for (const c of book.courses) {

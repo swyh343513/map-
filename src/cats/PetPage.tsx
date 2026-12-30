@@ -7,13 +7,14 @@ import { currentGuest, hold, publish, release, useGuest } from '../gallery/guest
 import Upload from '../gallery/Upload'
 import { places } from '../scene/campus'
 import { db } from '../db'
-import { collections, countPets, localPhoto, portraits, submission, type AlbumResult, type PetCount, type PetPhoto } from './album'
+import { collections, countPets, localPhoto, portraits, submission, type AlbumResult, type Journal, type PetCount, type PetPhoto } from './album'
 import { petNameOf, nameHint, pets, type Species } from './names'
 import { localPets, removePet, savePet } from './local'
 import dogCover from '../dogs/photos/ba-jie-ba-yi-01.webp'
 import '../gallery/gallery.css'
 import './cats.css'
 import { PetProfile } from './PetProfile'
+import { PetDiscussion } from './PetDiscussion'
 
 type Mode = 'loading' | 'local' | 'guest' | 'member' | 'unavailable' | 'trial'
 const placeName = (id?: string) => places.find(p => p.id === id)?.name
@@ -45,7 +46,7 @@ async function saveTrial(kind: Species, data: FormData, progress: (value: number
   return 'trial'
 }
 
-function PetViewer({ photos, start, close, label }: { photos: PetPhoto[]; start: number; close: () => void; label: string }) {
+function PetViewer({ photos, start, close, label, member }: { photos: PetPhoto[]; start: number; close: () => void; label: string; member: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(start)
   const photo = photos[index]
@@ -53,8 +54,10 @@ function PetViewer({ photos, start, close, label }: { photos: PetPhoto[]; start:
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
+  useEffect(() => { if (dialog.current) dialog.current.scrollTop = 0 }, [index])
   return <dialog className="cat-view" ref={dialog} aria-label={`${label}照片大图`} onClose={close}
     onKeyDown={e => {
+      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return
       if (e.key === 'ArrowLeft') move(-1)
       if (e.key === 'ArrowRight') move(1)
     }}>
@@ -71,6 +74,10 @@ function PetViewer({ photos, start, close, label }: { photos: PetPhoto[]; start:
       {photo.label} {photo.taken}
       {photo.place && <Link to={`/map?place=${photo.place}`}>在地图查看{placeName(photo.place)} ↗</Link>}
     </div>
+    {photo.published && <PetDiscussion key={photo.id} photo={photo.id} member={member} login={() => {
+      close()
+      window.dispatchEvent(new Event('cv-login'))
+    }}/>}
   </dialog>
 }
 
@@ -96,6 +103,7 @@ export default function PetPage({kind}: {kind: Species}) {
 function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Species}) {
   const { label, field, tag, route } = pets[kind]
   const [mode, setMode] = useState<Mode>(guest ? 'trial' : previewOnly ? 'local' : 'loading')
+  const [member, setMember] = useState('')
   const [tab, setTab] = useState<'全部' | '校园收录' | '我的照片' | '同学投稿'>('全部')
   const [params, setParams] = useSearchParams()
   const [trialPet, setTrialPet] = useState(()=>{
@@ -104,24 +112,29 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
   })
   const selected = guest ? trialPet : petNameOf(params.get(kind))
   const [form, showForm] = useState(false)
+  const upload = useRef<HTMLElement>(null)
   const [busy, setBusy] = useState(false)
   const [notice, say] = useState('')
   const [problem, setProblem] = useState('')
   const [page, setPage] = useState(0)
   const [version, refresh] = useState(0)
   const [counts, setCounts] = useState<PetCount[]>([])
+  const [journal, setJournal] = useState<Journal>()
   const [loading, setLoading] = useState(true)
   const [photos, setPhotos] = useState<PetPhoto[]>([])
   const [viewer, open] = useState<{photos: PetPhoto[]; start: number}>()
   const local = mode === 'local' || mode === 'unavailable'
   const mine = tab === '我的照片'
+  const online = mode === 'member' || mode === 'guest'
+  const timeline = !!selected && !mine && tab !== '校园收录'
   const onlyCollection = tab === '校园收录'
   const curated = onlyCollection || tab === '全部' ? collections[kind] : []
   const groups = countPets(curated, onlyCollection ? [] : counts)
   const matches = (p: { names: string[] }) => !selected || p.names.includes(selected)
   const total = onlyCollection ? 0 : counts.reduce((n, pet) => !selected || selected === pet.name ? n + pet.count : n, 0)
   const chosen = curated.filter(matches)
-  const visible = [...(onlyCollection ? [] : photos.filter(matches)), ...(page ? [] : chosen)]
+  const showCollection = timeline ? (page + 1) * pageSize >= total : page === 0
+  const visible = [...(onlyCollection ? [] : photos.filter(p => matches(p) && (!online || mine || p.published))), ...(showCollection ? chosen : [])]
   // A shared portrait belongs to both albums but appears once on the wall.
   const displayed = chosen.length + total
 
@@ -143,6 +156,7 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
     const check = () => {
       api('me').then(me => {
         if (!active) return
+        setMember(me.id ?? '')
         setMode(me.id ? 'member' : 'guest')
         if (!me.id) {
           setTab(current => current === '我的照片' ? '全部' : current)
@@ -164,13 +178,19 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
     let active = true
     let urls: string[] = []
     setPhotos([])
+    setJournal(undefined)
     setLoading(true)
     setProblem('')
     async function load() {
       const offset = page * pageSize
-      function batch<T extends { names: string[] }>(items: T[]) {
+      function batch<T extends { names: string[]; taken?: string }>(items: T[]) {
         setCounts(countPets(items))
-        return items.filter(matches).slice(offset, offset + pageSize)
+        const matched = items.filter(matches)
+        if (timeline) {
+          matched.sort((a, b) => (b.taken || '').localeCompare(a.taken || ''))
+          setJournal({ latest: matched[0]?.taken })
+        }
+        return matched.slice(offset, offset + pageSize)
       }
       if (guestItems) {
         const items = guestItems.flatMap(item => {
@@ -189,9 +209,11 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
         setPhotos(items)
       } else {
         const query = new URLSearchParams({[route]:'1', [field]:selected, mode:mine ? 'mine' : '', offset:String(offset)})
+        if (timeline) query.set('sort', '偶遇')
         const result: AlbumResult = await api(`photos?${query}`)
         if (!active) return
         if (!Array.isArray(result.groups)) throw Error('请更新校园相册服务')
+        if (timeline) setJournal({contributors: result.contributors, latest: result.latest})
         setPhotos(result.items.filter(item => item[field]).map(item => submission(item, kind)))
         setCounts(result.groups.flatMap(group => {
           const name = group[field]
@@ -209,11 +231,19 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
       active = false
       urls.forEach(url => URL.revokeObjectURL(url))
     }
-  }, [mode, local, mine, page, version, guestItems, selected, kind, route, field])
+  }, [mode, member, local, mine, page, version, guestItems, selected, kind, route, field, timeline])
 
   function reload() {
     setPage(0)
     refresh(n => n + 1)
+  }
+  function record() {
+    showForm(true)
+    say('')
+    requestAnimationFrame(() => {
+      upload.current?.scrollIntoView({ block: 'center' })
+      upload.current?.querySelector<HTMLElement>('[name=location],button')?.focus({ preventScroll:true })
+    })
   }
   async function remove(photo: PetPhoto) {
     if (photo.localId == null || !confirm(`从本机相册删除《${caption(photo)}》？`)) return
@@ -245,12 +275,13 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
         <Link to="/photos"><Images size={17}/>校园相册</Link>
       </div>
     </section>
-    {form && <section className="cv cat-upload" aria-label={`上传${label}照片`}>
+    {form && <section className="cv cat-upload" ref={upload} aria-label={`上传${label}照片`}>
       {mode === 'guest' ? <p>登录校园相册后即可投稿。<button className="cv-primary" onClick={()=>window.dispatchEvent(new Event('cv-login'))}>登录或注册</button></p> :
         <>
           <p>{guest ? '游客照片仅在本次体验中可见，刷新或退出后自动清除。' : local ?
             `${mode === 'unavailable' ? '校园相册暂未连接。' : ''}照片仅保存在当前浏览器，清除网站数据后会丢失。` :
             `照片将自动标记为「${tag}」。通过审核后，会出现在校园相册和这里。`}</p>
+          {selected && <p>记录与「{selected}」的偶遇，填上拍摄日期就能按时间回看。请勿透露窝点或投喂位置。</p>}
           {local && gallerySite && <a href={`${gallerySite}/#/${route}`}>前往校园相册登录投稿 ↗</a>}
           <Upload place="" album={guest ? 'trial' : local ? 'local' : 'community'} kind={kind}
             submit={guest ? saveTrial.bind(null,kind) : local ? savePet.bind(null,kind) : undefined}
@@ -283,15 +314,26 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
         </button>
       })}
     </div>}
-    {(tab==='全部'||onlyCollection) && <PetProfile kind={kind} selected={selected} select={selectPet}/>}
+    {!mine && <PetProfile kind={kind} selected={selected} select={selectPet} online={online && !onlyCollection}
+      count={total} journal={journal} record={busy || mode === 'loading' ? undefined : record}
+      refresh={reload} view={(photos, start) => open({ photos, start })}/>}
     {problem && !onlyCollection && <p role="alert">{problem} <button onClick={reload}>重新加载</button></p>}
-    <section className="cat-grid" aria-label={`${label}照片墙`} aria-busy={!onlyCollection && loading}>
+    {timeline && total > 0 && <div className="pet-history">
+      <h3>偶遇时间线</h3><small>按拍摄日期倒序 · 未注明日期的照片排在最后</small>
+    </div>}
+    <section className={`cat-grid${timeline && total > 0 ? ' pet-timeline' : ''}`} aria-label={`${label}照片墙`} aria-busy={!onlyCollection && loading}>
       {visible.map((photo, index) =>
         <article className={`cat-card${photo.wide ? ' cat-wide' : ''}`} key={photo.id} data-frame={photo.id}>
           <button className="cat-image" aria-label={`查看${caption(photo)}`} onClick={() => open({photos:visible, start:index})}>
             <img src={photo.src} alt={caption(photo)} loading={index < 4 ? 'eager' : 'lazy'}/>
-            <strong>{subjects(photo)}</strong>
-            {photo.title !== subjects(photo) && <span>{photo.title}</span>}
+            {timeline && total > 0 ? <>
+              <small>{photo.taken || (photo.label === '校园收录' ? '校园相册' : '未注明拍摄日期')}</small>
+              <strong>{photo.title}</strong>
+              {photo.description && <span>{photo.description}</span>}
+            </> : <>
+              <strong>{subjects(photo)}</strong>
+              {photo.title !== subjects(photo) && <span>{photo.title}</span>}
+            </>}
           </button>
           <div className="cat-byline">
             <span>{[photo.label, placeName(photo.place)].filter(Boolean).join(' · ')}</span>
@@ -307,6 +349,6 @@ function PetBook({guest, kind}: {guest: ReturnType<typeof useGuest>; kind: Speci
     </div>}
     {mine && (mode === 'member' || guest) && <Link className="cat-manage" to="/account">去个人中心管理作品 ↗</Link>}
     {kind === 'cat' && db && !guest && <Archive/>}
-    {viewer && <PetViewer {...viewer} label={label} close={() => open(undefined)}/>}
+    {viewer && <PetViewer {...viewer} label="萌宠" member={member} close={() => open(undefined)}/>}
   </main>
 }

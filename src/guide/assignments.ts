@@ -12,7 +12,8 @@ export function decodeStudyFile(value: unknown): Book | null {
     !raw ||
     !Array.isArray(raw.courses) ||
     raw.courses.length > 1000 ||
-    !Array.isArray(raw.tasks)
+    !Array.isArray(raw.tasks) ||
+    (raw.outings !== undefined && (!Array.isArray(raw.outings) || raw.outings.length > 500))
   )
     return null
   const book = readBook(raw),
@@ -20,6 +21,8 @@ export function decodeStudyFile(value: unknown): Book | null {
   if (
     raw.courses.length !== book.courses.length ||
     tasks.length !== raw.tasks.length ||
+    (book.outings?.length ?? 0) !== (raw.outings?.length ?? 0) ||
+    new Set(book.outings?.map((o) => o.id)).size !== (book.outings?.length ?? 0) ||
     book.origin !== raw.origin
   )
     return null

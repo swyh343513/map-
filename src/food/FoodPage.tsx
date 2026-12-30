@@ -12,13 +12,6 @@ import { MealPlan } from './MealPlan'
 import { filterDishes } from './menu'
 
 const favoritesKey = 'campusverse-food-favorites-v1'
-function readFavorites(): string[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]')
-    if (Array.isArray(saved)) return saved.filter(id => typeof id === 'string')
-  } catch { /* Storage can be disabled. */ }
-  return []
-}
 
 function NoodleBowl() {
   return <svg className="food-art" viewBox="0 0 340 220" aria-hidden="true">
@@ -56,6 +49,7 @@ function FoodCard({spot, match, saved, onSave}: {spot: Recommendation; match?: s
   const term = spot.type === '小吃街' ? dish ?? spot.keyword : [spot.keyword, dish].filter(Boolean).join(' ')
   const keyword = `湘潭 湖南科技大学 ${term}`
   const note = dish && spot.notes?.[dish]
+  const price = (dish && spot.prices?.[dish]) || spot.price
   useEffect(() => { setCopy(null) }, [keyword])
   async function copyKeyword() {
     try {
@@ -76,10 +70,13 @@ function FoodCard({spot, match, saved, onSave}: {spot: Recommendation; match?: s
       <button aria-pressed={dish===item} onClick={()=>setDish(dish===item ? undefined : item)}>{item}</button>
     </li>)}</ul>
     {(note || spot.brandMenu) && <small className="food-note">{note || '品牌点单参考 · 以门店供应为准'}</small>}
+    {price && <small className="food-price">往期参考 · {price}</small>}
     <div className="food-actions">
       <Link to={`/map?place=${spot.anchor}`}><MapPin size={15}/>{spot.approximate ? spot.place.name : '地图定位'}</Link>
       <button onClick={copyKeyword}>{copy==='done'?<Check size={14}/>:<Copy size={14}/>}复制美团搜索词</button>
     </div>
+    {spot.source && (spot.archive || price || (dish && (!spot.sourcedDishes || spot.sourcedDishes.includes(dish)))) && <a className="food-evidence"
+      target="_blank" rel="noopener noreferrer" href={spot.source[1]}>{spot.source[0]} ↗</a>}
     {copy && <div role="status" className="food-keyword">
       {copy==='done'?'已复制，去美团粘贴搜索':'请手动复制到美团搜索'}
       <strong>{keyword}</strong>
@@ -97,12 +94,13 @@ export default function FoodPage() {
   const query=params.get('q') ?? ''
   const setQuery=(q:string)=>setParams(q?{place:origin.id,q}:{place:origin.id},{replace:true})
   const [tag,setTag]=useState(()=>!query&&!params.has('place')?profile.dish:'不限')
-  const [favorites, setFavorites] = useState(readFavorites)
+  const {items:favorites,toggle:toggleFavorite,temporary} = useLocalList(favoritesKey)
   const [onlySaved, setOnlySaved] = useState(false)
-  const [temporary, setTemporary] = useState(false)
   const [history, setHistory] = useState<FoodPick[]>([])
-  const spots=nearbyFood(pointOf(origin,layout),layout)
-  const results = filterFood(filterDishes(spots,tag), category, query, onlySaved ? favorites : undefined)
+  const spots=nearbyFood(pointOf(origin,layout),layout,true)
+  const matches = filterFood(filterDishes(spots,tag), category, query, onlySaved ? favorites : undefined)
+  const results = matches.filter(spot => !spot.archive)
+  const archived = matches.filter(spot => spot.archive)
   const choices = foodChoices(results, query)
   const daily=useLocalList('cv-daily-dishes-v1')
   const day=todayNumber()+'|'
@@ -119,11 +117,13 @@ export default function FoodPage() {
   useEffect(() => { setHistory([]) }, [origin,category,query,onlySaved,tag])
 
   function toggle(id: string) {
-    const next = favorites.includes(id) ? favorites.filter(f=>f!==id) : [...favorites,id]
-    setFavorites(next)
+    toggleFavorite(id)
     if (onlySaved) setHistory([])
-    try { localStorage.setItem(favoritesKey, JSON.stringify(next)) }
-    catch { setTemporary(true) }
+  }
+  function card(spot: Recommendation) {
+    const match = spot === chosen ? pick.dish : matchedDish(spot,query)
+    return <FoodCard key={`${spot.id}-${tag}-${match ?? ''}`} spot={spot} match={match}
+      saved={favorites.includes(spot.id)} onSave={()=>toggle(spot.id)}/>
   }
   return <main className="food-page">
     <section className="food-hero">
@@ -161,17 +161,19 @@ export default function FoodPage() {
     </div>}
     <div className="food-summary">
       <h2><Navigation size={17}/>附近推荐 · {results.length}</h2>
-      <span>按地标直线距离排序，店铺和街区定位到集合点。点选菜名后可复制美团搜索词。</span>
+      <span>按地标直线距离排序，店铺和街区定位到集合点。点菜名查看详情，价格和供应以现场为准。</span>
     </div>
     {temporary && <p role="status">当前浏览器无法保存收藏，离开页面后会清空。</p>}
     <section className="food-grid" aria-label="附近推荐">
-      {results.map(spot=>{
-        const match = spot === chosen ? pick.dish : matchedDish(spot,query)
-        return <FoodCard key={`${spot.id}-${tag}-${match ?? ''}`} spot={spot} match={match} saved={favorites.includes(spot.id)} onSave={()=>toggle(spot.id)}/>
-      })}
+      {results.map(card)}
     </section>
-    {!results.length && <div className="food-empty" role="status">
-      {onlySaved && !favorites.length ? '还没有收藏，点美食卡片上的爱心就能保存在本机。' : '没有符合条件的美食，换个关键词试试。'}
+    {archived.length > 0 && <details className="food-archive" open={!!query.trim() || onlySaved || !results.length}>
+      <summary>往期窗口与周边店铺 · {archived.length} 条</summary>
+      <p>来自校园随笔和商户目录，尚未确认是否仍在营业。可收藏或复制搜索词核对，不参与「帮我选」和餐单。</p>
+      <section className="food-grid" aria-label="往期美食资料">{archived.map(card)}</section>
+    </details>}
+    {!matches.length && <div className="food-empty" role="status">
+      {onlySaved && !favorites.length ? '还没有收藏，点美食卡片上的爱心即可收藏。' : '没有符合条件的美食，换个关键词试试。'}
       <button onClick={()=>{setOnlySaved(false);setCategory('全部');setTag('不限');setQuery('')}}>查看全部</button>
     </div>}
     <div className="food-source">

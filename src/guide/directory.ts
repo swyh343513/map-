@@ -56,41 +56,127 @@ export const animals = [
   ...dogs.map((p) => ({ ...p, kind: 'dog' as const })),
 ].map((p) => ({ ...p, url: `/${p.kind}s?${p.kind}=${encodeURIComponent(p.name)}` }))
 export const todayNumber = () => Math.floor((Date.now() + 8 * 3600000) / 86400000)
-const foods = nearbyFood({ x: 0, z: 0 }, {})
+export const foods = nearbyFood({ x: 0, z: 0 }, {}, true)
+// Only index public terms. Free-form questions, schedules and route pairs stay private.
+export const publicTerms = new Set([
+  '下一节课',
+  '考试',
+  '备份',
+  '收藏',
+  '个人中心',
+  '课表',
+  '地图',
+  '航拍',
+  '明信片',
+  '科小游',
+  '校园美食',
+  '路线',
+  '相册',
+  '猫咪',
+  '小狗',
+  '新生',
+  '集章',
+  ...services.map((g) => g.name),
+  ...animals.map((a) => a.name),
+  ...places.map((p) => p.name),
+  ...foods.flatMap((f) => [f.name, ...f.dishes]),
+])
+export function normalizeBuildings(text: string) {
+  return text
+    .normalize('NFKC')
+    .replace(
+      /(?<![0-9一二三四五六七八九十])(?:第\s*)?(10|[1-9]|[一二三四五六七八九十])\s*(?:号\s*)?(教学楼|教|区|食堂|宿舍)/g,
+      (_, num: string, kind: string) => {
+        const n = '〇一二三四五六七八九十'[Number(num)] || num
+        if (kind === '教' || kind === '教学楼') return '第' + n + '教学楼'
+        return n + (kind === '食堂' ? '区食堂' : '区')
+      },
+    )
+    .replace(/([一二三四五六七八九十])区宿舍/g, '$1区')
+}
 const aliases = places
   .flatMap((p) =>
     [
       ...p.name.split(' · '),
       ...(p.aliases ?? []).filter((name) => name !== '图书馆'),
       ...(p.id.startsWith('dorm') ? [p.name.slice(0, 2)] : []),
-    ].map((name) => ({ name, p })),
+    ].flatMap((name) =>
+      [...new Set([name, normalizeBuildings(name)])].map((name) => ({ name, p })),
+    ),
   )
   .sort((a, b) => b.name.length - a.name.length)
-export function mentionedPlaces(text: string) {
+export function extractPlaceMentions(text: string) {
+  text = normalizeBuildings(text)
   const ids: string[] = []
+  let remaining = ''
   for (let i = 0; i < text.length; i++) {
     const match = aliases.find((a) => text.startsWith(a.name, i))
-    if (!match) continue
+    if (!match) {
+      remaining += text[i]
+      continue
+    }
     if (!ids.includes(match.p.id)) ids.push(match.p.id)
     i += match.name.length - 1
   }
-  return ids
+  return { ids, remaining }
+}
+export function mentionedPlaces(text: string) {
+  return extractPlaceMentions(text).ids
 }
 const resolve = (text: string) => aliases.find((a) => text.includes(a.name))?.p
+
+// Only offer approximate matches as suggestions. Never silently change route endpoints.
+function oneEdit(a: string, b: string) {
+  if (a.length > b.length) return oneEdit(b, a)
+  if (b.length - a.length > 1) return false
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return a.slice(i + Number(a.length === b.length)) === b.slice(i + 1)
+}
+export function findPlaces(input: string, pool = places) {
+  const term = normalizeBuildings(input.trim()).replace(/\s+/g, '')
+  if (!term) return pool
+  const service = services.find((g) => g.name === term)
+  if (service) return pool.filter((p) => service.ids.includes(p.id))
+  const direct = pool.filter((p) =>
+    [p.name, p.category, ...(p.aliases ?? [])].some(
+      (name) =>
+        name.includes(input.trim()) || normalizeBuildings(name).replace(/\s+/g, '').includes(term),
+    ),
+  )
+  if (
+    direct.length ||
+    term.length < 3 ||
+    term.length > 10 ||
+    /[0-9一二三四五六七八九十]/.test(term)
+  )
+    return direct
+  return pool.filter(
+    (p) =>
+      (p.name.endsWith('图书馆') && oneEdit(term, '图书馆')) ||
+      aliases.some((a) => a.p === p && a.name.length >= 3 && oneEdit(term, a.name)),
+  )
+}
 export function searchCampus(input: string) {
-  const query = input.trim().replace(/[？?！!。]/g, '')
+  const query = normalizeBuildings(input.trim().replace(/[？?！!。]/g, ''))
   const hits: { title: string; type: string; url: string }[] = []
   function add(type: string, title: string, url: string) {
     if (!hits.some((h) => h.url === url)) hits.push({ type, title, url })
   }
   if (!query) return hits
+  if (/日历|日程|月视图|月历/.test(query)) add('日历', '校园生活日历', '/schedule?section=calendar')
+  if (/导入|Excel|批量粘贴/i.test(query))
+    add('课表', '导入 Excel 或粘贴课表', '/schedule?section=import')
   if (/航拍|观景|明信片|天气|四季/.test(query))
     add('游览', '观景航拍 · 天气与明信片', '/map?view=scenic')
   if (/^(?:校园|三维|3D)?地图$/i.test(query)) add('地图', '校园地图', '/map')
   if (/考试|作业|待办|倒计时/.test(query))
     add('学习', '我的课表 · 考试与待办', '/schedule?section=tasks')
+  if (/收藏|我的关注|本机记录|个人备份/.test(query))
+    add('个人', '我的收藏、关注与个人备份', '/account?view=local')
   if (/备份|恢复课表/.test(query)) add('学习', '学习备份与恢复', '/schedule?section=backup')
-  if (/个人中心|我的作品|我的点赞|我的评论/.test(query)) add('账号', '个人中心', '/account')
+  if (/我的作品|我的点赞|我的评论/.test(query)) add('账号', '相册与账号', '/account?view=album')
+  if (/个人中心/.test(query)) add('个人', '个人中心', '/account')
   if (/科小游|对话|助手/.test(query)) add('助手', '问科小游', '/assistant')
   if (/投稿|上传照片|发帖/.test(query)) add('相册', '校园相册 · 浏览与投稿', '/photos')
   if (/餐单|菜单|菜品|吃饭|饭堂/.test(query) && !resolve(query))
@@ -150,11 +236,13 @@ export function searchCampus(input: string) {
       const dish = matchedDish(f, term)
       add(
         '美食',
-        [f.name, dish].filter(Boolean).join(' · '),
+        [f.name, dish, f.archive && '往期资料'].filter(Boolean).join(' · '),
         `/food?place=${f.anchor}&q=${encodeURIComponent(term)}`,
       )
     }
   }
+  if (!hits.length && term)
+    for (const p of findPlaces(term)) add('可能是', p.name, `/map?place=${p.id}`)
   return hits
 }
 

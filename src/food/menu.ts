@@ -2,9 +2,9 @@ import { type FoodPick, type Recommendation } from './food.ts'
 
 const dishPatterns = {
   米饭: /饭/,
-  粉面: /粉|面(?!包)/,
-  小点: /包子|酱香饼|面包|鸡腿$|鸡翅|薯条|薄饼|冰淇淋|糖水|西米露/,
-  饮品: /奶|茶|拿铁|咖啡|柠檬水|乌龙|桂花弄/,
+  粉面: /粉|米线|面(?!包)/,
+  小点: /包子|酱香饼|馅饼|葱花饼|面包|鸡腿$|鸡翅|薯条|薄饼|冰[淇激]凌$|糖水|西米露|鱿鱼圈|烧仙草/,
+  饮品: /奶|茶|拿铁|咖啡|柠檬水|乌龙|桂花弄|阿华田|可可芭蕾|汁$|烧仙草|芝士多肉葡萄|芝士芒芒/,
 }
 export const tags = ['不限', ...Object.keys(dishPatterns)]
 export function filterDishes(list: Recommendation[], tag: string) {

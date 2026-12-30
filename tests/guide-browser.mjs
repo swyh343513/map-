@@ -33,6 +33,9 @@ try {
   await page.locator('.route-drawing').waitFor()
   assert.equal(await page.getByLabel('路线起点').inputValue(), 'north-library')
   await page.getByLabel('交换起终点').click()
+  await page.waitForFunction(
+    () => document.querySelector('[aria-label="路线终点"]')?.value === 'north-library',
+  )
   assert.equal(await page.getByLabel('路线终点').inputValue(), 'north-library')
   await page.getByText('骑行', { exact: true }).click()
   await page.reload()

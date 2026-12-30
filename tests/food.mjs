@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import layout from '../public/campus-layout.json' with { type: 'json' }
 import { places } from '../src/scene/campus.ts'
 import { buildWorld } from '../src/scene/geometry.ts'
+import { searchCampus } from '../src/guide/directory.ts'
+import { filterDishes } from '../src/food/menu.ts'
 import { drawFood, filterFood, foodChoices, matchedDish, nearbyFood, nearestAreas, pointOf } from '../src/food/food.ts'
 
 const at = (id, map = layout) => nearbyFood(pointOf(places.find(p => p.id === id), map), map)
@@ -49,6 +51,24 @@ const twoShops = options('小炒黄牛肉拌饭')
 assert.equal(twoShops.length, 2)
 assert.equal(drawFood(twoShops, twoShops)[0].id, twoShops[1].id)
 const world = buildWorld(layout)
+const all = nearbyFood(pointOf(places.find(p=>p.id==='north-library'),layout),layout,true)
+const archive = all.filter(s=>s.archive)
+assert.equal(new Set(all.map(s=>s.id)).size,all.length)
+assert.ok(archive.length >= 11 && archive.flatMap(s=>s.dishes).length >= 40)
+assert.ok(list.flatMap(s=>s.dishes).length >= 104)
+assert.deepEqual(foodChoices(all,''),foodChoices(list,''))
+assert.deepEqual(foodChoices(archive,''),[])
+assert.equal(filterFood(filterDishes(all,'粉面'),'食堂','七区 炒米线')[0].anchor,'dining7')
+assert.equal(filterFood(archive,'全部','八区 一楼').length,0)
+assert.equal(filterFood(all,'聚餐','北门 青藤椒')[0].id,'qiaqia')
+assert.equal(filterFood(all,'全部','南堕 冰淇淋')[0].id,'nandu')
+assert.ok(searchCampus('木耳肉丝河粉').some(s=>s.url.includes('/food?place=dining8')))
+for (const s of all) {
+  if (s.archive || s.price || s.prices) assert.equal(new URL(s.source[1]).protocol,'https:')
+  for (const name of [...Object.keys(s.prices ?? {}),...(s.sourcedDishes ?? [])]) assert.ok(s.dishes.includes(name))
+  assert.ok(world.walkable(s.target.x,s.target.z))
+}
+console.log(`美食资料：共 ${all.length} 张卡片，含 ${archive.length} 条往期记录，历史店铺不参与选餐`)
 for (const spot of list) {
   assert.equal(new Set(spot.dishes).size, spot.dishes.length)
   for (const dish of Object.keys(spot.notes ?? {})) assert.ok(spot.dishes.includes(dish))

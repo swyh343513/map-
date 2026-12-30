@@ -50,7 +50,8 @@ export function askCampus(
   const q = text.trim()
   const hits = searchCampus(q)
   if (!q) return hits
-  if (/备份|恢复课表|考试|作业|待办|倒计时/.test(q)) return hits
+  if (/备份|恢复课表|考试|作业|待办|倒计时|日历|日程|月视图|月历|导入|Excel|批量粘贴/i.test(q))
+    return hits
   const suggestions: typeof hits = []
   const add = (type: string, title: string, url: string) => suggestions.push({ type, title, url })
   const ids = mentionedPlaces(q)

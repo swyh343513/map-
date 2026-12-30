@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { countdown, decodeStudyFile } from './assignments'
+import { activeOwner } from './personalSync'
 import type { Book, Assignment } from './timetable'
 
 export function LearningNotes({
@@ -18,13 +19,21 @@ export function LearningNotes({
   const [name, setName] = useState('')
   const [kind, setKind] = useState<Assignment['kind']>('作业')
   const tasks = book.tasks ?? []
-  const sorted = [...tasks].sort(
-    (a, b) => Number(a.done) - Number(b.done) || a.date.localeCompare(b.date),
-  )
+  const [showAll, setShowAll] = useState(false)
+  const sorted = tasks
+    .filter((t) => showAll || t.date === date)
+    .sort((a, b) => Number(a.done) - Number(b.done) || a.date.localeCompare(b.date))
   const update = (items: Assignment[]) => save({ ...book, tasks: items })
   return (
     <section className="learning-notes" aria-label="学习待办">
-      <h2>考试与待办</h2>
+      <header>
+        <h2>考试与待办</h2>
+        {tasks.some((t) => t.date !== date) && (
+          <button onClick={() => setShowAll(!showAll)}>
+            {showAll ? '只看当天' : `全部 ${tasks.length} 项`}
+          </button>
+        )}
+      </header>
       <p>
         新事项将记录在所选日期 <b>{date}</b>，切换上方日历可更改日期。
       </p>
@@ -115,7 +124,7 @@ export function StudyBackup({ book, save }: { book: Book; save: (b: Book) => voi
       if (!data) throw Error()
       if (
         !confirm(
-          `备份内有 ${data.courses.length} 组课程、${data.tasks?.length ?? 0} 项待办。将替换本机的课表、首节课出发地和待办，确定恢复？`,
+          `备份内有 ${data.courses.length} 组课程、${data.tasks?.length ?? 0} 项待办、${data.outings?.length ?? 0} 条日历行程。将替换当前课表、首节课出发地、待办和日历行程。${activeOwner()?'此更改也会同步至账号。':''}确定恢复？`,
         )
       )
         return
@@ -127,7 +136,7 @@ export function StudyBackup({ book, save }: { book: Book; save: (b: Book) => voi
   }
   return (
     <div className="study-backup">
-      <p>备份含课程、出发地和待办，请妥善保管。</p>
+      <p>备份含课程、出发地、待办和日历行程，请妥善保管。</p>
       <button onClick={download}>导出学习备份</button>
       <button onClick={() => file.current?.click()}>恢复备份</button>
       <input

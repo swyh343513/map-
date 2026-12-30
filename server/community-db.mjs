@@ -58,6 +58,7 @@ if (isolated) {
         ),
       )
   }
+  await engine.exec(await readFile(new URL('../docs/supabase/07-personal.sql', import.meta.url), 'utf8'))
 } else {
   const { Pool } = await import('pg')
   check(

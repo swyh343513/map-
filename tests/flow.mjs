@@ -85,9 +85,43 @@ try {
   await b('review/desk', null, 403)
   assert.equal((await c('me')).role, undefined)
   assert.equal((await a('me')).assistant,false)
+  await visitor('personal', null, 401)
+  await visitor('personal', {}, 401)
+  const {readProfile} = await import('../src/guide/profile.ts')
+  const snapshot = {
+    format:'campus-personal-1',profile:readProfile(null),
+    book:{origin:'library',courses:[],tasks:[]},stops:['east','lake'],stamps:[0],favorites:[],follows:[],
+  }
+  const first = {owner:A.id,version:0,snapshot}
+  assert.equal((await a('personal')).version,0)
+  await b('personal',first,403)
+  await a('personal',{...first,snapshot:{...snapshot,stops:['invalid']}},400)
+  const saved = await a('personal',{...first,snapshot:{...snapshot,privateText:'x'.repeat(25000)}})
+  assert.equal(saved.version,1)
+  assert.deepEqual((await a('personal')).snapshot,snapshot)
+  assert.equal((await a(`personal?owner=${A.id}&version=1`)).snapshot,null)
+  assert.equal((await b('personal?owner='+A.id)).snapshot,null)
+  await a('personal',first,409)
+  await other('auth',info('alice'))
+  const second = {...first,version:1,snapshot:{...snapshot,stamps:[1,2]}}
+  assert.equal((await other('personal',second)).version,2)
+  await a('personal',{...first,version:1},409)
+  assert.deepEqual((await a('personal')).snapshot.stamps,[1,2])
+  await other('logout',{})
+  await other('personal',null,401)
+  console.log('private records, account separation, version conflicts and logout OK')
   await visitor('assistant',{question:'查课'},401)
   await a('assistant',{question:'查课'},503)
-  const { id: photo } = await a('upload', await image('blue'))
+  const kitten = await image('blue')
+  kitten.set('tags','夜景 校园猫咪')
+  kitten.set('catName','妹妹')
+  kitten.set('taken','2025-02-30')
+  await a('upload', kitten, 400)
+  kitten.set('taken','2025-02-28')
+  const { id: photo } = await a('upload', kitten)
+  const journal = 'photos?cats=1&catName=妹妹&sort=偶遇'
+  assert.deepEqual(await visitor('pet-updates'), [])
+  assert.equal((await visitor(journal)).contributors, 0)
   await a('upload', await image('blue'), 409)
   assert.equal((await a('photos?mode=mine')).total, 1)
   assert.equal((await b('photos')).total, 0)
@@ -103,6 +137,10 @@ try {
     409,
   )
   assert.equal((await visitor('photos?place=minghu')).total, 1)
+  assert.deepEqual((await visitor('pet-updates')).map(p => p.id), [photo])
+  assert.equal((await visitor(journal)).latest, '2025-02-28')
+  assert.equal((await visitor(journal)).contributors, 1)
+  assert.equal((await visitor('photos?dogs=1&dogName=妹妹&sort=偶遇')).total, 0)
   assert.equal(
     (await sharp(await visitor('image/' + photo)).metadata()).width,
     480,
@@ -143,6 +181,8 @@ try {
   await b('report', { photo, reason: '测试' })
   const report = (await c('review/reports'))[0]
   await c('review/resolve', { ...report, action: 'hide' })
+  assert.deepEqual(await visitor('pet-updates'), [])
+  assert.equal((await visitor(journal)).contributors, 0)
   assert.equal((await visitor('photos')).total, 0)
   assert.equal((await a('me')).places.length, 0)
   assert.ok((await a('me')).badges[0].date)
