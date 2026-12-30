@@ -1,3 +1,4 @@
+import {titleFace} from './titleFace'
 import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { places } from '../scene/campus'
@@ -213,7 +214,7 @@ function Card({
           </dialog>
         </>
       )}
-      <h3>{i.title}</h3>
+      <h3 className={i.kind === "photo" ? titleFace(i.title) : "user-name"}>{i.title}</h3>
       {i.catName && <Link to="/cats">校园猫咪 · {i.catName}</Link>}
       {i.dogName && <Link to="/dogs">校园小狗 · {i.dogName}</Link>}
       <small>
@@ -305,7 +306,7 @@ function Personal() {
   }
   return (
     <>
-      <h2>
+      <h2 className="user-name">
         {author(true, user)} <small className="guest-label">游客</small>
       </h2>
       <details>

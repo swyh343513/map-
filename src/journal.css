@@ -157,3 +157,8 @@
   .season-strip{margin-top:13px}
   .campus-index{gap:14px;margin-top:14px}
 }
+/* Preserve the expanded campus reader font without applying the former navigation layout. */
+@font-face{font-family:CampusWen;src:url('./LXGWWenKai.woff2') format('woff2');font-display:swap}
+.campus-map .map-detail .place-story,.cv .reader-title{font-family:CampusWen,KaiTi,serif}
+.cv .art-title{font-family:var(--song)}
+.cv .numeric{font-variant-numeric:tabular-nums}

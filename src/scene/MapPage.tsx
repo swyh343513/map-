@@ -215,7 +215,7 @@ export default function MapPage() {
       <PlaceActions id={place.id} select={selectPlace}/>
       <div className="route-links"><Link to={`/route?to=${place.id}`}>到这里 →</Link><Link to={`/route?from=${place.id}`}>从这里出发 ↗</Link></div>
       <NearbyFood place={place} layout={layout}/>
-      <Suspense fallback={<p>{place.description}</p>}><Gallery key={place.id+album+preview} place={place.id} initial={album===place.id?'光影相册':''} preview={preview} focus={selectPlace}><p>{place.description}</p>
+      <Suspense fallback={<p className="place-story">{place.description}</p>}><Gallery key={place.id+album+preview} place={place.id} initial={album===place.id?'光影相册':''} preview={preview} focus={selectPlace}><p className="place-story">{place.description}</p>
       {place.references && <div className="detail-references">
         <h3>实景参考</h3>
         {place.references.map(reference => <a key={reference.url} href={reference.url} target="_blank" rel="noopener noreferrer">{reference.title} ↗</a>)}

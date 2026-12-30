@@ -1,3 +1,4 @@
+import {titleFace} from './titleFace'
 import {
   createContext,
   lazy,
@@ -206,7 +207,7 @@ function Notes({
           <strong>
             {p.avatar} {p.name}
           </strong>{' '}
-          <small>{new Date(p.time).toLocaleString()}</small>
+          <small className="numeric">{new Date(p.time).toLocaleString()}</small>
           <p>
             {p.recipient && '回复 ' + p.recipient + ' · '}
             {p.body}
@@ -275,7 +276,7 @@ function Card({ p }: { p: Row }) {
     <article className="cv-card">
       <button className="cv-art" onClick={() => open(p)}>
         <img loading="lazy" src={image(p.id)} alt={p.title} />
-        <b>{p.title}</b>
+        <b className={titleFace(p.title)}>{p.title}</b>
       </button>
       <button onClick={() => locate(p.place)}>{nameOf(p.place)}</button>
       <button onClick={() => author(p.uid)}>
@@ -410,7 +411,7 @@ function Viewer({
         />
       </div>
       <div role="status">{message}</div>
-      <h2>{p.title}</h2>
+      <h2 className={titleFace(p.title)}>{p.title}</h2>
       <button
         onClick={() => {
           close()
@@ -496,7 +497,7 @@ function Rank() {
               ? nameOf(e.id)
               : kind === '达人'
                 ? e.cover.avatar + e.cover.name
-                : e.cover.title}
+                : <span className={titleFace(e.cover.title)}>{e.cover.title}</span>}
             <br />
             <small>
               {['地标', '达人'].includes(kind)
@@ -868,7 +869,7 @@ export default function Gallery({
         {intro && children}
         {author && data?.author && (
           <article className="cv-case">
-            <h2>
+            <h2 className="user-name">
               {data.author.avatar} {data.author.nickname}
             </h2>
             <p>{data.author.bio}</p>
